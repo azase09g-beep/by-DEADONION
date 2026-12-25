@@ -6,7 +6,7 @@
 - [x] Initial crypt room prototype
 
 ## Milestone 1 — First playable room
-- [x] Mage sprite generator: 16 separate PNG frames, four directions × four poses
+- [x] 16 separate mage PNG frames, four directions × four animation poses
 - [x] Follow camera and player collision
 - [x] Screen-space Android movement joystick and interaction control
 - [x] Keyboard interaction and inventory toggle
