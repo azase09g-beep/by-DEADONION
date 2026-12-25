@@ -3,8 +3,6 @@ extends Node2D
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
 const InventoryScript = preload("res://scripts/inventory.gd")
-const CreatureScript = preload("res://scripts/creature.gd")
-const JournalScript = preload("res://scripts/research_log.gd")
 const PICKUPS := [
 	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
 	{"id": "ash_coin", "room": 0, "position": Vector2(150, 270), "color": "#d18a53"},
@@ -30,23 +28,12 @@ var ability_button: Button
 var journal_button: Button
 var journal_panel: PanelContainer
 var journal_text: Label
-var research_log
-var creatures: Array[Node2D] = []
-var ability_cooldown := 0.0
-var reveal_timer := 0.0
-var ward_timer := 0.0
-var lure_timer := 0.0
-var ambience_clock := 0.0
-var ability_button: Button
-var journal_button: Button
-var journal_panel: PanelContainer
-var journal_text: Label
+var creatures: Array[Dictionary] = []
 var ability_cooldown := 0.0
 var ability_effect_time := 0.0
 var reveal_time := 0.0
 var creature_reveal_time := 0.0
 var ambient_clock := 0.0
-var creatures: Array[Dictionary] = []
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
@@ -106,7 +93,7 @@ func _build_hud() -> void:
 	layer.add_child(hud)
 	message_label = Label.new()
 	message_label.position = Vector2(110, 10)
-	message_label.size = Vector2(370, 28)
+	message_label.size = Vector2(270, 28)
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_label.add_theme_color_override("font_color", Color("#e4c9dc"))
 	message_label.add_theme_color_override("font_shadow_color", Color("#100b18"))
@@ -135,7 +122,7 @@ func _build_hud() -> void:
 	hud.add_child(touch_ui)
 	touch_ui.set("player_path", NodePath("../../../Wanderer"))
 	inventory_toggle_button = Button.new()
-	inventory_toggle_button.text = "I  ·  BAG"
+	inventory_toggle_button.text = "I · BAG"
 	inventory_toggle_button.position = Vector2(12, 38)
 	inventory_toggle_button.size = Vector2(86, 28)
 	inventory_toggle_button.add_theme_stylebox_override("normal", _button_style(Color("#35263f")))
@@ -151,7 +138,7 @@ func _build_hud() -> void:
 	inventory_box.add_theme_constant_override("separation", 3)
 	inventory_panel.add_child(inventory_box)
 	var title := Label.new()
-	title.text = "SATCHEL  ·  6 SLOTS"
+	title.text = "SATCHEL · 6 SLOTS"
 	title.add_theme_color_override("font_color", Color("#d8b9dc"))
 	inventory_box.add_child(title)
 	for slot_index in range(InventoryScript.MAX_SLOTS):
@@ -187,35 +174,6 @@ func _build_hud() -> void:
 	drop_button.add_theme_stylebox_override("normal", _button_style(Color("#4a3036")))
 	drop_button.pressed.connect(_drop_selected)
 	equipment_row.add_child(drop_button)
-	ability_button = Button.new()
-	ability_button.text = "Q · ABILITY"
-	ability_button.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	ability_button.position = Vector2(112, -48)
-	ability_button.size = Vector2(108, 34)
-	ability_button.add_theme_font_size_override("font_size", 11)
-	ability_button.add_theme_stylebox_override("normal", _button_style(Color("#57415f")))
-	ability_button.pressed.connect(_activate_equipped_ability)
-	hud.add_child(ability_button)
-	journal_button = Button.new()
-	journal_button.text = "J · JOURNAL"
-	journal_button.position = Vector2(368, 38)
-	journal_button.size = Vector2(100, 26)
-	journal_button.add_theme_font_size_override("font_size", 10)
-	journal_button.add_theme_stylebox_override("normal", _button_style(Color("#35404b")))
-	journal_button.pressed.connect(_toggle_journal)
-	hud.add_child(journal_button)
-	journal_panel = PanelContainer.new()
-	journal_panel.position = Vector2(246, 68)
-	journal_panel.size = Vector2(222, 188)
-	journal_panel.visible = false
-	journal_panel.add_theme_stylebox_override("panel", _button_style(Color("#171b25")))
-	hud.add_child(journal_panel)
-	journal_text = Label.new()
-	journal_text.custom_minimum_size = Vector2(204, 170)
-	journal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	journal_text.add_theme_font_size_override("font_size", 10)
-	journal_text.add_theme_color_override("font_color", Color("#d8d0df"))
-	journal_panel.add_child(journal_text)
 	var save_row := HBoxContainer.new()
 	save_row.add_theme_constant_override("separation", 4)
 	inventory_box.add_child(save_row)
@@ -349,7 +307,7 @@ func _try_interact() -> void:
 		if inventory_manager.add_item(reward):
 			inventory_manager.mark_chest_opened(str(chest.id))
 			inventory_manager.record_event("chest_" + str(chest.id), "Opened " + str(chest.name) + " and recovered " + inventory_manager.item_name(reward) + ".")
-			message_label = "Found: " + inventory_manager.item_name(reward)
+			message_label.text = "Found: " + inventory_manager.item_name(reward)
 			_update_inventory_ui()
 			queue_redraw()
 		else:
