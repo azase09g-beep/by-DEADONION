@@ -321,6 +321,7 @@ func _change_room(target_room: int) -> void:
 	room_index = clampi(target_room, 0, 2)
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary"][room_index] + ".")
 	if room_index == 2:
+		inventory_manager.record_event("secret_room_found", "The Rootbound Key opened the Veiled Reliquary.")
 		player.global_position = Vector2(90, 300)
 	elif room_index == 1:
 		player.global_position = Vector2(320, 300)
@@ -362,7 +363,11 @@ func _switch_save_slot(slot_number: int) -> void:
 	altar_used = inventory_manager.altar_used
 	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(90, 300) if room_index == 2 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
+	player.equipment_speed_bonus = inventory_manager.movement_bonus()
+	ability_cooldown = 0.0
+	ability_effect_time = 0.0
 	_update_inventory_ui()
+	_update_journal_ui()
 	queue_redraw()
 
 func _update_inventory_ui() -> void:
