@@ -3,32 +3,33 @@
 ## Milestone 0 — Foundation
 - [x] Godot 4 project configuration
 - [x] Pixel-perfect 480×270 logical canvas
-- [x] First stone-room prototype
+- [x] Initial crypt room prototype
 - [x] Basic keyboard movement
-- [x] Initial touch joystick input
-- [ ] Verify project by opening it in Godot Editor
+- [x] Initial touch input
 
 ## Milestone 1 — First playable room
-- Character scene with proper collision and movement bounds
-- Responsive mobile joystick and safe-area layout
-- Camera and room transitions
-- Pixel-art mage sprites and idle/walk animation
-- Interactable environmental objects
+- [x] Animated four-frame pixel mage prototype
+- [x] Follow camera with room limits and smoothing
+- [x] Player collision body
+- [x] Screen-space Android virtual joystick with multi-touch index tracking
+- [x] Expanded crypt room layout and props
+- [ ] Verify project by opening and running it in Godot Editor
+- [ ] Test touch layout on a real Android device
 
 ## Milestone 2 — World and atmosphere
-- Multiple handcrafted room themes
-- Lighting, particles and ambient audio
-- Exploration secrets and readable environmental clues
+- [ ] Multiple handcrafted room themes
+- [ ] Pixel lighting, particles and ambient audio
+- [ ] Exploration secrets and environmental clues
 
 ## Milestone 3 — Game systems
-- Non-graphic fantasy encounters
-- Abilities and progression
-- Inventory, equipment and collectible items
-- Save/load and settings
+- [ ] Fantasy encounters and readable combat feedback
+- [ ] Abilities and progression
+- [ ] Inventory, equipment and collectibles
+- [ ] Save/load and settings
 
 ## Milestone 4 — Android readiness
-- Touch UI polish and device aspect-ratio checks
-- Performance and memory profiling
-- Android export configuration and reproducible build verification
+- [ ] Touch UI polish and device aspect-ratio checks
+- [ ] Performance and memory profiling
+- [ ] Android export configuration and reproducible build verification
 
-A checkbox is only marked complete after implementation and a relevant check.
+A checkbox is only marked complete after implementation and a relevant check. Editor/device verification remains pending.
