@@ -3,6 +3,13 @@ extends Node2D
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
 const InventoryScript = preload("res://scripts/inventory.gd")
+const PICKUPS := [
+	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
+	{"id": "ash_coin", "room": 0, "position": Vector2(150, 270), "color": "#d18a53"},
+	{"id": "moon_shard", "room": 1, "position": Vector2(470, 220), "color": "#9cc9df"},
+	{"id": "root_key", "room": 1, "position": Vector2(170, 150), "color": "#8c9a62"},
+	{"id": "old_charm", "room": 1, "position": Vector2(500, 290), "color": "#b77b91"}
+]
 var player: CharacterBody2D
 var room_index := 0
 var altar_used := false
@@ -139,7 +146,7 @@ func _process(_delta: float) -> void:
 		_try_interact()
 	if Input.is_action_just_pressed("inventory_toggle"):
 		_toggle_inventory()
-	inventory_label.text = "ITEMS: %d/%d" % [inventory_manager.items.size(), DeadonionInventory.MAX_SLOTS]
+	inventory_label.text = "ITEMS: %d/%d" % [inventory_manager.items.size(), InventoryScript.MAX_SLOTS]
 	var nearby := _get_nearby_pickup()
 	var altar_distance := player.global_position.distance_to(Vector2(320, 220))
 	var gate_distance := player.global_position.distance_to(Vector2(320, 65))
@@ -199,6 +206,7 @@ func _toggle_inventory() -> void:
 
 func _select_inventory_slot(slot_index: int) -> void:
 	inventory_manager.selected_slot = slot_index
+	inventory_manager.save_game()
 	_update_inventory_ui()
 
 func _update_inventory_ui() -> void:
@@ -219,6 +227,12 @@ func _update_inventory_ui() -> void:
 	else:
 		inventory_description.text = inventory_manager.item_description(selected_id)
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and is_instance_valid(inventory_manager):
+		inventory_manager.room_index = room_index
+		inventory_manager.altar_used = altar_used
+		inventory_manager.save_game()
+
 func _draw() -> void:
 	_draw_floor()
 	_draw_back_wall()
@@ -230,14 +244,6 @@ func _draw() -> void:
 	if room_index == 1:
 		_draw_second_room()
 
-
-const PICKUPS := [
-	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
-	{"id": "ash_coin", "room": 0, "position": Vector2(150, 270), "color": "#d18a53"},
-	{"id": "moon_shard", "room": 1, "position": Vector2(470, 220), "color": "#9cc9df"},
-	{"id": "root_key", "room": 1, "position": Vector2(170, 150), "color": "#8c9a62"},
-	{"id": "old_charm", "room": 1, "position": Vector2(500, 290), "color": "#b77b91"}
-]
 
 func _draw_pickups() -> void:
 	for pickup in PICKUPS:
