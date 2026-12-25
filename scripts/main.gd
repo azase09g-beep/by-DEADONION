@@ -43,7 +43,10 @@ func _ready() -> void:
 	_build_player()
 	_build_camera()
 	_build_hud()
+	_init_creatures()
+	inventory_manager.record_event("room_seen_0", "Entered the Hollow Sanctum for the first time.")
 	_update_inventory_ui()
+	_update_journal_ui()
 	queue_redraw()
 
 func _build_player() -> void:
@@ -413,6 +416,130 @@ func _draw() -> void:
 	if room_index == 1:
 		_draw_second_room()
 
+
+func _equipped_ability_kind() -> String:
+	for kind in ["charm", "focus", "cloak"]:
+		if not str(inventory_manager.equipped.get(kind, "")).is_empty():
+			return kind
+	return ""
+
+func _activate_ability() -> void:
+	if ability_cooldown > 0.0:
+		return
+	var kind := _equipped_ability_kind()
+	if kind.is_empty():
+		message_label.text = "Equip a relic to awaken its ability."
+		return
+	ability_cooldown = 7.0
+	match kind:
+		"charm":
+			reveal_time = 3.5
+			inventory_manager.record_event("ability_lantern", "Learned Lantern Pulse: a warm light reveals faint marks.")
+			message_label.text = "LANTERN PULSE — hidden marks shimmer."
+		"focus":
+			creature_reveal_time = 5.0
+			inventory_manager.record_event("ability_echo", "Learned Echo Map: a soft resonance outlines nearby presences.")
+			message_label.text = "ECHO MAP — nearby presences answer."
+		"cloak":
+			ability_effect_time = 2.2
+			inventory_manager.record_event("ability_mothstep", "Learned Mothstep: the mantle carries you over the quiet stones.")
+			message_label.text = "MOTHSTEP — swift passage."
+	_update_journal_ui()
+	queue_redraw()
+
+func _toggle_journal() -> void:
+	journal_panel.visible = not journal_panel.visible
+	if journal_panel.visible:
+		_update_journal_ui()
+
+func _update_journal_ui() -> void:
+	if not is_instance_valid(journal_text):
+		return
+	var lines := PackedStringArray()
+	lines.append("FIELD JOURNAL")
+	lines.append("OBJECTIVES")
+	var goals := [
+		["relic_sealed_relic", "Find the Sealed Relic"],
+		["altar_awakened", "Awaken the forgotten altar"],
+		["room_seen_1", "Explore the Rootbound Vestibule"],
+		["secret_room_found", "Find the Veiled Reliquary"],
+		["chest_reliquary_cache", "Open the hidden reliquary"]
+	]
+	for goal in goals:
+		lines.append(("[x] " if inventory_manager.has_quest_flag(str(goal[0])) else "[ ] ") + str(goal[1]))
+	lines.append("")
+	lines.append("RECENT NOTES")
+	var start := maxi(0, inventory_manager.journal_entries.size() - 5)
+	for index in range(start, inventory_manager.journal_entries.size()):
+		lines.append("· " + inventory_manager.journal_entries[index])
+	journal_text.text = "\n".join(lines)
+
+func _init_creatures() -> void:
+	creatures = [
+		{"id": "candle_wisp", "name": "Candle Wisp", "room": 0, "kind": "wisp", "origin": Vector2(220, 160), "position": Vector2(220, 160), "phase": 0.0},
+		{"id": "rootling", "name": "Rootling", "room": 1, "kind": "rootling", "origin": Vector2(310, 245), "position": Vector2(310, 245), "phase": 0.0},
+		{"id": "stone_listener", "name": "Stone Listener", "room": 2, "kind": "listener", "origin": Vector2(420, 170), "position": Vector2(420, 170), "phase": 0.0}
+	]
+
+func _update_creatures(delta: float) -> void:
+	for creature in creatures:
+		creature.phase = float(creature.phase) + delta
+		var pos: Vector2 = creature.position
+		var origin: Vector2 = creature.origin
+		match str(creature.kind):
+			"wisp":
+				pos = origin + Vector2(cos(float(creature.phase) * 0.8) * 24.0, sin(float(creature.phase) * 1.4) * 12.0)
+			"rootling":
+				pos.x = origin.x + sin(float(creature.phase) * 0.7) * 46.0
+				pos.y = origin.y + sin(float(creature.phase) * 1.4) * 3.0
+				if room_index == int(creature.room) and pos.distance_to(player.global_position) < 72.0:
+					pos.x += signf(pos.x - player.global_position.x) * delta * 22.0
+			"listener":
+				if room_index == int(creature.room) and pos.distance_to(player.global_position) < 150.0:
+					pos = pos.move_toward(player.global_position + Vector2(0, -28), delta * 12.0)
+				else:
+					pos = origin + Vector2(sin(float(creature.phase) * 0.25) * 8.0, 0.0)
+		creature.position = pos
+	queue_redraw()
+
+func _draw_creatures() -> void:
+	for creature in creatures:
+		if int(creature.room) != room_index:
+			continue
+		var p: Vector2 = creature.position
+		var bob := sin(float(creature.phase) * 3.0) * 2.0
+		match str(creature.kind):
+			"wisp":
+				draw_rect(Rect2(p.x - 4, p.y - 4 + bob, 8, 8), Color("#9bcae1"))
+				draw_rect(Rect2(p.x - 2, p.y - 7 + bob, 4, 3), Color("#e6e4bd"))
+				draw_rect(Rect2(p.x - 2, p.y - 1 + bob, 2, 2), Color("#fff1bf"))
+			"rootling":
+				draw_rect(Rect2(p.x - 5, p.y - 5 + bob, 10, 10), Color("#59654c"))
+				draw_rect(Rect2(p.x - 7, p.y - 1 + bob, 3, 7), Color("#394735"))
+				draw_rect(Rect2(p.x + 4, p.y - 1 + bob, 3, 7), Color("#394735"))
+				draw_rect(Rect2(p.x - 3, p.y - 2 + bob, 2, 2), Color("#d5c98b"))
+				draw_rect(Rect2(p.x + 1, p.y - 2 + bob, 2, 2), Color("#d5c98b"))
+			"listener":
+				draw_rect(Rect2(p.x - 7, p.y - 9 + bob, 14, 18), Color("#4c4659"))
+				draw_rect(Rect2(p.x - 5, p.y - 13 + bob, 10, 6), Color("#777084"))
+				draw_rect(Rect2(p.x - 3, p.y - 3 + bob, 2, 2), Color("#b6a8ca"))
+				draw_rect(Rect2(p.x + 1, p.y - 3 + bob, 2, 2), Color("#b6a8ca"))
+		if creature_reveal_time > 0.0:
+			draw_arc(p, 14.0, 0.0, TAU, 20, Color("#a8d6e5"), 1.0)
+
+func _draw_ambient() -> void:
+	for point in [Vector2(88, 154), Vector2(536, 166)]:
+		var flicker := 1.0 + sin(ambient_clock * 8.0 + point.x) * 0.18
+		var glow := 4.0 * flicker
+		draw_circle(point + Vector2(0, -3), glow, Color(0.92, 0.54, 0.31, 0.10))
+		draw_rect(Rect2(point.x - 1, point.y - 6 - sin(ambient_clock * 11.0) * 2.0, 2, 3), Color("#ffe0a0"))
+	for index in range(8):
+		var x := fposmod(float(index * 79) + ambient_clock * (5.0 + float(index % 3)), 620.0) + 10.0
+		var y := 105.0 + float((index * 37) % 210) + sin(ambient_clock + float(index)) * 3.0
+		draw_rect(Rect2(x, y, 1, 1), Color(0.78, 0.67, 0.85, 0.45))
+	if reveal_time > 0.0:
+		for point in [Vector2(128, 218), Vector2(512, 226), Vector2(320, 220)]:
+			draw_arc(point, 10.0 + sin(ambient_clock * 5.0) * 2.0, 0.0, TAU, 20, Color("#d4a7ec"), 2.0)
 
 func _draw_pickups() -> void:
 	for pickup in PICKUPS:
