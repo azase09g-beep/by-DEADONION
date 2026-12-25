@@ -22,6 +22,8 @@ var altar_used := false
 var secret_unlocked := false
 var selected_slot := 0
 var save_slot := 1
+var quest_flags: Array[String] = []
+var journal_entries: Array[String] = []
 
 func save_path(slot: int = -1) -> String:
 	var target := save_slot if slot < 0 else clampi(slot, 1, SAVE_SLOT_COUNT)
@@ -56,6 +58,12 @@ func load_game(slot: int = 1) -> void:
 	altar_used = bool(config.get_value("world", "altar_used", false))
 	secret_unlocked = bool(config.get_value("world", "secret_unlocked", false)) or items.has("root_key")
 	selected_slot = clampi(int(config.get_value("inventory", "selected_slot", 0)), 0, MAX_SLOTS - 1)
+	quest_flags.clear()
+	for flag in config.get_value("journal", "flags", PackedStringArray()):
+		quest_flags.append(str(flag))
+	journal_entries.clear()
+	for entry in config.get_value("journal", "entries", PackedStringArray()):
+		journal_entries.append(str(entry))
 	if migrated_legacy:
 		save_game()
 
@@ -67,6 +75,8 @@ func _reset_run_state() -> void:
 	altar_used = false
 	secret_unlocked = false
 	selected_slot = 0
+	quest_flags.clear()
+	journal_entries.clear()
 
 func save_game() -> void:
 	var config := ConfigFile.new()
@@ -77,6 +87,8 @@ func save_game() -> void:
 	config.set_value("world", "altar_used", altar_used)
 	config.set_value("world", "secret_unlocked", secret_unlocked)
 	config.set_value("world", "opened_chests", PackedStringArray(opened_chests))
+	config.set_value("journal", "flags", PackedStringArray(quest_flags))
+	config.set_value("journal", "entries", PackedStringArray(journal_entries))
 	var error := config.save(save_path())
 	if error != OK:
 		push_warning("Could not save DEADONION slot %d: %s" % [save_slot, error_string(error)])
@@ -84,6 +96,17 @@ func save_game() -> void:
 func switch_slot(slot: int) -> void:
 	save_game()
 	load_game(slot)
+
+func has_quest_flag(flag: String) -> bool:
+	return quest_flags.has(flag)
+
+func record_event(flag: String, entry: String) -> void:
+	if not quest_flags.has(flag):
+		quest_flags.append(flag)
+		journal_entries.append(entry)
+		if journal_entries.size() > 40:
+			journal_entries.pop_front()
+		save_game()
 
 func add_item(item_id: String) -> bool:
 	if not ITEMS.has(item_id) or items.has(item_id) or items.size() >= MAX_SLOTS:
