@@ -20,7 +20,7 @@ func _resolve_player() -> void:
 		player = get_node_or_null(player_path) as CharacterBody2D
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.position.x > size.x * 0.72:
+	if event is InputEventScreenTouch and event.position.x > size.x * 0.72 and event.position.y > size.y * 0.72:
 		if event.pressed and not interact_pressed:
 			interact_pressed = true
 			Input.action_press("interact")
