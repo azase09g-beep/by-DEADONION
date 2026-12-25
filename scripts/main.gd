@@ -59,6 +59,10 @@ func _ready() -> void:
 	_init_creatures()
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
 	inventory_manager.record_event("room_seen_" + str(room_index), "Entered " + ["the Hollow Sanctum", "the Rootbound Vestibule", "the Veiled Reliquary"][room_index] + ".")
+	for item_id in inventory_manager.items:
+		inventory_manager.record_event("relic_" + item_id, "Recovered: " + inventory_manager.item_name(item_id) + ".")
+	if altar_used:
+		inventory_manager.record_event("altar_awakened", "The forgotten altar has already answered.")
 	if room_index == 2:
 		inventory_manager.record_event("secret_room_found", "The Veiled Reliquary is now part of your map.")
 	_update_inventory_ui()
@@ -530,7 +534,8 @@ func _update_journal_ui() -> void:
 		["altar_awakened", "Awaken the forgotten altar"],
 		["room_seen_1", "Explore the Rootbound Vestibule"],
 		["secret_room_found", "Find the Veiled Reliquary"],
-		["chest_reliquary_cache", "Open the hidden reliquary"]
+		["chest_reliquary_cache", "Open the hidden reliquary"],
+		["ability_dusk", "Observe the quiet inhabitants"]
 	]
 	for goal in goals:
 		lines.append(("[x] " if inventory_manager.has_quest_flag(str(goal[0])) else "[ ] ") + str(goal[1]))
@@ -593,6 +598,7 @@ func _draw_creatures() -> void:
 				draw_rect(Rect2(p.x + 1, p.y - 3 + bob, 2, 2), Color("#b6a8ca"))
 		if creature_reveal_time > 0.0:
 			draw_arc(p, 14.0, 0.0, TAU, 20, Color("#a8d6e5"), 1.0)
+			draw_string(ThemeDB.fallback_font, p + Vector2(-30, -17), str(creature.name), HORIZONTAL_ALIGNMENT_LEFT, 90.0, 8, Color("#d7e6ec"))
 
 func _draw_ambient() -> void:
 	for point in [Vector2(88, 154), Vector2(536, 166)]:
