@@ -80,7 +80,7 @@ func _build_hud() -> void:
 	hud.add_child(message_label)
 	inventory_label = Label.new()
 	inventory_label.position = Vector2(12, 12)
-	inventory_label.size = Vector2(125, 24)
+	inventory_label.size = Vector2(190, 24)
 	inventory_label.add_theme_color_override("font_color", Color("#e5c88d"))
 	hud.add_child(inventory_label)
 	interact_button = Button.new()
@@ -167,7 +167,7 @@ func _process(_delta: float) -> void:
 		_try_interact()
 	if Input.is_action_just_pressed("inventory_toggle"):
 		_toggle_inventory()
-	inventory_label.text = "ITEMS: %d/%d" % [inventory_manager.items.size(), InventoryScript.MAX_SLOTS]
+	inventory_label.text = "SAVE %d  ·  ITEMS %d/%d" % [inventory_manager.save_slot, inventory_manager.items.size(), InventoryScript.MAX_SLOTS]
 	var nearby := _get_nearby_pickup()
 	var chest := _get_nearby_chest()
 	var altar_distance := player.global_position.distance_to(Vector2(320, 220))
@@ -319,6 +319,8 @@ func _notification(what: int) -> void:
 
 func _draw() -> void:
 	_draw_floor()
+	if room_index == 2:
+		_draw_secret_room()
 	_draw_back_wall()
 	_draw_archway()
 	_draw_pillars_and_roots()
@@ -328,8 +330,6 @@ func _draw() -> void:
 	_draw_chests()
 	if room_index == 1:
 		_draw_second_room()
-	elif room_index == 2:
-		_draw_secret_room()
 
 
 func _draw_pickups() -> void:
