@@ -5,14 +5,14 @@ const MAX_SLOTS := 6
 const SAVE_SLOT_COUNT := 3
 const SAVE_PREFIX := "user://deadonion_slot_"
 const ITEMS := {
-	"sealed_relic": {"name": "Sealed Relic", "description": "A violet seal hums softly. It steadies nearby runes.", "kind": "focus", "effect": "Rune sense: +8% movement."},
-	"ash_coin": {"name": "Ashen Coin", "description": "A coin warmed by a forgotten ember.", "kind": "charm", "effect": "Ember pulse: +5% movement."},
-	"moon_shard": {"name": "Moon Shard", "description": "A pale crystal that catches absent moonlight.", "kind": "focus", "effect": "Moonstep: +8% movement."},
+	"sealed_relic": {"name": "Sealed Relic", "description": "A violet seal hums softly. It steadies nearby runes.", "kind": "focus", "effect": "Passive: +8% movement. Active: Seal Unbound reveals inscriptions."},
+	"ash_coin": {"name": "Ashen Coin", "description": "A coin warmed by a forgotten ember.", "kind": "charm", "effect": "Passive: +5% movement. Active: Coinsong marks hidden treasure."},
+	"moon_shard": {"name": "Moon Shard", "description": "A pale crystal that catches absent moonlight.", "kind": "focus", "effect": "Passive: +8% movement. Active: Moon Echo outlines creatures."},
 	"root_key": {"name": "Rootbound Key", "description": "A living wooden key. Its grooves point toward hidden stonework.", "kind": "quest", "effect": "Reveals the sealed passage."},
-	"old_charm": {"name": "Old Charm", "description": "A cracked charm tied with burgundy thread.", "kind": "charm", "effect": "Quiet ward: +5% movement."},
-	"ember_locket": {"name": "Ember Locket", "description": "A tiny furnace glows behind cloudy glass.", "kind": "charm", "effect": "Warmth: +12% movement."},
-	"dusk_focus": {"name": "Dusk Focus", "description": "A dark crystal that sharpens the mage's sense of direction.", "kind": "focus", "effect": "Dusk sight: +10% movement."},
-	"rootweave_cloak": {"name": "Rootweave Mantle", "description": "A mantle woven from silver roots. It moves when no wind blows.", "kind": "cloak", "effect": "Root stride: +15% movement."}
+	"old_charm": {"name": "Old Charm", "description": "A cracked charm tied with burgundy thread.", "kind": "charm", "effect": "Passive: +5% movement. Active: Quiet Ward reveals runes."},
+	"ember_locket": {"name": "Ember Locket", "description": "A tiny furnace glows behind cloudy glass.", "kind": "charm", "effect": "Passive: +15% movement. Active: Ember Heart grants a speed surge."},
+	"dusk_focus": {"name": "Dusk Focus", "description": "A dark crystal that sharpens the mage's sense of direction.", "kind": "focus", "effect": "Passive: +8% movement. Active: Dusk Map outlines creature paths."},
+	"rootweave_cloak": {"name": "Rootweave Mantle", "description": "A mantle woven from silver roots. It moves when no wind blows.", "kind": "cloak", "effect": "Passive: +15% movement. Active: Mothstep grants a swift passage."}
 }
 var items: Array[String] = []
 var equipped: Dictionary = {"charm": "", "focus": "", "cloak": ""}
