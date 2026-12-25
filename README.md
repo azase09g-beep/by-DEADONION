@@ -1,25 +1,20 @@
 # DEADONION
 
-A new Android-first gothic pixel-art adventure built with **Godot 4**.
+Android-first gothic fantasy pixel adventure made with Godot 4.
 
-## Current foundation
-- 480×270 logical resolution with nearest-neighbour pixel rendering.
-- Landscape mobile layout and touch-friendly movement foundation.
-- Keyboard movement for editor testing.
-- Original dark-fantasy visual direction: ancient stone, muted violet shadows, warm lantern light and a travelling mage.
-- Project files are kept separate from the user's other game repositories.
+## Current prototype
+- 480×270 logical canvas and nearest-neighbour pixel rendering.
+- Expanded stone crypt room with pillars, roots, altar, candles, runes and a sealed archway.
+- Four-frame pixel mage animation prototype with robe movement and crystal-tipped staff.
+- CharacterBody2D collision shape and a smoothing Camera2D bounded to the room.
+- Keyboard movement for editor checks.
+- Screen-space Android virtual joystick prototype with independent touch tracking.
+- Landscape orientation.
 
-## Open the project
-1. Install Godot 4.4 or newer.
-2. Import this repository folder by selecting `project.godot`.
-3. Run the project (F6 is not required; use the project main scene).
+## Open
+Import `project.godot` in Godot 4.4 or newer and run the main scene.
 
-## Development roadmap
-1. Project scaffold and first explorable room.
-2. Character movement, touch controls and camera.
-3. Pixel-art environment and character animation.
-4. Exploration interactions, objects and secrets.
-5. Creatures, non-graphic fantasy encounters and progression.
-6. Menus, inventory, saves, audio and Android build checks.
+## Current verification status
+Repository files have been checked after editing. The project has not yet been opened in Godot Editor or run on an Android device, so engine/runtime verification is still pending.
 
-The repository is currently at the foundation stage. Features are only marked complete after they have been implemented and checked.
+See [docs/ROADMAP.md](docs/ROADMAP.md) for development milestones.
