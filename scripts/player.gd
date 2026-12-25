@@ -7,6 +7,7 @@ const FRAME_TIME := 0.14
 const MageFactory = preload("res://scripts/mage_sprite_factory.gd")
 var mobile_direction := Vector2.ZERO
 var equipment_speed_bonus := 0.0
+var ability_speed_bonus := 0.0
 var facing := Vector2.DOWN
 var anim_clock := 0.0
 var frame := 0
@@ -37,7 +38,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		anim_clock = 0.0
 		frame = 0
-	velocity = direction.normalized() * WALK_SPEED * (1.0 + equipment_speed_bonus) if direction.length_squared() > 0.01 else Vector2.ZERO
+	velocity = direction.normalized() * WALK_SPEED * (1.0 + equipment_speed_bonus + ability_speed_bonus) if direction.length_squared() > 0.01 else Vector2.ZERO
 	move_and_slide()
 	global_position.x = clampf(global_position.x, 24.0, 616.0)
 	global_position.y = clampf(global_position.y, 62.0, 338.0)
