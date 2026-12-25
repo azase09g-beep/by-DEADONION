@@ -3,6 +3,8 @@ extends Node2D
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
 const InventoryScript = preload("res://scripts/inventory.gd")
+const CreatureScript = preload("res://scripts/creature.gd")
+const JournalScript = preload("res://scripts/research_log.gd")
 const PICKUPS := [
 	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
 	{"id": "ash_coin", "room": 0, "position": Vector2(150, 270), "color": "#d18a53"},
@@ -24,6 +26,17 @@ var inventory_slot_buttons: Array[Button] = []
 var equip_button: Button
 var drop_button: Button
 var save_slot_buttons: Array[Button] = []
+var ability_button: Button
+var journal_button: Button
+var journal_panel: PanelContainer
+var journal_text: Label
+var research_log
+var creatures: Array[Node2D] = []
+var ability_cooldown := 0.0
+var reveal_timer := 0.0
+var ward_timer := 0.0
+var lure_timer := 0.0
+var ambience_clock := 0.0
 var ability_button: Button
 var journal_button: Button
 var journal_panel: PanelContainer
