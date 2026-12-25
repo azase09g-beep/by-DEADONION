@@ -85,6 +85,8 @@ func _button_style(fill: Color) -> StyleBoxFlat:
 	return style
 
 func _process(_delta: float) -> void:
+	if Input.is_action_just_pressed("interact"):
+		_try_interact()
 	var altar_distance := player.global_position.distance_to(Vector2(320, 220))
 	var gate_distance := player.global_position.distance_to(Vector2(320, 65))
 	if room_index == 0 and altar_distance < 54.0 and not altar_used:
@@ -96,10 +98,6 @@ func _process(_delta: float) -> void:
 	else:
 		message_label.text = "THE HOLLOW SANCTUM" if room_index == 0 else "THE ROOTBOUND VESTIBULE"
 		interact_button.visible = false
-
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact"):
-		_try_interact()
 
 func _try_interact() -> void:
 	if room_index == 0 and player.global_position.distance_to(Vector2(320, 220)) < 54.0 and not altar_used:
