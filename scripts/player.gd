@@ -9,16 +9,15 @@ var facing := Vector2.DOWN
 var anim_clock := 0.0
 var frame := 0
 var sprite: Sprite2D
+var frame_textures: Array = []
 
 func _ready() -> void:
 	z_index = 10
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	floor_snap_length = 0.0
+	frame_textures = MageSpriteFactory.build_frames()
 	sprite = Sprite2D.new()
 	sprite.name = "MageSprite"
-	sprite.texture = load("res://assets/sprites/mage_atlas.svg")
-	sprite.hframes = 4
-	sprite.vframes = 4
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.position = Vector2(0, -2)
 	add_child(sprite)
@@ -44,11 +43,11 @@ func _physics_process(delta: float) -> void:
 	moved.emit(direction)
 
 func _update_sprite() -> void:
-	if not is_instance_valid(sprite):
+	if not is_instance_valid(sprite) or frame_textures.is_empty():
 		return
 	var row := 0
 	if absf(facing.x) > absf(facing.y):
 		row = 1 if facing.x < 0.0 else 2
 	elif facing.y < -0.2:
 		row = 3
-	sprite.frame = row * 4 + frame
+	sprite.texture = frame_textures[row][frame]
