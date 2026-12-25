@@ -34,7 +34,8 @@ var ability_cycle_index := 0
 var creatures: Array[Dictionary] = []
 var ability_cooldown := 0.0
 var ability_effect_time := 0.0
-var reveal_time := 0.0
+var treasure_reveal_time := 0.0
+var rune_reveal_time := 0.0
 var creature_reveal_time := 0.0
 var ambient_clock := 0.0
 
@@ -243,7 +244,8 @@ func _process(delta: float) -> void:
 	ambient_clock += delta
 	ability_cooldown = maxf(0.0, ability_cooldown - delta)
 	ability_effect_time = maxf(0.0, ability_effect_time - delta)
-	reveal_time = maxf(0.0, reveal_time - delta)
+	treasure_reveal_time = maxf(0.0, treasure_reveal_time - delta)
+	rune_reveal_time = maxf(0.0, rune_reveal_time - delta)
 	creature_reveal_time = maxf(0.0, creature_reveal_time - delta)
 	if is_instance_valid(player):
 		player.ability_speed_bonus = 0.65 if ability_effect_time > 0.0 else 0.0
@@ -489,15 +491,15 @@ func _activate_ability() -> void:
 			message_label.text = "EMBER HEART — a brief warm surge carries you onward."
 			inventory_manager.record_event("ability_ember", "Ember Locket awakened: Ember Heart grants a short burst of speed.")
 		"ash_coin":
-			reveal_time = 4.0
+			treasure_reveal_time = 4.0
 			message_label.text = "COINSONG — hidden treasure marks glimmer."
 			inventory_manager.record_event("ability_coin", "Ashen Coin awakened: Coinsong reveals nearby treasure marks.")
 		"old_charm":
-			reveal_time = 3.5
+			rune_reveal_time = 3.5
 			message_label.text = "QUIET WARD — forgotten runes shimmer."
 			inventory_manager.record_event("ability_ward", "Old Charm awakened: Quiet Ward reveals faint rune marks.")
 		"sealed_relic":
-			reveal_time = 4.5
+			rune_reveal_time = 4.5
 			message_label.text = "SEAL UNBOUND — ancient inscriptions answer."
 			inventory_manager.record_event("ability_seal", "Sealed Relic awakened: Seal Unbound traces hidden inscriptions.")
 		"moon_shard":
@@ -643,7 +645,7 @@ func _draw_ambient() -> void:
 		var x := fposmod(float(index * 79) + ambient_clock * (5.0 + float(index % 3)), 620.0) + 10.0
 		var y := 105.0 + float((index * 37) % 210) + sin(ambient_clock + float(index)) * 3.0
 		draw_rect(Rect2(x, y, 1, 1), Color(0.78, 0.67, 0.85, 0.45))
-	if reveal_time > 0.0:
+	if rune_reveal_time > 0.0:
 		for point in [Vector2(128, 218), Vector2(512, 226), Vector2(320, 220)]:
 			draw_arc(point, 10.0 + sin(ambient_clock * 5.0) * 2.0, 0.0, TAU, 20, Color("#d4a7ec"), 2.0)
 
@@ -669,7 +671,7 @@ func _draw_chests() -> void:
 			continue
 		var p: Vector2 = chest.position
 		var opened := inventory_manager.has_opened_chest(str(chest.id))
-		if reveal_time > 0.0 and not opened:
+		if treasure_reveal_time > 0.0 and not opened:
 			draw_arc(p, 18.0 + sin(ambient_clock * 5.0) * 2.0, 0.0, TAU, 20, Color("#e6bd83"), 1.0)
 		draw_rect(Rect2(p.x - 13, p.y - 5, 26, 16), Color("#241a2b"))
 		draw_rect(Rect2(p.x - 11, p.y - 9, 22, 12), Color("#71503f") if not opened else Color("#453b43"))
