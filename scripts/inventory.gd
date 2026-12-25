@@ -106,6 +106,18 @@ func equip_selected() -> bool:
 	save_game()
 	return true
 
+func drop_selected() -> String:
+	var item_id := selected_item_id()
+	if item_id.is_empty():
+		return ""
+	for kind in equipped.keys():
+		if str(equipped[kind]) == item_id:
+			equipped[kind] = ""
+	items.remove_at(selected_slot)
+	selected_slot = clampi(selected_slot, 0, max(0, items.size() - 1))
+	save_game()
+	return item_id
+
 func is_equipped(item_id: String) -> bool:
 	for value in equipped.values():
 		if str(value) == item_id:
