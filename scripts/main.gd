@@ -1,51 +1,119 @@
 extends Node2D
 
-const ROOM_SIZE := Vector2(480, 270)
+const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
-
 var player: CharacterBody2D
 
 func _ready() -> void:
 	player = CharacterBody2D.new()
 	player.set_script(load("res://scripts/player.gd"))
-	player.position = Vector2(ROOM_SIZE.x * 0.5, ROOM_SIZE.y * 0.62)
 	player.name = "Wanderer"
+	player.position = Vector2(ROOM_SIZE.x * 0.5, ROOM_SIZE.y * 0.62)
 	add_child(player)
 
+	var body_shape := CollisionShape2D.new()
+	var capsule := CapsuleShape2D.new()
+	capsule.radius = 7.0
+	capsule.height = 22.0
+	body_shape.shape = capsule
+	player.add_child(body_shape)
+
+	var camera := Camera2D.new()
+	camera.name = "FollowCamera"
+	camera.position_smoothing_enabled = true
+	camera.position_smoothing_speed = 5.0
+	camera.limit_left = 0
+	camera.limit_top = 0
+	camera.limit_right = int(ROOM_SIZE.x)
+	camera.limit_bottom = int(ROOM_SIZE.y)
+	camera.limit_smoothed = true
+	player.add_child(camera)
+	camera.make_current()
+
+	var touch_layer := CanvasLayer.new()
+	touch_layer.layer = 10
+	add_child(touch_layer)
+	var touch_ui := Control.new()
+	touch_ui.set_script(load("res://scripts/touch_controls.gd"))
+	touch_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	touch_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	touch_layer.add_child(touch_ui)
+	touch_ui.set("player_path", NodePath("../../Wanderer"))
+
+	queue_redraw()
+
 func _draw() -> void:
-	_draw_room()
-	_draw_lanterns()
+	_draw_floor()
+	_draw_back_wall()
 	_draw_archway()
+	_draw_pillars_and_roots()
+	_draw_props()
+	_draw_runes()
 
-func _draw_room() -> void:
-	# Base stone floor, deliberately drawn on a 16 px grid.
-	draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#171321"))
-	for y in range(32, 270, TILE):
-		for x in range(0, 480, TILE):
-			var shade := ((x / TILE + y / TILE) % 2) == 0
-			var color := Color("#292337") if shade else Color("#252033")
-			draw_rect(Rect2(x, y, TILE - 1, TILE - 1), color)
-			if (x * 3 + y * 5) % 11 == 0:
-				draw_rect(Rect2(x + 4, y + 5, 2, 2), Color("#393149"))
+func _draw_floor() -> void:
+	draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#100d18"))
+	for y in range(48, 360, TILE):
+		for x in range(0, 640, TILE):
+			var index := (x / TILE + y / TILE) % 3
+			var base := [Color("#292337"), Color("#252033"), Color("#30283a")][index]
+			draw_rect(Rect2(x, y, 15, 15), base)
+			if (x * 7 + y * 3) % 13 == 0:
+				draw_rect(Rect2(x + 3, y + 4, 2, 2), Color("#494052"))
+			if (x + y) % 127 == 0:
+				draw_rect(Rect2(x + 7, y + 9, 4, 1), Color("#6d5260"))
 
-	# Upper wall and side pillars.
-	draw_rect(Rect2(0, 0, 480, 32), Color("#100e19"))
-	for x in range(0, 480, 32):
-		draw_rect(Rect2(x, 0, 30, 28), Color("#30283a"))
-		draw_rect(Rect2(x + 2, 2, 26, 3), Color("#45384b"))
-		draw_rect(Rect2(x, 27, 30, 5), Color("#171321"))
-	draw_rect(Rect2(0, 32, 12, 238), Color("#171321"))
-	draw_rect(Rect2(468, 32, 12, 238), Color("#171321"))
-
-func _draw_lanterns() -> void:
-	for point in [Vector2(72, 48), Vector2(408, 48)]:
-		draw_rect(Rect2(point.x - 5, point.y - 4, 10, 15), Color("#4c3540"))
-		draw_rect(Rect2(point.x - 2, point.y - 2, 4, 8), Color("#f2a65a"))
-		draw_rect(Rect2(point.x - 1, point.y, 2, 4), Color("#ffe1a0"))
+func _draw_back_wall() -> void:
+	draw_rect(Rect2(0, 0, 640, 48), Color("#100d18"))
+	for x in range(0, 640, 32):
+		draw_rect(Rect2(x, 0, 30, 43), Color("#342a3c"))
+		draw_rect(Rect2(x + 3, 3, 24, 4), Color("#514052"))
+		draw_rect(Rect2(x + 4, 9, 22, 2), Color("#241e2e"))
+		draw_rect(Rect2(x, 40, 30, 8), Color("#1a1523"))
+	draw_rect(Rect2(0, 48, 16, 312), Color("#191522"))
+	draw_rect(Rect2(624, 48, 16, 312), Color("#191522"))
+	# Cold stone seams and cracks
+	for x in [54, 180, 460, 570]:
+		draw_rect(Rect2(x, 18, 2, 13), Color("#766176"))
+		draw_rect(Rect2(x - 3, 28, 4, 2), Color("#766176"))
 
 func _draw_archway() -> void:
-	# A sealed-looking doorway hints at the next room.
-	draw_rect(Rect2(216, 0, 48, 32), Color("#0b0a12"))
-	draw_rect(Rect2(212, 0, 4, 32), Color("#59445a"))
-	draw_rect(Rect2(264, 0, 4, 32), Color("#59445a"))
-	draw_rect(Rect2(216, 0, 48, 4), Color("#59445a"))
+	draw_rect(Rect2(280, 0, 80, 48), Color("#08070d"))
+	draw_rect(Rect2(272, 0, 8, 48), Color("#6a4b68"))
+	draw_rect(Rect2(360, 0, 8, 48), Color("#6a4b68"))
+	draw_rect(Rect2(280, 0, 80, 7), Color("#765a75"))
+	draw_rect(Rect2(288, 8, 64, 40), Color("#181321"))
+	draw_rect(Rect2(298, 15, 44, 33), Color("#0c0a12"))
+	draw_rect(Rect2(317, 18, 6, 25), Color("#49324f"))
+	draw_rect(Rect2(319, 20, 2, 20), Color("#9270a3"))
+
+func _draw_pillars_and_roots() -> void:
+	for x in [48, 176, 448, 576]:
+		draw_rect(Rect2(x, 48, 20, 50), Color("#3b3042"))
+		draw_rect(Rect2(x - 4, 48, 28, 7), Color("#6b526b"))
+		draw_rect(Rect2(x + 3, 55, 4, 36), Color("#514052"))
+		draw_rect(Rect2(x - 4, 94, 28, 6), Color("#211a2b"))
+	# Twisted roots on the old stone
+	for x in [96, 112, 528, 544]:
+		draw_rect(Rect2(x, 48, 3, 30), Color("#51403f"))
+		draw_rect(Rect2(x - 5, 72, 8, 3), Color("#51403f"))
+		draw_rect(Rect2(x + 2, 82, 8, 3), Color("#51403f"))
+
+func _draw_props() -> void:
+	# Broken altar, candle clusters and floor debris
+	draw_rect(Rect2(286, 210, 68, 22), Color("#393044"))
+	draw_rect(Rect2(280, 205, 80, 7), Color("#6a5368"))
+	draw_rect(Rect2(296, 232, 8, 24), Color("#211a2a"))
+	draw_rect(Rect2(336, 232, 8, 24), Color("#211a2a"))
+	for point in [Vector2(88, 154), Vector2(536, 166)]:
+		draw_rect(Rect2(point.x - 4, point.y, 8, 15), Color("#4b3944"))
+		draw_rect(Rect2(point.x - 2, point.y - 5, 4, 7), Color("#e59b58"))
+		draw_rect(Rect2(point.x - 1, point.y - 4, 2, 4), Color("#ffe0a0"))
+	for point in [Vector2(150, 278), Vector2(470, 286), Vector2(210, 118)]:
+		draw_rect(Rect2(point.x, point.y, 9, 4), Color("#54485c"))
+		draw_rect(Rect2(point.x + 4, point.y - 3, 5, 3), Color("#393044"))
+
+func _draw_runes() -> void:
+	for point in [Vector2(128, 218), Vector2(512, 226)]:
+		draw_rect(Rect2(point.x, point.y, 16, 2), Color("#684b77"))
+		draw_rect(Rect2(point.x + 7, point.y - 6, 2, 14), Color("#684b77"))
+		draw_rect(Rect2(point.x + 3, point.y - 3, 10, 2), Color("#a17cba"))
