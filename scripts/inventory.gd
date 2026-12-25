@@ -30,7 +30,12 @@ func save_path(slot: int = -1) -> String:
 func load_game(slot: int = 1) -> void:
 	save_slot = clampi(slot, 1, SAVE_SLOT_COUNT)
 	var config := ConfigFile.new()
-	if config.load(save_path()) != OK:
+	var load_error := config.load(save_path())
+	var migrated_legacy := false
+	if load_error != OK and save_slot == 1:
+		load_error = config.load("user://deadonion_save.cfg")
+		migrated_legacy = load_error == OK
+	if load_error != OK:
 		_reset_run_state()
 		return
 	var stored: Variant = config.get_value("inventory", "items", PackedStringArray())
@@ -51,6 +56,8 @@ func load_game(slot: int = 1) -> void:
 	altar_used = bool(config.get_value("world", "altar_used", false))
 	secret_unlocked = bool(config.get_value("world", "secret_unlocked", false)) or items.has("root_key")
 	selected_slot = clampi(int(config.get_value("inventory", "selected_slot", 0)), 0, MAX_SLOTS - 1)
+	if migrated_legacy:
+		save_game()
 
 func _reset_run_state() -> void:
 	items.clear()
