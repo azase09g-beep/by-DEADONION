@@ -57,7 +57,10 @@ func _ready() -> void:
 	_build_camera()
 	_build_hud()
 	_init_creatures()
-	inventory_manager.record_event("room_seen_0", "Entered the Hollow Sanctum for the first time.")
+	player.equipment_speed_bonus = inventory_manager.movement_bonus()
+	inventory_manager.record_event("room_seen_" + str(room_index), "Entered " + ["the Hollow Sanctum", "the Rootbound Vestibule", "the Veiled Reliquary"][room_index] + ".")
+	if room_index == 2:
+		inventory_manager.record_event("secret_room_found", "The Veiled Reliquary is now part of your map.")
 	_update_inventory_ui()
 	_update_journal_ui()
 	queue_redraw()
@@ -466,31 +469,48 @@ func _draw() -> void:
 
 func _equipped_ability_kind() -> String:
 	for kind in ["charm", "focus", "cloak"]:
-		if not str(inventory_manager.equipped.get(kind, "")).is_empty():
-			return kind
+		var item_id := str(inventory_manager.equipped.get(kind, ""))
+		if not item_id.is_empty():
+			return item_id
 	return ""
 
 func _activate_ability() -> void:
 	if ability_cooldown > 0.0:
 		return
-	var kind := _equipped_ability_kind()
-	if kind.is_empty():
+	var relic_id := _equipped_ability_kind()
+	if relic_id.is_empty():
 		message_label.text = "Equip a relic to awaken its ability."
 		return
 	ability_cooldown = 7.0
-	match kind:
-		"charm":
+	match relic_id:
+		"ember_locket":
+			ability_effect_time = 2.8
+			message_label.text = "EMBER HEART — a brief warm surge carries you onward."
+			inventory_manager.record_event("ability_ember", "Ember Locket awakened: Ember Heart grants a short burst of speed.")
+		"ash_coin":
+			reveal_time = 4.0
+			message_label.text = "COINSONG — hidden treasure marks glimmer."
+			inventory_manager.record_event("ability_coin", "Ashen Coin awakened: Coinsong reveals nearby treasure marks.")
+		"old_charm":
 			reveal_time = 3.5
-			inventory_manager.record_event("ability_lantern", "Learned Lantern Pulse: a warm light reveals faint marks.")
-			message_label.text = "LANTERN PULSE — hidden marks shimmer."
-		"focus":
-			creature_reveal_time = 5.0
-			inventory_manager.record_event("ability_echo", "Learned Echo Map: a soft resonance outlines nearby presences.")
-			message_label.text = "ECHO MAP — nearby presences answer."
-		"cloak":
+			message_label.text = "QUIET WARD — forgotten runes shimmer."
+			inventory_manager.record_event("ability_ward", "Old Charm awakened: Quiet Ward reveals faint rune marks.")
+		"sealed_relic":
+			reveal_time = 4.5
+			message_label.text = "SEAL UNBOUND — ancient inscriptions answer."
+			inventory_manager.record_event("ability_seal", "Sealed Relic awakened: Seal Unbound traces hidden inscriptions.")
+		"moon_shard":
+			creature_reveal_time = 4.5
+			message_label.text = "MOON ECHO — unseen presences become visible."
+			inventory_manager.record_event("ability_moon", "Moon Shard awakened: Moon Echo outlines wandering presences.")
+		"dusk_focus":
+			creature_reveal_time = 6.0
+			message_label.text = "DUSK MAP — the room's quiet inhabitants are outlined."
+			inventory_manager.record_event("ability_dusk", "Dusk Focus awakened: Dusk Map reveals the creatures' paths.")
+		"rootweave_cloak":
 			ability_effect_time = 2.2
-			inventory_manager.record_event("ability_mothstep", "Learned Mothstep: the mantle carries you over the quiet stones.")
-			message_label.text = "MOTHSTEP — swift passage."
+			message_label.text = "MOTHSTEP — slip swiftly between the old stones."
+			inventory_manager.record_event("ability_mothstep", "Rootweave Mantle awakened: Mothstep grants a brief swift passage.")
 	_update_journal_ui()
 	queue_redraw()
 
@@ -610,6 +630,8 @@ func _draw_chests() -> void:
 			continue
 		var p: Vector2 = chest.position
 		var opened := inventory_manager.has_opened_chest(str(chest.id))
+		if reveal_time > 0.0 and not opened:
+			draw_arc(p, 18.0 + sin(ambient_clock * 5.0) * 2.0, 0.0, TAU, 20, Color("#e6bd83"), 1.0)
 		draw_rect(Rect2(p.x - 13, p.y - 5, 26, 16), Color("#241a2b"))
 		draw_rect(Rect2(p.x - 11, p.y - 9, 22, 12), Color("#71503f") if not opened else Color("#453b43"))
 		draw_rect(Rect2(p.x - 2, p.y - 5, 4, 5), Color("#d7b16e") if not opened else Color("#574b52"))
