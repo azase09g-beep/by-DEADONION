@@ -4,6 +4,7 @@ signal moved(direction: Vector2)
 
 const WALK_SPEED := 76.0
 const FRAME_TIME := 0.14
+const MageFactory = preload("res://scripts/mage_sprite_factory.gd")
 var mobile_direction := Vector2.ZERO
 var facing := Vector2.DOWN
 var anim_clock := 0.0
@@ -15,7 +16,7 @@ func _ready() -> void:
 	z_index = 10
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	floor_snap_length = 0.0
-	frame_textures = MageSpriteFactory.build_frames()
+	frame_textures = MageFactory.build_frames()
 	sprite = Sprite2D.new()
 	sprite.name = "MageSprite"
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
