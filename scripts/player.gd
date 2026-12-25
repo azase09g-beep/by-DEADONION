@@ -7,6 +7,8 @@ const FRAME_TIME := 0.14
 const MageFactory = preload("res://scripts/mage_sprite_factory.gd")
 var mobile_direction := Vector2.ZERO
 var equipment_speed_bonus := 0.0
+var ability_speed_multiplier := 1.0
+var ability_time_left := 0.0
 var ability_speed_bonus := 0.0
 var facing := Vector2.DOWN
 var anim_clock := 0.0
@@ -27,6 +29,10 @@ func _ready() -> void:
 	_update_sprite()
 
 func _physics_process(delta: float) -> void:
+	if ability_time_left > 0.0:
+		ability_time_left = maxf(0.0, ability_time_left - delta)
+		if ability_time_left == 0.0:
+			ability_speed_multiplier = 1.0
 	var keyboard := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := keyboard if keyboard.length_squared() > 0.01 else mobile_direction
 	if direction.length_squared() > 0.01:
@@ -54,3 +60,15 @@ func _update_sprite() -> void:
 	elif facing.y < -0.2:
 		row = 3
 	sprite.texture = frame_textures[row][frame]
+
+func activate_ember_step() -> void:
+	ability_speed_multiplier = 1.75
+	ability_time_left = 2.6
+
+func activate_root_veil() -> void:
+	ability_speed_multiplier = 1.20
+	ability_time_left = 4.0
+
+func activate_lunar_step() -> void:
+	ability_speed_multiplier = 1.40
+	ability_time_left = 3.0
