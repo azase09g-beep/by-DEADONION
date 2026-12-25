@@ -29,6 +29,8 @@ func _physics_process(delta: float) -> void:
 		frame = 0
 	velocity = direction.normalized() * WALK_SPEED if direction.length_squared() > 0.01 else Vector2.ZERO
 	move_and_slide()
+	global_position.x = clampf(global_position.x, 24.0, 616.0)
+	global_position.y = clampf(global_position.y, 62.0, 338.0)
 	moved.emit(direction)
 	queue_redraw()
 
