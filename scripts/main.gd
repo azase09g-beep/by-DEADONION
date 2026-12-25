@@ -28,6 +28,9 @@ var ability_button: Button
 var journal_button: Button
 var journal_panel: PanelContainer
 var journal_text: Label
+var journal_scroll: ScrollContainer
+var ability_cycle_button: Button
+var ability_cycle_index := 0
 var creatures: Array[Dictionary] = []
 var ability_cooldown := 0.0
 var ability_effect_time := 0.0
@@ -198,24 +201,35 @@ func _build_hud() -> void:
 	hud.add_child(ability_button)
 	journal_button = Button.new()
 	journal_button.text = "J · JOURNAL"
-	journal_button.position = Vector2(382, 70)
+	journal_button.position = Vector2(382, 102)
 	journal_button.size = Vector2(86, 27)
 	journal_button.add_theme_font_size_override("font_size", 10)
 	journal_button.add_theme_stylebox_override("normal", _button_style(Color("#302c40")))
 	journal_button.pressed.connect(_toggle_journal)
 	hud.add_child(journal_button)
 	journal_panel = PanelContainer.new()
-	journal_panel.position = Vector2(246, 105)
-	journal_panel.size = Vector2(222, 150)
+	journal_panel.position = Vector2(246, 135)
+	journal_panel.size = Vector2(222, 120)
 	journal_panel.visible = false
 	journal_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
 	hud.add_child(journal_panel)
+	journal_scroll = ScrollContainer.new()
+	journal_scroll.custom_minimum_size = Vector2(204, 108)
+	journal_panel.add_child(journal_scroll)
 	journal_text = Label.new()
+	journal_text.custom_minimum_size = Vector2(198, 280)
 	journal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	journal_text.add_theme_font_size_override("font_size", 10)
+	journal_text.add_theme_font_size_override("font_size", 9)
 	journal_text.add_theme_color_override("font_color", Color("#e1d0df"))
-	journal_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	journal_panel.add_child(journal_text)
+	journal_scroll.add_child(journal_text)
+	ability_cycle_button = Button.new()
+	ability_cycle_button.text = "NEXT RELIC"
+	ability_cycle_button.position = Vector2(382, 70)
+	ability_cycle_button.size = Vector2(86, 27)
+	ability_cycle_button.add_theme_font_size_override("font_size", 9)
+	ability_cycle_button.add_theme_stylebox_override("normal", _button_style(Color("#3d394c")))
+	ability_cycle_button.pressed.connect(_cycle_equipped_ability)
+	hud.add_child(ability_cycle_button)
 
 func _button_style(fill: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -246,6 +260,8 @@ func _process(delta: float) -> void:
 	if is_instance_valid(ability_button):
 		ability_button.text = "Q · RELIC" if ability_cooldown <= 0.0 else "WAIT %.1f" % ability_cooldown
 		ability_button.disabled = ability_cooldown > 0.0 or _equipped_ability_kind().is_empty()
+	if is_instance_valid(ability_cycle_button):
+		ability_cycle_button.disabled = _equipped_ability_ids().size() < 2
 	if is_instance_valid(journal_panel) and journal_panel.visible:
 		_update_journal_ui()
 	var nearby := _get_nearby_pickup()
@@ -376,6 +392,8 @@ func _switch_save_slot(slot_number: int) -> void:
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
 	ability_cooldown = 0.0
 	ability_effect_time = 0.0
+	ability_cycle_index = 0
+	_init_creatures()
 	_update_inventory_ui()
 	_update_journal_ui()
 	queue_redraw()
@@ -432,12 +450,30 @@ func _draw() -> void:
 		_draw_second_room()
 
 
-func _equipped_ability_kind() -> String:
+func _equipped_ability_ids() -> Array[String]:
+	var result: Array[String] = []
 	for kind in ["charm", "focus", "cloak"]:
 		var item_id := str(inventory_manager.equipped.get(kind, ""))
 		if not item_id.is_empty():
-			return item_id
-	return ""
+			result.append(item_id)
+	return result
+
+func _equipped_ability_kind() -> String:
+	var ids := _equipped_ability_ids()
+	if ids.is_empty():
+		ability_cycle_index = 0
+		return ""
+	ability_cycle_index = posmod(ability_cycle_index, ids.size())
+	return ids[ability_cycle_index]
+
+func _cycle_equipped_ability() -> void:
+	var ids := _equipped_ability_ids()
+	if ids.size() <= 1:
+		message_label.text = "Equip another relic to switch active abilities."
+		return
+	ability_cycle_index = (ability_cycle_index + 1) % ids.size()
+	message_label.text = "ACTIVE RELIC: " + inventory_manager.item_name(_equipped_ability_kind())
+	_update_journal_ui()
 
 func _activate_ability() -> void:
 	if ability_cooldown > 0.0:
@@ -520,6 +556,8 @@ func _init_creatures() -> void:
 		{"id": "stone_listener", "name": "Stone Listener", "room": 2, "kind": "listener", "origin": Vector2(420, 170), "position": Vector2(420, 170), "phase": 0.0, "discovered": false},
 		{"id": "veil_watcher", "name": "Veil Watcher", "room": 2, "kind": "watcher", "origin": Vector2(180, 190), "position": Vector2(180, 190), "phase": 0.0, "discovered": false}
 	]
+	for creature in creatures:
+		creature.discovered = inventory_manager.has_quest_flag("creature_" + str(creature.id))
 
 func _update_creatures(delta: float) -> void:
 	for creature in creatures:
