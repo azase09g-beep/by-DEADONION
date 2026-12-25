@@ -496,7 +496,12 @@ func _update_journal_ui() -> void:
 		["room_seen_1", "Explore the Rootbound Vestibule"],
 		["secret_room_found", "Find the Veiled Reliquary"],
 		["chest_reliquary_cache", "Open the hidden reliquary"],
-		["ability_dusk", "Observe the quiet inhabitants"]
+		["field_study_complete", "Document three different presences"],
+		["creature_candle_wisp", "Observe the Candle Wisp"],
+		["creature_hush_moth", "Observe the Hush Moth"],
+		["creature_rootling", "Observe the Rootling"],
+		["creature_stone_listener", "Observe the Stone Listener"],
+		["creature_veil_watcher", "Observe the Veil Watcher"]
 	]
 	for goal in goals:
 		lines.append(("[x] " if inventory_manager.has_quest_flag(str(goal[0])) else "[ ] ") + str(goal[1]))
@@ -509,9 +514,11 @@ func _update_journal_ui() -> void:
 
 func _init_creatures() -> void:
 	creatures = [
-		{"id": "candle_wisp", "name": "Candle Wisp", "room": 0, "kind": "wisp", "origin": Vector2(220, 160), "position": Vector2(220, 160), "phase": 0.0},
-		{"id": "rootling", "name": "Rootling", "room": 1, "kind": "rootling", "origin": Vector2(310, 245), "position": Vector2(310, 245), "phase": 0.0},
-		{"id": "stone_listener", "name": "Stone Listener", "room": 2, "kind": "listener", "origin": Vector2(420, 170), "position": Vector2(420, 170), "phase": 0.0}
+		{"id": "candle_wisp", "name": "Candle Wisp", "room": 0, "kind": "wisp", "origin": Vector2(220, 160), "position": Vector2(220, 160), "phase": 0.0, "discovered": false},
+		{"id": "hush_moth", "name": "Hush Moth", "room": 0, "kind": "moth", "origin": Vector2(430, 132), "position": Vector2(430, 132), "phase": 0.0, "discovered": false},
+		{"id": "rootling", "name": "Rootling", "room": 1, "kind": "rootling", "origin": Vector2(310, 245), "position": Vector2(310, 245), "phase": 0.0, "discovered": false},
+		{"id": "stone_listener", "name": "Stone Listener", "room": 2, "kind": "listener", "origin": Vector2(420, 170), "position": Vector2(420, 170), "phase": 0.0, "discovered": false},
+		{"id": "veil_watcher", "name": "Veil Watcher", "room": 2, "kind": "watcher", "origin": Vector2(180, 190), "position": Vector2(180, 190), "phase": 0.0, "discovered": false}
 	]
 
 func _update_creatures(delta: float) -> void:
@@ -532,7 +539,24 @@ func _update_creatures(delta: float) -> void:
 					pos = pos.move_toward(player.global_position + Vector2(0, -28), delta * 12.0)
 				else:
 					pos = origin + Vector2(sin(float(creature.phase) * 0.25) * 8.0, 0.0)
+			"moth":
+				pos = origin + Vector2(cos(float(creature.phase) * 0.65) * 28.0, sin(float(creature.phase) * 1.15) * 16.0)
+				if room_index == int(creature.room) and pos.distance_to(player.global_position) < 62.0:
+					pos += (pos - player.global_position).normalized() * delta * 20.0
+			"watcher":
+				pos = origin + Vector2(sin(float(creature.phase) * 0.3) * 4.0, sin(float(creature.phase) * 0.8) * 2.0)
+				if room_index == int(creature.room) and pos.distance_to(player.global_position) < 105.0:
+					pos += (pos - player.global_position).normalized() * delta * 8.0
 		creature.position = pos
+		if room_index == int(creature.room) and pos.distance_to(player.global_position) < 56.0 and not bool(creature.get("discovered", false)):
+			creature.discovered = true
+			inventory_manager.record_event("creature_" + str(creature.id), "Field note recorded: " + str(creature.name) + ".")
+			var observed := 0
+			for flag in inventory_manager.quest_flags:
+				if str(flag).begins_with("creature_"):
+					observed += 1
+			if observed >= 3:
+				inventory_manager.record_event("field_study_complete", "Three different presences have been documented.")
 	queue_redraw()
 
 func _draw_creatures() -> void:
@@ -557,6 +581,16 @@ func _draw_creatures() -> void:
 				draw_rect(Rect2(p.x - 5, p.y - 13 + bob, 10, 6), Color("#777084"))
 				draw_rect(Rect2(p.x - 3, p.y - 3 + bob, 2, 2), Color("#b6a8ca"))
 				draw_rect(Rect2(p.x + 1, p.y - 3 + bob, 2, 2), Color("#b6a8ca"))
+			"moth":
+				draw_rect(Rect2(p.x - 2, p.y - 5 + bob, 4, 10), Color("#d6b77d"))
+				draw_rect(Rect2(p.x - 9, p.y - 4 + bob, 7, 7), Color("#8d739e"))
+				draw_rect(Rect2(p.x + 2, p.y - 4 + bob, 7, 7), Color("#8d739e"))
+				draw_rect(Rect2(p.x - 1, p.y - 8 + bob, 2, 3), Color("#f0d9a1"))
+			"watcher":
+				draw_rect(Rect2(p.x - 6, p.y - 12 + bob, 12, 24), Color("#292533"))
+				draw_rect(Rect2(p.x - 4, p.y - 6 + bob, 8, 6), Color("#806c91"))
+				draw_rect(Rect2(p.x - 2, p.y - 4 + bob, 2, 2), Color("#e8d9ad"))
+				draw_rect(Rect2(p.x + 1, p.y - 4 + bob, 2, 2), Color("#e8d9ad"))
 		if creature_reveal_time > 0.0:
 			draw_arc(p, 14.0, 0.0, TAU, 20, Color("#a8d6e5"), 1.0)
 			draw_string(ThemeDB.fallback_font, p + Vector2(-30, -17), str(creature.name), HORIZONTAL_ALIGNMENT_LEFT, 90.0, 8, Color("#d7e6ec"))
