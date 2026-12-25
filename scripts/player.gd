@@ -51,6 +51,7 @@ func _draw() -> void:
 	draw_rect(Rect2(7, -12, 3, 16), Color("#8d6a9a"))
 	draw_rect(Rect2(6, -15, 5, 5), Color("#c8a5ed"))
 	if joystick_visible:
-		draw_circle(JOYSTICK_CENTER, JOYSTICK_RADIUS, Color(0.10, 0.08, 0.14, 0.62))
-		draw_arc(JOYSTICK_CENTER, JOYSTICK_RADIUS, 0.0, TAU, 32, Color("#9a789d"), 2.0)
-		draw_circle(JOYSTICK_CENTER + touch_vector * JOYSTICK_RADIUS, 11.0, Color("#d4b5dc"))
+		var joystick_local := JOYSTICK_CENTER - global_position
+		draw_circle(joystick_local, JOYSTICK_RADIUS, Color(0.10, 0.08, 0.14, 0.62))
+		draw_arc(joystick_local, JOYSTICK_RADIUS, 0.0, TAU, 32, Color("#9a789d"), 2.0)
+		draw_circle(joystick_local + touch_vector * JOYSTICK_RADIUS, 11.0, Color("#d4b5dc"))
