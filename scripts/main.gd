@@ -22,6 +22,7 @@ var inventory_panel: PanelContainer
 var inventory_description: Label
 var inventory_slot_buttons: Array[Button] = []
 var equip_button: Button
+var drop_button: Button
 var save_slot_buttons: Array[Button] = []
 
 func _ready() -> void:
@@ -134,13 +135,24 @@ func _build_hud() -> void:
 	inventory_description.add_theme_font_size_override("font_size", 11)
 	inventory_description.add_theme_color_override("font_color", Color("#d5c4d5"))
 	inventory_box.add_child(inventory_description)
+	var equipment_row := HBoxContainer.new()
+	equipment_row.add_theme_constant_override("separation", 4)
+	inventory_box.add_child(equipment_row)
 	equip_button = Button.new()
-	equip_button.text = "EQUIP / UNEQUIP SELECTED"
-	equip_button.custom_minimum_size = Vector2(204, 23)
+	equip_button.text = "EQUIP"
+	equip_button.custom_minimum_size = Vector2(120, 23)
+	equip_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	equip_button.add_theme_font_size_override("font_size", 11)
 	equip_button.add_theme_stylebox_override("normal", _button_style(Color("#49334f")))
 	equip_button.pressed.connect(_equip_selected)
-	inventory_box.add_child(equip_button)
+	equipment_row.add_child(equip_button)
+	drop_button = Button.new()
+	drop_button.text = "DROP"
+	drop_button.custom_minimum_size = Vector2(70, 23)
+	drop_button.add_theme_font_size_override("font_size", 11)
+	drop_button.add_theme_stylebox_override("normal", _button_style(Color("#4a3036")))
+	drop_button.pressed.connect(_drop_selected)
+	equipment_row.add_child(drop_button)
 	var save_row := HBoxContainer.new()
 	save_row.add_theme_constant_override("separation", 4)
 	inventory_box.add_child(save_row)
@@ -275,6 +287,13 @@ func _equip_selected() -> void:
 		message_label.text = "This item cannot be equipped."
 	_update_inventory_ui()
 
+func _drop_selected() -> void:
+	var removed := inventory_manager.drop_selected()
+	if not removed.is_empty():
+		player.equipment_speed_bonus = inventory_manager.movement_bonus()
+		message_label.text = "Dropped: " + inventory_manager.item_name(removed)
+		_update_inventory_ui()
+
 func _switch_save_slot(slot_number: int) -> void:
 	inventory_manager.switch_slot(slot_number)
 	room_index = inventory_manager.room_index
@@ -308,6 +327,8 @@ func _update_inventory_ui() -> void:
 			var selected_data: Dictionary = InventoryScript.ITEMS[selected_id]
 			can_equip = str(selected_data.get("kind", "quest")) != "quest"
 		equip_button.disabled = not can_equip
+	if is_instance_valid(drop_button):
+		drop_button.disabled = selected_id.is_empty()
 	for i in range(save_slot_buttons.size()):
 		save_slot_buttons[i].text = ("▶ " if inventory_manager.save_slot == i + 1 else "") + "SAVE %d" % (i + 1)
 
