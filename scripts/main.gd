@@ -54,6 +54,7 @@ func _ready() -> void:
 	room_index = inventory_manager.room_index
 	altar_used = inventory_manager.altar_used
 	_build_player()
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(90, 300) if room_index == 2 else Vector2(320, 300))
 	_build_camera()
 	_build_hud()
 	_init_creatures()
