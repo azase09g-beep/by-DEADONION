@@ -3,41 +3,47 @@
 Android-first gothic fantasy pixel adventure made with Godot 4.
 
 ## Current prototype
-- 480×270 logical canvas and crisp pixel rendering.
+- 480×270 logical canvas, nearest-neighbour pixel rendering and landscape layout.
 - Three explorable rooms: Hollow Sanctum, Rootbound Vestibule and the hidden Veiled Reliquary.
-- 16 individual mage PNG frames (four directions × four animation frames).
-- Six-slot satchel, item descriptions, charm/focus/cloak equipment and three save slots.
-- Equipment passives and distinct active relic powers:
-  - Ember Locket — Ember Heart, a short movement surge.
-  - Ashen Coin — Coinsong, reveals nearby treasure marks.
-  - Old Charm — Quiet Ward, reveals rune marks.
-  - Sealed Relic — Seal Unbound, traces ancient inscriptions.
-  - Moon Shard — Moon Echo, outlines wandering presences.
-  - Dusk Focus — Dusk Map, reveals creature paths.
-  - Rootweave Mantle — Mothstep, a short movement burst.
-- Three original non-hostile presences: Candle Wisp drifts in loops, Rootling patrols and moves away when approached, and Stone Listener slowly follows at a distance.
-- Animated environmental details: flickering braziers, drifting motes, pulsing runes and bobbing creature sprites.
-- Field Journal with objectives and recent discoveries, saved independently in each of the three save slots.
-- Three treasure chests contain unique equipment rewards; chest states persist.
-- Existing `user://deadonion_save.cfg` progress migrates into save slot 1; journal milestones are backfilled from existing inventory and world progress.
-- Persistent inventory, equipment, opened chests, room, altar, secret-passage and journal state.
-- Follow camera, player collision and Android virtual joystick / interaction controls.
+- 16 separate mage PNG frames (four directions × four animation frames).
+- Six-slot satchel, item descriptions, charm/focus/cloak equipment and three independent save slots.
+- Passive equipment bonuses and unique active relic abilities, selected with **NEXT RELIC** and activated with **Q · RELIC**.
+- Five original ambient creatures with distinct movement: drifting, orbiting, retreating, observing and following.
+- Creature discoveries, exploration objectives and a persistent field journal.
+- Animated candle flicker, drifting dust motes, rune pulses and temporary reveal effects.
+- Three treasure chests with unique rewards; chest states persist.
+- Existing `user://deadonion_save.cfg` progress is migrated into save slot 1 when that slot is first loaded.
+- Persistent inventory, equipment, opened chests, room, altar, quest flags and journal notes.
+- Android virtual joystick, interaction button and touch-accessible inventory / journal / ability controls.
 
 ## Controls
 - **WASD / arrows** — move.
 - **E** — interact with altars, pickups, chests and passages.
 - **I** — open or close the satchel.
-- **Q** — activate the equipped relic ability (7-second cooldown).
-- **J** — open or close the Field Journal.
-- In the satchel, select an item and use **EQUIP** or **DROP**.
-- Select **SAVE 1 / SAVE 2 / SAVE 3** to switch independent progress slots.
-- On Android, use the virtual joystick, interaction, RELIC and JOURNAL buttons.
+- **Q** — activate the selected equipped relic ability.
+- **NEXT RELIC** — cycle between equipped charm, focus and cloak abilities.
+- **J** — open or close the field journal.
+- On Android, use the virtual joystick, interaction button and on-screen BAG, RELIC, NEXT RELIC and JOURNAL controls.
 
-## Exploration
-The Rootbound Key reveals a hidden seam in the Rootbound Vestibule. Interact with it to enter the Veiled Reliquary. Its chest holds a rare mantle. The archway leads back to the vestibule. The three presences are curious rather than hostile; observe their different movement patterns.
+## Active relic abilities
+- Ember Locket — Ember Heart: brief movement surge.
+- Ashen Coin — Coinsong: marks nearby treasure.
+- Old Charm — Quiet Ward: reveals faint runes.
+- Sealed Relic — Seal Unbound: traces inscriptions.
+- Moon Shard — Moon Echo: outlines nearby creatures.
+- Dusk Focus — Dusk Map: outlines creature paths.
+- Rootweave Mantle — Mothstep: brief movement surge.
+
+## Creatures and research
+- Candle Wisp drifts around its origin.
+- Hush Moth circles a wide path and shies away from the wanderer.
+- Rootling wanders and retreats when approached.
+- Stone Listener follows from a measured distance.
+- Veil Watcher observes from the shadows and keeps its distance.
+- Approach creatures to record field notes. The journal tracks relics, rooms, altar, hidden chamber, treasure and creature observations. Journal progress is stored independently with each save slot.
 
 ## Open
 Import `project.godot` in Godot 4.4 or newer and run the main scene. Mage frames are stored in `assets/sprites/mage/`.
 
 ## Verification
-Latest source files were read back from GitHub after editing. Static checks confirm the new ability, creature, ambience and journal hooks, and the existing save-slot / secret-room hooks remain present. Godot is not installed in the current work environment, so editor parsing, live gameplay, save-slot switching and Android touch tests remain pending.
+Source files were read back from GitHub after editing and static consistency checks were performed. Godot is not installed in the current work environment, so editor parsing, live gameplay, save-slot switching and Android touch tests remain pending.
