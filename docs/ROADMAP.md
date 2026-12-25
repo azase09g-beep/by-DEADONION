@@ -6,12 +6,13 @@
 - [x] Initial crypt room prototype
 
 ## Milestone 1 — First playable room
-- [x] Pixel mage with four directional poses and four-frame walk cycle
+- [x] Mage atlas with four directions and four animation frames per direction
 - [x] Follow camera and player collision
 - [x] Screen-space Android movement joystick
 - [x] Touch/keyboard interaction input
 - [x] First altar interaction
 - [x] Two connected room states with doorway transition
+- [x] Relic pickup and minimal inventory counter
 - [ ] Verify project in Godot Editor
 - [ ] Test touch controls on Android device
 
@@ -21,8 +22,8 @@
 - [ ] Exploration secrets and environmental clues
 
 ## Milestone 3 — Game systems
+- [ ] Expand inventory to item slots and equipment
 - [ ] Fantasy encounters and readable combat feedback
-- [ ] Abilities, inventory and equipment
 - [ ] Save/load and settings
 
 ## Milestone 4 — Android readiness
