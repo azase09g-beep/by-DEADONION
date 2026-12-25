@@ -147,6 +147,16 @@ func is_equipped(item_id: String) -> bool:
 			return true
 	return false
 
+func equipped_ability() -> String:
+	if not str(equipped.get("charm", "")).is_empty():
+		var charm := str(equipped.charm)
+		return "ember_step" if charm == "ember_locket" else "wisp_lure"
+	if not str(equipped.get("cloak", "")).is_empty():
+		return "root_veil"
+	if not str(equipped.get("focus", "")).is_empty():
+		return "lunar_step"
+	return ""
+
 func movement_bonus() -> float:
 	var bonus := 0.0
 	for item_id in equipped.values():
