@@ -5,15 +5,24 @@ const TILE := 16
 var player: CharacterBody2D
 var room_index := 0
 var altar_used := false
-var key_collected := false
+var inventory_manager
 var message_label: Label
 var inventory_label: Label
 var interact_button: Button
+var inventory_toggle_button: Button
+var inventory_panel: PanelContainer
+var inventory_description: Label
+var inventory_slot_buttons: Array[Button] = []
 
 func _ready() -> void:
+	inventory_manager = load("res://scripts/inventory.gd").new()
+	inventory_manager.load_game()
+	room_index = inventory_manager.room_index
+	altar_used = inventory_manager.altar_used
 	_build_player()
 	_build_camera()
 	_build_hud()
+	_update_inventory_ui()
 	queue_redraw()
 
 func _build_player() -> void:
@@ -80,6 +89,41 @@ func _build_hud() -> void:
 	touch_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(touch_ui)
 	touch_ui.set("player_path", NodePath("../../../Wanderer"))
+	inventory_toggle_button = Button.new()
+	inventory_toggle_button.text = "I  ·  BAG"
+	inventory_toggle_button.position = Vector2(12, 38)
+	inventory_toggle_button.size = Vector2(86, 28)
+	inventory_toggle_button.add_theme_stylebox_override("normal", _button_style(Color("#35263f")))
+	inventory_toggle_button.pressed.connect(_toggle_inventory)
+	hud.add_child(inventory_toggle_button)
+	inventory_panel = PanelContainer.new()
+	inventory_panel.position = Vector2(12, 70)
+	inventory_panel.size = Vector2(190, 190)
+	inventory_panel.visible = false
+	inventory_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
+	hud.add_child(inventory_panel)
+	var inventory_box := VBoxContainer.new()
+	inventory_box.add_theme_constant_override("separation", 3)
+	inventory_panel.add_child(inventory_box)
+	var title := Label.new()
+	title.text = "SATCHEL  ·  6 SLOTS"
+	title.add_theme_color_override("font_color", Color("#d8b9dc"))
+	inventory_box.add_child(title)
+	for slot_index in range(DeadonionInventory.MAX_SLOTS):
+		var slot_button := Button.new()
+		slot_button.custom_minimum_size = Vector2(166, 23)
+		slot_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		slot_button.add_theme_font_size_override("font_size", 12)
+		slot_button.add_theme_stylebox_override("normal", _button_style(Color("#282033")))
+		slot_button.pressed.connect(_select_inventory_slot.bind(slot_index))
+		inventory_box.add_child(slot_button)
+		inventory_slot_buttons.append(slot_button)
+	inventory_description = Label.new()
+	inventory_description.custom_minimum_size = Vector2(166, 48)
+	inventory_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	inventory_description.add_theme_font_size_override("font_size", 11)
+	inventory_description.add_theme_color_override("font_color", Color("#d5c4d5"))
+	inventory_box.add_child(inventory_description)
 
 func _button_style(fill: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -92,15 +136,17 @@ func _button_style(fill: Color) -> StyleBoxFlat:
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("interact"):
 		_try_interact()
-	inventory_label.text = "RELIC: %s" % ("1/1" if key_collected else "0/1")
+	if Input.is_action_just_pressed("inventory_toggle"):
+		_toggle_inventory()
+	inventory_label.text = "ITEMS: %d/%d" % [inventory_manager.items.size(), DeadonionInventory.MAX_SLOTS]
+	var nearby := _get_nearby_pickup()
 	var altar_distance := player.global_position.distance_to(Vector2(320, 220))
-	var key_distance := player.global_position.distance_to(Vector2(470, 220))
 	var gate_distance := player.global_position.distance_to(Vector2(320, 65))
-	if room_index == 0 and altar_distance < 54.0 and not altar_used:
-		message_label.text = "E / TAP — Examine the forgotten altar"
+	if not nearby.is_empty():
+		message_label.text = "E / TAP — Pick up " + inventory_manager.item_name(str(nearby.id))
 		interact_button.visible = true
-	elif room_index == 0 and key_distance < 42.0 and not key_collected:
-		message_label.text = "E / TAP — Pick up the sealed relic"
+	elif room_index == 0 and altar_distance < 54.0 and not altar_used:
+		message_label.text = "E / TAP — Examine the forgotten altar"
 		interact_button.visible = true
 	elif gate_distance < 58.0:
 		message_label.text = "E / TAP — Enter the archway"
@@ -109,13 +155,29 @@ func _process(_delta: float) -> void:
 		message_label.text = "THE HOLLOW SANCTUM" if room_index == 0 else "THE ROOTBOUND VESTIBULE"
 		interact_button.visible = false
 
+func _get_nearby_pickup() -> Dictionary:
+	for pickup in PICKUPS:
+		if int(pickup.room) != room_index or inventory_manager.has_item(str(pickup.id)):
+			continue
+		if player.global_position.distance_to(pickup.position) < 42.0:
+			return pickup
+	return {}
+
 func _try_interact() -> void:
-	if room_index == 0 and player.global_position.distance_to(Vector2(470, 220)) < 42.0 and not key_collected:
-		key_collected = true
-		message_label.text = "Relic acquired. Its seal is warm."
-		queue_redraw()
-	elif room_index == 0 and player.global_position.distance_to(Vector2(320, 220)) < 54.0 and not altar_used:
+	var pickup := _get_nearby_pickup()
+	if not pickup.is_empty():
+		var item_id := str(pickup.id)
+		if inventory_manager.add_item(item_id):
+			message_label.text = "Added: " + inventory_manager.item_name(item_id)
+			_update_inventory_ui()
+			queue_redraw()
+		else:
+			message_label.text = "Your satchel is full."
+		return
+	if room_index == 0 and player.global_position.distance_to(Vector2(320, 220)) < 54.0 and not altar_used:
 		altar_used = true
+		inventory_manager.altar_used = true
+		inventory_manager.save_game()
 		message_label.text = "The runes awaken. A quiet pulse answers."
 		queue_redraw()
 	elif player.global_position.distance_to(Vector2(320, 65)) < 58.0:
@@ -125,8 +187,36 @@ func _change_room() -> void:
 	room_index = 1 - room_index
 	player.global_position = Vector2(320, 300) if room_index == 1 else Vector2(320, 82)
 	player.velocity = Vector2.ZERO
-	altar_used = false
+	inventory_manager.room_index = room_index
+	inventory_manager.save_game()
 	queue_redraw()
+
+func _toggle_inventory() -> void:
+	inventory_panel.visible = not inventory_panel.visible
+	if inventory_panel.visible:
+		_update_inventory_ui()
+
+func _select_inventory_slot(slot_index: int) -> void:
+	inventory_manager.selected_slot = slot_index
+	_update_inventory_ui()
+
+func _update_inventory_ui() -> void:
+	if not is_instance_valid(inventory_panel):
+		return
+	for index in range(inventory_slot_buttons.size()):
+		var button := inventory_slot_buttons[index]
+		if index < inventory_manager.items.size():
+			var item_id: String = inventory_manager.items[index]
+			button.text = "%d. %s" % [index + 1, inventory_manager.item_name(item_id)]
+			button.disabled = false
+		else:
+			button.text = "%d. — Empty —" % (index + 1)
+			button.disabled = true
+	var selected_id := inventory_manager.selected_item_id()
+	if selected_id.is_empty():
+		inventory_description.text = "Select an item to read its description."
+	else:
+		inventory_description.text = inventory_manager.item_description(selected_id)
 
 func _draw() -> void:
 	_draw_floor()
@@ -135,17 +225,29 @@ func _draw() -> void:
 	_draw_pillars_and_roots()
 	_draw_props()
 	_draw_runes()
+	_draw_pickups()
 	if room_index == 1:
 		_draw_second_room()
-	elif not key_collected:
-		_draw_relic_pickup()
 
-func _draw_relic_pickup() -> void:
-	draw_rect(Rect2(464, 216, 12, 12), Color("#35243e"))
-	draw_rect(Rect2(467, 213, 6, 3), Color("#b88c5c"))
-	draw_rect(Rect2(467, 219, 6, 6), Color("#8c6aab"))
-	draw_rect(Rect2(469, 220, 2, 4), Color("#e4c98b"))
-	draw_rect(Rect2(468, 211, 4, 2), Color("#d7b6ef"))
+
+const PICKUPS := [
+	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
+	{"id": "ash_coin", "room": 0, "position": Vector2(150, 270), "color": "#d18a53"},
+	{"id": "moon_shard", "room": 1, "position": Vector2(470, 220), "color": "#9cc9df"},
+	{"id": "root_key", "room": 1, "position": Vector2(170, 150), "color": "#8c9a62"},
+	{"id": "old_charm", "room": 1, "position": Vector2(500, 290), "color": "#b77b91"}
+]
+
+func _draw_pickups() -> void:
+	for pickup in PICKUPS:
+		if int(pickup.room) != room_index or inventory_manager.has_item(str(pickup.id)):
+			continue
+		var point: Vector2 = pickup.position
+		var tint := Color(str(pickup.color))
+		draw_rect(Rect2(point.x - 6, point.y - 4, 12, 9), Color("#30243b"))
+		draw_rect(Rect2(point.x - 4, point.y - 6, 8, 9), tint)
+		draw_rect(Rect2(point.x - 2, point.y - 8, 4, 2), Color("#e7d7a5"))
+		draw_rect(Rect2(point.x - 2, point.y + 2, 4, 2), Color("#4b354f"))
 
 func _draw_floor() -> void:
 	draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#100d18"))
