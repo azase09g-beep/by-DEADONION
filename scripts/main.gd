@@ -5,7 +5,9 @@ const TILE := 16
 var player: CharacterBody2D
 var room_index := 0
 var altar_used := false
+var key_collected := false
 var message_label: Label
+var inventory_label: Label
 var interact_button: Button
 
 func _ready() -> void:
@@ -49,22 +51,25 @@ func _build_hud() -> void:
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(hud)
 	message_label = Label.new()
-	message_label.position = Vector2(150, 12)
-	message_label.size = Vector2(340, 28)
+	message_label.position = Vector2(110, 10)
+	message_label.size = Vector2(370, 28)
 	message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	message_label.add_theme_color_override("font_color", Color("#e4c9dc"))
 	message_label.add_theme_color_override("font_shadow_color", Color("#100b18"))
 	message_label.add_theme_constant_override("shadow_offset_x", 2)
 	message_label.add_theme_constant_override("shadow_offset_y", 2)
 	hud.add_child(message_label)
+	inventory_label = Label.new()
+	inventory_label.position = Vector2(12, 12)
+	inventory_label.size = Vector2(125, 24)
+	inventory_label.add_theme_color_override("font_color", Color("#e5c88d"))
+	hud.add_child(inventory_label)
 	interact_button = Button.new()
 	interact_button.text = "E"
-	interact_button.position = Vector2(0, 0)
 	interact_button.size = Vector2(58, 58)
 	interact_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	interact_button.position = Vector2(-82, -82)
 	interact_button.add_theme_color_override("font_color", Color("#f0d8f0"))
-	interact_button.add_theme_color_override("font_pressed_color", Color("#ffffff"))
 	interact_button.add_theme_stylebox_override("normal", _button_style(Color("#35263f")))
 	interact_button.add_theme_stylebox_override("pressed", _button_style(Color("#78528a")))
 	interact_button.pressed.connect(_try_interact)
@@ -87,20 +92,29 @@ func _button_style(fill: Color) -> StyleBoxFlat:
 func _process(_delta: float) -> void:
 	if Input.is_action_just_pressed("interact"):
 		_try_interact()
+	inventory_label.text = "RELIC: %s" % ("1/1" if key_collected else "0/1")
 	var altar_distance := player.global_position.distance_to(Vector2(320, 220))
+	var key_distance := player.global_position.distance_to(Vector2(470, 220))
 	var gate_distance := player.global_position.distance_to(Vector2(320, 65))
 	if room_index == 0 and altar_distance < 54.0 and not altar_used:
-		message_label.text = "E / TAP  —  Examine the forgotten altar"
+		message_label.text = "E / TAP — Examine the forgotten altar"
+		interact_button.visible = true
+	elif room_index == 0 and key_distance < 42.0 and not key_collected:
+		message_label.text = "E / TAP — Pick up the sealed relic"
 		interact_button.visible = true
 	elif gate_distance < 58.0:
-		message_label.text = "E / TAP  —  Enter the archway"
+		message_label.text = "E / TAP — Enter the archway"
 		interact_button.visible = true
 	else:
 		message_label.text = "THE HOLLOW SANCTUM" if room_index == 0 else "THE ROOTBOUND VESTIBULE"
 		interact_button.visible = false
 
 func _try_interact() -> void:
-	if room_index == 0 and player.global_position.distance_to(Vector2(320, 220)) < 54.0 and not altar_used:
+	if room_index == 0 and player.global_position.distance_to(Vector2(470, 220)) < 42.0 and not key_collected:
+		key_collected = true
+		message_label.text = "Relic acquired. Its seal is warm."
+		queue_redraw()
+	elif room_index == 0 and player.global_position.distance_to(Vector2(320, 220)) < 54.0 and not altar_used:
 		altar_used = true
 		message_label.text = "The runes awaken. A quiet pulse answers."
 		queue_redraw()
@@ -123,6 +137,15 @@ func _draw() -> void:
 	_draw_runes()
 	if room_index == 1:
 		_draw_second_room()
+	elif not key_collected:
+		_draw_relic_pickup()
+
+func _draw_relic_pickup() -> void:
+	draw_rect(Rect2(464, 216, 12, 12), Color("#35243e"))
+	draw_rect(Rect2(467, 213, 6, 3), Color("#b88c5c"))
+	draw_rect(Rect2(467, 219, 6, 6), Color("#8c6aab"))
+	draw_rect(Rect2(469, 220, 2, 4), Color("#e4c98b"))
+	draw_rect(Rect2(468, 211, 4, 2), Color("#d7b6ef"))
 
 func _draw_floor() -> void:
 	draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#100d18"))
@@ -195,7 +218,6 @@ func _draw_runes() -> void:
 		draw_rect(Rect2(point.x + 3, point.y - 3, 10, 2), Color("#a17cba"))
 
 func _draw_second_room() -> void:
-	# The adjoining vestibule has root-choked columns and a sealed stone basin.
 	for x in [72, 520]:
 		draw_rect(Rect2(x, 112, 32, 96), Color("#30263a"))
 		draw_rect(Rect2(x - 5, 112, 42, 8), Color("#6a526b"))
