@@ -24,29 +24,27 @@
 - [x] Migration of the original save into slot 1
 - [x] Hidden passage and third secret room
 - [x] New pixel-drawn chest and reliquary details
-
-## Milestone 3 — Relic powers and exploration
-- [x] Seven distinct active relic abilities with cooldown
-- [x] Three original non-hostile creatures with distinct movement patterns
-- [x] Creature reveal and naming through focus abilities
-- [x] Animated braziers, drifting motes, rune pulses and creature bobbing
-- [x] Field Journal with objectives and discovery log
-- [x] Journal state persisted per save slot
-- [x] Journal backfill for existing player progress
 - [ ] Verify project in Godot Editor
-- [ ] Test relic powers, creature movement, journal and save slots on Android
+- [ ] Test equipment, save slots and secret-room progression on Android
+
+## Milestone 3 — Active relics, creatures and research
+- [x] Unique active ability for each equippable relic
+- [x] Ability cooldown and cycling between equipped relics
+- [x] Five original ambient creature types
+- [x] Distinct creature movement and proximity discovery
+- [x] Persistent creature field notes and exploration objectives
+- [x] Scrollable field journal
+- [x] Animated candlelight, dust motes, rune pulses and reveal effects
+- [ ] Verify ability selection and cooldowns in Godot Editor
+- [ ] Test creature discovery and journal persistence across all three save slots
+- [ ] Test touch HUD layout on Android
 
 ## Milestone 4 — World and atmosphere
 - [ ] More handcrafted room themes
-- [ ] Ambient audio and spatial sound cues
-- [ ] More creature variants and environmental clues
+- [ ] Ambient audio and original music layers
+- [ ] More environmental clues and secrets
 
-## Milestone 5 — Game systems
-- [ ] Active ability upgrades and relic synergies
-- [ ] Additional characters and creature encounters
-- [ ] Settings and save-slot management screen
-
-## Milestone 6 — Android readiness
+## Milestone 5 — Android readiness
 - [ ] Touch UI and aspect-ratio checks
 - [ ] Performance profiling
 - [ ] Android export and reproducible build verification
