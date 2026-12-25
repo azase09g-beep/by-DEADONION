@@ -24,6 +24,16 @@ var inventory_slot_buttons: Array[Button] = []
 var equip_button: Button
 var drop_button: Button
 var save_slot_buttons: Array[Button] = []
+var ability_button: Button
+var journal_button: Button
+var journal_panel: PanelContainer
+var journal_text: Label
+var ability_cooldown := 0.0
+var ability_effect_time := 0.0
+var reveal_time := 0.0
+var creature_reveal_time := 0.0
+var ambient_clock := 0.0
+var creatures: Array[Dictionary] = []
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
@@ -165,6 +175,34 @@ func _build_hud() -> void:
 		save_button.pressed.connect(_switch_save_slot.bind(slot_number))
 		save_row.add_child(save_button)
 		save_slot_buttons.append(save_button)
+	ability_button = Button.new()
+	ability_button.text = "Q · RELIC"
+	ability_button.position = Vector2(382, 38)
+	ability_button.size = Vector2(86, 27)
+	ability_button.add_theme_font_size_override("font_size", 10)
+	ability_button.add_theme_stylebox_override("normal", _button_style(Color("#49334f")))
+	ability_button.pressed.connect(_activate_ability)
+	hud.add_child(ability_button)
+	journal_button = Button.new()
+	journal_button.text = "J · JOURNAL"
+	journal_button.position = Vector2(382, 70)
+	journal_button.size = Vector2(86, 27)
+	journal_button.add_theme_font_size_override("font_size", 10)
+	journal_button.add_theme_stylebox_override("normal", _button_style(Color("#302c40")))
+	journal_button.pressed.connect(_toggle_journal)
+	hud.add_child(journal_button)
+	journal_panel = PanelContainer.new()
+	journal_panel.position = Vector2(246, 105)
+	journal_panel.size = Vector2(222, 150)
+	journal_panel.visible = false
+	journal_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
+	hud.add_child(journal_panel)
+	journal_text = Label.new()
+	journal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	journal_text.add_theme_font_size_override("font_size", 10)
+	journal_text.add_theme_color_override("font_color", Color("#e1d0df"))
+	journal_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	journal_panel.add_child(journal_text)
 
 func _button_style(fill: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
