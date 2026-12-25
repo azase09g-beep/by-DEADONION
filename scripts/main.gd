@@ -79,7 +79,7 @@ func _build_hud() -> void:
 	touch_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	touch_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud.add_child(touch_ui)
-	touch_ui.set("player_path", NodePath("../../Wanderer"))
+	touch_ui.set("player_path", NodePath("../../../Wanderer"))
 
 func _button_style(fill: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
