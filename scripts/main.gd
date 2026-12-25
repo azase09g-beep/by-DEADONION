@@ -212,12 +212,29 @@ func _button_style(fill: Color) -> StyleBoxFlat:
 	style.set_corner_radius_all(4)
 	return style
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	ambient_clock += delta
+	ability_cooldown = maxf(0.0, ability_cooldown - delta)
+	ability_effect_time = maxf(0.0, ability_effect_time - delta)
+	reveal_time = maxf(0.0, reveal_time - delta)
+	creature_reveal_time = maxf(0.0, creature_reveal_time - delta)
+	if is_instance_valid(player):
+		player.ability_speed_bonus = 0.65 if ability_effect_time > 0.0 else 0.0
+	_update_creatures(delta)
+	if Input.is_action_just_pressed("ability"):
+		_activate_ability()
+	if Input.is_action_just_pressed("journal_toggle"):
+		_toggle_journal()
 	if Input.is_action_just_pressed("interact"):
 		_try_interact()
 	if Input.is_action_just_pressed("inventory_toggle"):
 		_toggle_inventory()
 	inventory_label.text = "SAVE %d  ·  ITEMS %d/%d" % [inventory_manager.save_slot, inventory_manager.items.size(), InventoryScript.MAX_SLOTS]
+	if is_instance_valid(ability_button):
+		ability_button.text = "Q · RELIC" if ability_cooldown <= 0.0 else "WAIT %.1f" % ability_cooldown
+		ability_button.disabled = ability_cooldown > 0.0 or _equipped_ability_kind().is_empty()
+	if is_instance_valid(journal_panel) and journal_panel.visible:
+		_update_journal_ui()
 	var nearby := _get_nearby_pickup()
 	var chest := _get_nearby_chest()
 	var altar_distance := player.global_position.distance_to(Vector2(320, 220))
@@ -266,6 +283,7 @@ func _try_interact() -> void:
 	if not pickup.is_empty():
 		var item_id := str(pickup.id)
 		if inventory_manager.add_item(item_id):
+			inventory_manager.record_event("relic_" + item_id, "Recovered: " + inventory_manager.item_name(item_id) + ".")
 			message_label.text = "Added: " + inventory_manager.item_name(item_id)
 			_update_inventory_ui()
 			queue_redraw()
@@ -277,7 +295,8 @@ func _try_interact() -> void:
 		var reward := str(chest.reward)
 		if inventory_manager.add_item(reward):
 			inventory_manager.mark_chest_opened(str(chest.id))
-			message_label.text = "Found: " + inventory_manager.item_name(reward)
+			inventory_manager.record_event("chest_" + str(chest.id), "Opened " + str(chest.name) + " and recovered " + inventory_manager.item_name(reward) + ".")
+			message_label = "Found: " + inventory_manager.item_name(reward)
 			_update_inventory_ui()
 			queue_redraw()
 		else:
@@ -287,6 +306,7 @@ func _try_interact() -> void:
 		altar_used = true
 		inventory_manager.altar_used = true
 		inventory_manager.save_game()
+		inventory_manager.record_event("altar_awakened", "The forgotten altar answered with a quiet pulse.")
 		message_label.text = "The runes awaken. A quiet pulse answers."
 		queue_redraw()
 	elif room_index == 1 and player.global_position.distance_to(Vector2(580, 300)) < 48.0 and inventory_manager.secret_unlocked:
@@ -296,6 +316,7 @@ func _try_interact() -> void:
 
 func _change_room(target_room: int) -> void:
 	room_index = clampi(target_room, 0, 2)
+	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary"][room_index] + ".")
 	if room_index == 2:
 		player.global_position = Vector2(90, 300)
 	elif room_index == 1:
@@ -387,6 +408,8 @@ func _draw() -> void:
 	_draw_runes()
 	_draw_pickups()
 	_draw_chests()
+	_draw_creatures()
+	_draw_ambient()
 	if room_index == 1:
 		_draw_second_room()
 
