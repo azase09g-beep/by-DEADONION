@@ -2,6 +2,7 @@ extends Node2D
 
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
+const InventoryScript = preload("res://scripts/inventory.gd")
 var player: CharacterBody2D
 var room_index := 0
 var altar_used := false
@@ -15,7 +16,7 @@ var inventory_description: Label
 var inventory_slot_buttons: Array[Button] = []
 
 func _ready() -> void:
-	inventory_manager = load("res://scripts/inventory.gd").new()
+	inventory_manager = InventoryScript.new()
 	inventory_manager.load_game()
 	room_index = inventory_manager.room_index
 	altar_used = inventory_manager.altar_used
@@ -98,7 +99,7 @@ func _build_hud() -> void:
 	hud.add_child(inventory_toggle_button)
 	inventory_panel = PanelContainer.new()
 	inventory_panel.position = Vector2(12, 70)
-	inventory_panel.size = Vector2(190, 190)
+	inventory_panel.size = Vector2(190, 232)
 	inventory_panel.visible = false
 	inventory_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
 	hud.add_child(inventory_panel)
@@ -109,7 +110,7 @@ func _build_hud() -> void:
 	title.text = "SATCHEL  ·  6 SLOTS"
 	title.add_theme_color_override("font_color", Color("#d8b9dc"))
 	inventory_box.add_child(title)
-	for slot_index in range(DeadonionInventory.MAX_SLOTS):
+	for slot_index in range(InventoryScript.MAX_SLOTS):
 		var slot_button := Button.new()
 		slot_button.custom_minimum_size = Vector2(166, 23)
 		slot_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
