@@ -4,17 +4,16 @@
 - [x] Godot 4 project configuration
 - [x] Pixel-perfect 480×270 logical canvas
 - [x] Initial crypt room prototype
-- [x] Basic keyboard movement
-- [x] Initial touch input
 
 ## Milestone 1 — First playable room
-- [x] Animated four-frame pixel mage prototype
-- [x] Follow camera with room limits and smoothing
-- [x] Player collision body
-- [x] Screen-space Android virtual joystick with multi-touch index tracking
-- [x] Expanded crypt room layout and props
-- [ ] Verify project by opening and running it in Godot Editor
-- [ ] Test touch layout on a real Android device
+- [x] Pixel mage with four directional poses and four-frame walk cycle
+- [x] Follow camera and player collision
+- [x] Screen-space Android movement joystick
+- [x] Touch/keyboard interaction input
+- [x] First altar interaction
+- [x] Two connected room states with doorway transition
+- [ ] Verify project in Godot Editor
+- [ ] Test touch controls on Android device
 
 ## Milestone 2 — World and atmosphere
 - [ ] Multiple handcrafted room themes
@@ -23,13 +22,12 @@
 
 ## Milestone 3 — Game systems
 - [ ] Fantasy encounters and readable combat feedback
-- [ ] Abilities and progression
-- [ ] Inventory, equipment and collectibles
+- [ ] Abilities, inventory and equipment
 - [ ] Save/load and settings
 
 ## Milestone 4 — Android readiness
-- [ ] Touch UI polish and device aspect-ratio checks
-- [ ] Performance and memory profiling
-- [ ] Android export configuration and reproducible build verification
+- [ ] Touch UI and aspect-ratio checks
+- [ ] Performance profiling
+- [ ] Android export and reproducible build verification
 
-A checkbox is only marked complete after implementation and a relevant check. Editor/device verification remains pending.
+Only verified work is marked complete. Runtime verification remains pending.
