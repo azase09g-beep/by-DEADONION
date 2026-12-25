@@ -8,6 +8,7 @@ var active_index := -1
 var joystick_origin := Vector2.ZERO
 var knob_position := Vector2.ZERO
 var joystick_active := false
+var interact_pressed := false
 
 func _ready() -> void:
 	set_process_input(true)
@@ -19,6 +20,15 @@ func _resolve_player() -> void:
 		player = get_node_or_null(player_path) as CharacterBody2D
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.position.x > size.x * 0.72:
+		if event.pressed and not interact_pressed:
+			interact_pressed = true
+			Input.action_press("interact")
+		elif not event.pressed and interact_pressed:
+			interact_pressed = false
+			Input.action_release("interact")
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventScreenTouch:
 		var point := _to_local_screen(event.position)
 		if event.pressed and active_index == -1 and point.x < size.x * 0.42:
@@ -49,6 +59,10 @@ func _update_stick(point: Vector2) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	var action_center := Vector2(size.x - 58.0, size.y - 76.0)
+	draw_circle(action_center, 30.0, Color(0.20, 0.12, 0.25, 0.62))
+	draw_arc(action_center, 27.0, 0.0, TAU, 32, Color(0.72, 0.55, 0.75, 0.82), 2.0)
+	draw_string(ThemeDB.fallback_font, action_center + Vector2(-6, 6), "E", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("#f0d8f0"))
 	var center := joystick_origin if joystick_active else Vector2(BASE_MARGIN.x, size.y - BASE_MARGIN.y)
 	var alpha := 0.68 if joystick_active else 0.30
 	draw_circle(center, RADIUS + 4.0, Color(0.07, 0.05, 0.10, alpha))
