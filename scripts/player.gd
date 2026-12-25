@@ -1,57 +1,65 @@
 extends CharacterBody2D
 
-const SPEED := 74.0
-const JOYSTICK_CENTER := Vector2(62, 208)
-const JOYSTICK_RADIUS := 34.0
+signal moved(direction: Vector2)
 
-var touch_vector := Vector2.ZERO
-var active_touch := -1
-var joystick_visible := false
+const WALK_SPEED := 76.0
+const FRAME_TIME := 0.16
+var mobile_direction := Vector2.ZERO
+var facing := Vector2.DOWN
+var anim_clock := 0.0
+var frame := 0
 
 func _ready() -> void:
-	z_index = 5
+	z_index = 10
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	floor_snap_length = 0.0
 	queue_redraw()
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var keyboard := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var direction := keyboard if keyboard.length() > 0.05 else touch_vector
-	velocity = direction * SPEED
+	var direction := keyboard if keyboard.length_squared() > 0.01 else mobile_direction
+	if direction.length_squared() > 0.01:
+		facing = direction.normalized()
+		anim_clock += delta
+		if anim_clock >= FRAME_TIME:
+			anim_clock = 0.0
+			frame = (frame + 1) % 4
+	else:
+		anim_clock = 0.0
+		frame = 0
+	velocity = direction.normalized() * WALK_SPEED if direction.length_squared() > 0.01 else Vector2.ZERO
 	move_and_slide()
-	position.x = clampf(position.x, 24.0, 456.0)
-	position.y = clampf(position.y, 48.0, 248.0)
-	queue_redraw()
-
-func _input(event: InputEvent) -> void:
-	if event is InputEventScreenTouch:
-		if event.pressed and event.position.x < 190.0 and active_touch == -1:
-			active_touch = event.index
-			joystick_visible = true
-			_update_touch_vector(event.position)
-		elif not event.pressed and event.index == active_touch:
-			active_touch = -1
-			touch_vector = Vector2.ZERO
-			joystick_visible = false
-	elif event is InputEventScreenDrag and event.index == active_touch:
-		_update_touch_vector(event.position)
-
-func _update_touch_vector(screen_position: Vector2) -> void:
-	var local_position := get_viewport().get_canvas_transform().affine_inverse() * screen_position
-	var offset := local_position - JOYSTICK_CENTER
-	touch_vector = offset.limit_length(JOYSTICK_RADIUS) / JOYSTICK_RADIUS
+	moved.emit(direction)
 	queue_redraw()
 
 func _draw() -> void:
-	# Temporary crisp pixel silhouette; replaced by authored sprite animation later.
-	draw_rect(Rect2(-6, -10, 12, 15), Color("#5a263f"))
-	draw_rect(Rect2(-5, -15, 10, 8), Color("#d6b28b"))
-	draw_rect(Rect2(-6, -17, 12, 5), Color("#241c2d"))
-	draw_rect(Rect2(-8, -4, 16, 10), Color("#71304a"))
-	draw_rect(Rect2(-7, 5, 5, 5), Color("#30283a"))
-	draw_rect(Rect2(2, 5, 5, 5), Color("#30283a"))
-	draw_rect(Rect2(7, -12, 3, 16), Color("#8d6a9a"))
-	draw_rect(Rect2(6, -15, 5, 5), Color("#c8a5ed"))
-	if joystick_visible:
-		var joystick_local := JOYSTICK_CENTER - global_position
-		draw_circle(joystick_local, JOYSTICK_RADIUS, Color(0.10, 0.08, 0.14, 0.62))
-		draw_arc(joystick_local, JOYSTICK_RADIUS, 0.0, TAU, 32, Color("#9a789d"), 2.0)
-		draw_circle(joystick_local + touch_vector * JOYSTICK_RADIUS, 11.0, Color("#d4b5dc"))
+	# Four-frame pixel animation: robe sway, stepping feet, face, hood and crystal staff.
+	var step := frame % 2
+	var bob := -1 if frame == 1 or frame == 3 else 0
+	# Ground shadow
+	draw_rect(Rect2(-10, 11, 20, 4), Color("#0b0911"))
+	# Boots and lower robe
+	draw_rect(Rect2(-7 + step, 6 + bob, 5, 5), Color("#282333"))
+	draw_rect(Rect2(2 - step, 6 - bob, 5, 5), Color("#282333"))
+	draw_rect(Rect2(-8, -1 + bob, 16, 12), Color("#54243f"))
+	draw_rect(Rect2(-6, 1 + bob, 12, 8), Color("#71304d"))
+	draw_rect(Rect2(-2, 0 + bob, 4, 9), Color("#b18459"))
+	draw_rect(Rect2(-8, 7 + bob, 16, 2), Color("#30192f"))
+	# Hood and face
+	draw_rect(Rect2(-7, -13 + bob, 14, 13), Color("#241b31"))
+	draw_rect(Rect2(-5, -15 + bob, 10, 5), Color("#38243c"))
+	draw_rect(Rect2(-4, -10 + bob, 8, 8), Color("#c69a79"))
+	draw_rect(Rect2(-5, -12 + bob, 10, 3), Color("#211827"))
+	draw_rect(Rect2(-3, -8 + bob, 2, 2), Color("#e6c17e"))
+	draw_rect(Rect2(2, -8 + bob, 2, 2), Color("#e6c17e"))
+	draw_rect(Rect2(-6, -4 + bob, 12, 2), Color("#8a5260"))
+	# Shoulder cape and trim
+	draw_rect(Rect2(-10, -3 + bob, 4, 9), Color("#4b203a"))
+	draw_rect(Rect2(6, -3 + bob, 4, 9), Color("#4b203a"))
+	draw_rect(Rect2(-8, -2 + bob, 2, 7), Color("#bd8955"))
+	draw_rect(Rect2(6, -2 + bob, 2, 7), Color("#bd8955"))
+	# Crystal-tipped walking staff
+	draw_rect(Rect2(9, -10 + bob, 2, 24), Color("#9a704d"))
+	draw_rect(Rect2(8, -13 + bob, 4, 4), Color("#7e5b9e"))
+	draw_rect(Rect2(9, -15 + bob, 2, 3), Color("#d5b2f0"))
+	draw_rect(Rect2(8, -11 + bob, 1, 2), Color("#e8d4ff"))
