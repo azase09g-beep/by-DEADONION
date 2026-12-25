@@ -4,20 +4,29 @@ Android-first gothic fantasy pixel adventure made with Godot 4.
 
 ## Current prototype
 - 480×270 logical canvas and crisp pixel rendering.
-- Two connected crypt rooms with distinct floor patterns and props.
-- **16 committed PNG mage frames**, each 24×32 pixels: four directions × four animation frames.
-- Mage frames are loaded as separate textures and animated with nearest-neighbour filtering.
-- Six-slot inventory with five unique relics and individual descriptions.
-- Inventory, collected pickups, current room and altar state persist in `user://deadonion_save.cfg`.
-- Follow camera with room bounds and player collision.
-- Android virtual joystick and on-screen interaction button.
-- Keyboard movement (WASD/arrows), interaction (E), inventory toggle (I).
+- Three explorable rooms: Hollow Sanctum, Rootbound Vestibule and the hidden Veiled Reliquary.
+- 16 individual mage PNG frames (four directions × four animation frames).
+- Six-slot satchel with item descriptions and three equipment categories: charm, focus and cloak.
+- Equipped relics apply movement bonuses, with a combined cap to keep controls manageable.
+- Three treasure chests contain unique equipment rewards; chest states persist.
+- Three independent save slots.
+- Existing `user://deadonion_save.cfg` progress is migrated into save slot 1 when that slot is first loaded.
+- Persistent inventory, equipment, opened chests, room, altar and secret-passage state.
+- Follow camera, player collision and Android virtual joystick / interaction controls.
 
-## Inventory and exploration
-Open the satchel with **I** or the on-screen BAG button. Select a slot to read its description. Pickups are distributed between the Hollow Sanctum and Rootbound Vestibule. Collected items remain collected after changing rooms and relaunching the game.
+## Controls
+- **WASD / arrows** — move.
+- **E** — interact with altars, pickups, chests and passages.
+- **I** — open or close the satchel.
+- In the satchel, select an item and press **EQUIP / UNEQUIP SELECTED**.
+- Select **SAVE 1 / SAVE 2 / SAVE 3** to switch independent progress slots.
+- On Android, use the virtual joystick, interaction button and BAG button.
+
+## Exploration
+The Rootbound Key reveals a hidden seam in the Rootbound Vestibule. Interact with it to enter the Veiled Reliquary. Its chest holds a rare mantle. The archway leads back to the vestibule.
 
 ## Open
-Import `project.godot` in Godot 4.4 or newer and run the main scene. The 16 PNG files are stored in `assets/sprites/mage/`.
+Import `project.godot` in Godot 4.4 or newer and run the main scene. Mage frames are stored in `assets/sprites/mage/`.
 
 ## Verification
-GitHub source and PNG files were read back after editing. The Godot executable is not available in the current environment, so editor startup, save/load runtime behavior, and Android touch testing remain pending.
+Latest source files were read back from GitHub after editing. Godot is not installed in the current work environment, so editor parsing, live gameplay, save-slot switching and Android touch tests remain pending.
