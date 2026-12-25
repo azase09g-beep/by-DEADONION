@@ -49,3 +49,13 @@ inventory_toggle={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":73)]
 }
+
+ability={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":81)]
+}
+
+journal_toggle={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":74)]
+}
