@@ -50,8 +50,6 @@ static func _make_frame(direction: int, frame: int) -> Image:
 	_rect(image, 9, 22, 7, 1, "#d0a16b")
 	if direction == 1:
 		image = _mirror(image)
-	elif direction == 2:
-		image = _mirror(image)
 	# Rear view hides the face and eyes with a continuous hood.
 	if direction == 3:
 		_rect(image, 8, 8 + bob, 8, 8, "#241b31")
