@@ -279,7 +279,7 @@ func _switch_save_slot(slot_number: int) -> void:
 	inventory_manager.switch_slot(slot_number)
 	room_index = inventory_manager.room_index
 	altar_used = inventory_manager.altar_used
-	player.global_position = Vector2(320, 82) if room_index == 0 else Vector2(320, 300)
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(90, 300) if room_index == 2 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
 	_update_inventory_ui()
 	queue_redraw()
@@ -303,7 +303,11 @@ func _update_inventory_ui() -> void:
 	else:
 		inventory_description.text = inventory_manager.item_description(selected_id)
 	if is_instance_valid(equip_button):
-		equip_button.disabled = selected_id.is_empty() or str(InventoryScript.ITEMS[selected_id].kind) == "quest"
+		var can_equip := false
+		if not selected_id.is_empty() and InventoryScript.ITEMS.has(selected_id):
+			var selected_data: Dictionary = InventoryScript.ITEMS[selected_id]
+			can_equip = str(selected_data.get("kind", "quest")) != "quest"
+		equip_button.disabled = not can_equip
 	for i in range(save_slot_buttons.size()):
 		save_slot_buttons[i].text = ("▶ " if inventory_manager.save_slot == i + 1 else "") + "SAVE %d" % (i + 1)
 
