@@ -3,18 +3,18 @@
 Android-first gothic fantasy pixel adventure made with Godot 4.
 
 ## Current prototype
-- 480×270 logical canvas and nearest-neighbour pixel rendering.
-- Expanded stone crypt room with pillars, roots, altar, candles, runes and a sealed archway.
-- Four-frame pixel mage animation prototype with robe movement and crystal-tipped staff.
-- CharacterBody2D collision shape and a smoothing Camera2D bounded to the room.
-- Keyboard movement for editor checks.
-- Screen-space Android virtual joystick prototype with independent touch tracking.
-- Landscape orientation.
+- 480×270 logical canvas and crisp pixel rendering.
+- Two connected crypt rooms with distinct floor patterns and props.
+- Mage rendered in four directional poses, with a four-frame walking cycle.
+- Follow camera with room bounds and player collision.
+- Android virtual joystick and a separate on-screen interaction button.
+- Keyboard movement (WASD/arrows) and interaction (E).
+
+## Interaction
+Approach the altar in the first room and press **E** or tap the action button to awaken its runes. Approach the north archway and use the same action to move between the Hollow Sanctum and Rootbound Vestibule.
 
 ## Open
 Import `project.godot` in Godot 4.4 or newer and run the main scene.
 
-## Current verification status
-Repository files have been checked after editing. The project has not yet been opened in Godot Editor or run on an Android device, so engine/runtime verification is still pending.
-
-See [docs/ROADMAP.md](docs/ROADMAP.md) for development milestones.
+## Verification
+Files have been checked after editing in GitHub. Godot Editor runtime and real Android touch tests have not yet been run.
