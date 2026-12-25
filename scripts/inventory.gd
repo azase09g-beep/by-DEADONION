@@ -2,58 +2,139 @@ extends RefCounted
 class_name DeadonionInventory
 
 const MAX_SLOTS := 6
-const SAVE_PATH := "user://deadonion_save.cfg"
+const SAVE_SLOT_COUNT := 3
+const SAVE_PREFIX := "user://deadonion_slot_"
 const ITEMS := {
-	"sealed_relic": {"name": "Sealed Relic", "description": "A small relic sealed with a warm violet mark. The altar seems to recognise it."},
-	"ash_coin": {"name": "Ashen Coin", "description": "A coin worn smooth by countless hands. A faint ember glows at its centre."},
-	"moon_shard": {"name": "Moon Shard", "description": "A cool fragment of pale crystal. It catches light that is not present in the room."},
-	"root_key": {"name": "Rootbound Key", "description": "A wooden key grown around an old iron tooth. Its grain moves like a living root."},
-	"old_charm": {"name": "Old Charm", "description": "A cracked charm tied with faded burgundy thread. Someone left it as a warning."}
+	"sealed_relic": {"name": "Sealed Relic", "description": "A violet seal hums softly. It steadies nearby runes.", "kind": "focus", "effect": "Rune sense: +8% movement."},
+	"ash_coin": {"name": "Ashen Coin", "description": "A coin warmed by a forgotten ember.", "kind": "charm", "effect": "Ember pulse: +5% movement."},
+	"moon_shard": {"name": "Moon Shard", "description": "A pale crystal that catches absent moonlight.", "kind": "focus", "effect": "Moonstep: +8% movement."},
+	"root_key": {"name": "Rootbound Key", "description": "A living wooden key. Its grooves point toward hidden stonework.", "kind": "quest", "effect": "Reveals the sealed passage."},
+	"old_charm": {"name": "Old Charm", "description": "A cracked charm tied with burgundy thread.", "kind": "charm", "effect": "Quiet ward: +5% movement."},
+	"ember_locket": {"name": "Ember Locket", "description": "A tiny furnace glows behind cloudy glass.", "kind": "charm", "effect": "Warmth: +12% movement."},
+	"dusk_focus": {"name": "Dusk Focus", "description": "A dark crystal that sharpens the mage's sense of direction.", "kind": "focus", "effect": "Dusk sight: +10% movement."},
+	"rootweave_cloak": {"name": "Rootweave Mantle", "description": "A mantle woven from silver roots. It moves when no wind blows.", "kind": "cloak", "effect": "Root stride: +15% movement."}
 }
 var items: Array[String] = []
+var equipped: Dictionary = {"charm": "", "focus": "", "cloak": ""}
+var opened_chests: Array[String] = []
 var room_index := 0
 var altar_used := false
+var secret_unlocked := false
 var selected_slot := 0
+var save_slot := 1
 
-func load_game() -> void:
+func save_path(slot: int = -1) -> String:
+	var target := save_slot if slot < 0 else clampi(slot, 1, SAVE_SLOT_COUNT)
+	return SAVE_PREFIX + str(target) + ".cfg"
+
+func load_game(slot: int = 1) -> void:
+	save_slot = clampi(slot, 1, SAVE_SLOT_COUNT)
 	var config := ConfigFile.new()
-	if config.load(SAVE_PATH) != OK:
+	if config.load(save_path()) != OK:
+		_reset_run_state()
 		return
 	var stored: Variant = config.get_value("inventory", "items", PackedStringArray())
 	items.clear()
 	for item_id in stored:
 		if ITEMS.has(str(item_id)) and items.size() < MAX_SLOTS and not items.has(str(item_id)):
 			items.append(str(item_id))
-	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 1)
+	var stored_equipped: Variant = config.get_value("inventory", "equipped", {})
+	equipped = {"charm": "", "focus": "", "cloak": ""}
+	for kind in equipped.keys():
+		var item_id := str(stored_equipped.get(kind, ""))
+		if item_id in items and str(ITEMS[item_id].kind) == kind:
+			equipped[kind] = item_id
+	opened_chests.clear()
+	for chest_id in config.get_value("world", "opened_chests", PackedStringArray()):
+		opened_chests.append(str(chest_id))
+	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 2)
 	altar_used = bool(config.get_value("world", "altar_used", false))
+	secret_unlocked = bool(config.get_value("world", "secret_unlocked", false)) or items.has("root_key")
 	selected_slot = clampi(int(config.get_value("inventory", "selected_slot", 0)), 0, MAX_SLOTS - 1)
+
+func _reset_run_state() -> void:
+	items.clear()
+	equipped = {"charm": "", "focus": "", "cloak": ""}
+	opened_chests.clear()
+	room_index = 0
+	altar_used = false
+	secret_unlocked = false
+	selected_slot = 0
 
 func save_game() -> void:
 	var config := ConfigFile.new()
 	config.set_value("inventory", "items", PackedStringArray(items))
 	config.set_value("inventory", "selected_slot", selected_slot)
+	config.set_value("inventory", "equipped", equipped)
 	config.set_value("world", "room_index", room_index)
 	config.set_value("world", "altar_used", altar_used)
-	var error := config.save(SAVE_PATH)
+	config.set_value("world", "secret_unlocked", secret_unlocked)
+	config.set_value("world", "opened_chests", PackedStringArray(opened_chests))
+	var error := config.save(save_path())
 	if error != OK:
-		push_warning("Could not save DEADONION progress: %s" % error_string(error))
+		push_warning("Could not save DEADONION slot %d: %s" % [save_slot, error_string(error)])
+
+func switch_slot(slot: int) -> void:
+	save_game()
+	load_game(slot)
 
 func add_item(item_id: String) -> bool:
 	if not ITEMS.has(item_id) or items.has(item_id) or items.size() >= MAX_SLOTS:
 		return false
 	items.append(item_id)
 	selected_slot = items.size() - 1
+	if item_id == "root_key":
+		secret_unlocked = true
 	save_game()
 	return true
 
+func equip_selected() -> bool:
+	var item_id := selected_item_id()
+	if item_id.is_empty():
+		return false
+	var kind := str(ITEMS[item_id].kind)
+	if not equipped.has(kind) or kind == "quest":
+		return false
+	equipped[kind] = "" if str(equipped[kind]) == item_id else item_id
+	save_game()
+	return true
+
+func is_equipped(item_id: String) -> bool:
+	for value in equipped.values():
+		if str(value) == item_id:
+			return true
+	return false
+
+func movement_bonus() -> float:
+	var bonus := 0.0
+	for item_id in equipped.values():
+		if not str(item_id).is_empty():
+			match str(item_id):
+				"ember_locket", "rootweave_cloak": bonus += 0.15
+				"dusk_focus", "sealed_relic", "moon_shard": bonus += 0.08
+				_: bonus += 0.05
+	return minf(bonus, 0.35)
+
 func has_item(item_id: String) -> bool:
 	return items.has(item_id)
+
+func has_opened_chest(chest_id: String) -> bool:
+	return opened_chests.has(chest_id)
+
+func mark_chest_opened(chest_id: String) -> void:
+	if not opened_chests.has(chest_id):
+		opened_chests.append(chest_id)
+		save_game()
 
 func item_name(item_id: String) -> String:
 	return str(ITEMS.get(item_id, {}).get("name", "Unknown"))
 
 func item_description(item_id: String) -> String:
-	return str(ITEMS.get(item_id, {}).get("description", "No description available."))
+	if not ITEMS.has(item_id):
+		return "No description available."
+	var data: Dictionary = ITEMS[item_id]
+	var state := "  [EQUIPPED]" if is_equipped(item_id) else ""
+	return str(data.description) + "\n" + str(data.effect) + state
 
 func selected_item_id() -> String:
 	if selected_slot < 0 or selected_slot >= items.size():
