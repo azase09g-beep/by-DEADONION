@@ -51,6 +51,8 @@ func _ready() -> void:
 		inventory_manager.record_event("relic_" + item_id, "Recovered: " + inventory_manager.item_name(item_id) + ".")
 	if altar_used:
 		inventory_manager.record_event("altar_awakened", "The forgotten altar has already answered.")
+	for chest_id in inventory_manager.opened_chests:
+		inventory_manager.record_event("chest_" + str(chest_id), "Previously opened chest: " + str(chest_id) + ".")
 	if room_index == 2:
 		inventory_manager.record_event("secret_room_found", "The Veiled Reliquary is now part of your map.")
 	_update_inventory_ui()
