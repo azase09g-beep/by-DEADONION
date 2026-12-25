@@ -17,6 +17,7 @@
 ## Milestone 2 — Equipment and secrets
 - [x] Equipment slots for charm, focus and cloak
 - [x] Equipment effects applied to player movement
+- [x] Equip, unequip and drop selected items
 - [x] Three treasure chests with unique rewards
 - [x] Persistent chest-open state
 - [x] Three independent save slots
