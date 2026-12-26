@@ -582,8 +582,8 @@ func _show_postgame_section(section: String) -> void:
 			body += "\n\nCYCLE %d · %s" % [inventory_manager.new_game_plus_cycle(), ["STORY", "STANDARD", "ECLIPSE"][inventory_manager.difficulty_level()]]
 
 		"gallery":
-			body = "ENDING GALLERY\nReplay only the endings already recorded in this save slot. Unlocked endings remain available after changing rooms or restarting the game."
-			labels = ["FIRST DAWN", "RETURNING VOICES", "UNWRITTEN KEEPER", "BACK", "", ""]
+			body = "ENDING GALLERY\nReplay only endings recorded in this save slot. The sixth light appears after the third New Game+ cycle and its secret requirements."
+			labels = ["FIRST DAWN", "RETURNING VOICES", "UNWRITTEN KEEPER", "SIXTH LIGHT", "BACK", "", "", ""]
 
 		"memories":
 			body = "MEMORY ARCHIVE\nThree hidden recollections can be replayed here. The archive never reveals a memory that has not been found."
@@ -604,7 +604,7 @@ func _show_postgame_section(section: String) -> void:
 			labels = ["BEGIN NEW CYCLE", "BACK", "", "", "", "", "", ""]
 		"stats":
 			var seconds := inventory_manager.stat_value("playtime_seconds")
-			body = "JOURNEY STATISTICS\nRooms discovered: %d / 14\nKeepsakes recorded: %d\nHidden memories: %d / 3\nEndings unlocked: %d / 3\nAfterglow trials: %d / 3\nPost-finale companion moments: %d / 5\nNew Game+ chamber discoveries: %d\nCompanion trials completed: %d\nAfterglow guardians resolved: %d\nNew Game+ cycles: %d\nCycle rewards: %d\nDifficulty: %s\nPlay time: %02d:%02d:%02d" % [inventory_manager.stat_value("rooms_discovered"), inventory_manager.stat_value("relics_found"), inventory_manager.stat_value("memories_found"), inventory_manager.stat_value("endings_unlocked"), inventory_manager.stat_value("afterglow_trials"), inventory_manager.stat_value("epilogue_interactions"), inventory_manager.stat_value("ngplus_secret_rooms"), inventory_manager.stat_value("ngplus_companion_quests"), inventory_manager.stat_value("ngplus_bosses"), inventory_manager.new_game_plus_cycle(), int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)), ["STORY", "STANDARD", "ECLIPSE"][inventory_manager.difficulty_level()], int(seconds / 3600), int(seconds / 60) % 60, seconds % 60]
+			body = "JOURNEY STATISTICS\nRooms discovered: %d / 14\nKeepsakes recorded: %d\nHidden memories: %d / 3\nEndings unlocked: %d / 3\nAfterglow trials: %d / 3\nPost-finale companion moments: %d / 5\nNew Game+ chamber discoveries: %d\nCompanion trials completed: %d\nAfterglow guardians resolved: %d\nNew Game+ cycles: %d\nCycle rewards: %d\nCompanion blessings: %d\nDifficulty: %s\nPlay time: %02d:%02d:%02d" % [inventory_manager.stat_value("rooms_discovered"), inventory_manager.stat_value("relics_found"), inventory_manager.stat_value("memories_found"), inventory_manager.stat_value("endings_unlocked"), inventory_manager.stat_value("afterglow_trials"), inventory_manager.stat_value("epilogue_interactions"), inventory_manager.stat_value("ngplus_secret_rooms"), inventory_manager.stat_value("ngplus_companion_quests"), inventory_manager.stat_value("ngplus_bosses"), inventory_manager.new_game_plus_cycle(), int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)), int(inventory_manager.puzzle_states.get("stat_companion_blessings", 0)), ["STORY", "STANDARD", "ECLIPSE"][inventory_manager.difficulty_level()], int(seconds / 3600), int(seconds / 60) % 60, seconds % 60]
 			labels = ["BACK", "", "", "", "", ""]
 
 		"achievements":
@@ -614,7 +614,8 @@ func _show_postgame_section(section: String) -> void:
 				["all_memories", "THREE PROMISES"], ["first_ending", "THE PAGE TURNS"], ["all_endings", "THREE WAYS HOME"],
 				["afterglow_found", "BEYOND THE PAGE"], ["afterglow_trials", "AFTERGLOW TESTED"], ["five_devoted", "FIVE DEVOTED"],
 				["epilogue_circle", "STILL TOGETHER"], ["first_cycle", "SECOND STORY"], ["five_companion_trials", "FIVE PROMISES"],
-				["afterglow_boss", "THE LAST ECHO"], ["two_cycles", "WORLDS WITHIN WORLDS"], ["three_secrets", "HIDDEN HORIZONS"]
+				["afterglow_boss", "THE LAST ECHO"], ["two_cycles", "WORLDS WITHIN WORLDS"], ["three_secrets", "HIDDEN HORIZONS"],
+				["cycle_secret", "THE SIXTH LIGHT"]
 			]
 			var unlocked := 0
 			for achievement in achievement_rows:
@@ -630,8 +631,8 @@ func _show_postgame_section(section: String) -> void:
 		button.text = str(labels[index]) if index < labels.size() else ""
 		button.visible = not button.text.is_empty()
 		button.disabled = not button.visible
-		if section == "gallery" and index < 3:
-			var ending_flags := ["ending_memory", "ending_release", "ending_secret"]
+		if section == "gallery" and index < 4:
+			var ending_flags := ["ending_memory", "ending_release", "ending_secret", "ending_cycle_secret"]
 			button.disabled = not inventory_manager.has_quest_flag(ending_flags[index])
 		elif section == "memories" and index < 3:
 			var memory_flags := ["hidden_memory_wisp", "hidden_memory_moth", "hidden_memory_rootkeeper"]
@@ -649,7 +650,7 @@ func _postgame_action(action_index: int) -> void:
 		"main":
 			action_id = ["continue", "gallery", "memories", "trials", "stats", "achievements", "newgameplus", "difficulty"][action_index]
 		"gallery":
-			action_id = ["replay_dawn", "replay_release", "replay_secret", "back", "", ""][action_index]
+			action_id = ["replay_dawn", "replay_release", "replay_secret", "replay_cycle_secret", "back", "", "", ""][action_index]
 		"memories":
 			action_id = ["memory_wisp", "memory_moth", "memory_rootkeeper", "back", "", ""][action_index]
 		"trials", "stats", "achievements", "newgameplus":
@@ -675,9 +676,9 @@ func _postgame_action(action_index: int) -> void:
 				ambience_audio.call("set_ending_harmony", true)
 		"back":
 			_show_postgame_section("main")
-		"replay_dawn", "replay_release", "replay_secret":
-			var variant := "dawn" if action_id == "replay_dawn" else ("release" if action_id == "replay_release" else "secret")
-			var flag := "ending_memory" if variant == "dawn" else ("ending_release" if variant == "release" else "ending_secret")
+		"replay_dawn", "replay_release", "replay_secret", "replay_cycle_secret":
+			var variant := "dawn" if action_id == "replay_dawn" else ("release" if action_id == "replay_release" else ("secret" if action_id == "replay_secret" else "cycle_secret"))
+			var flag := "ending_memory" if variant == "dawn" else ("ending_release" if variant == "release" else ("ending_secret" if variant == "secret" else "ending_cycle_secret"))
 			if inventory_manager.has_quest_flag(flag):
 				postgame_panel.visible = false
 				finale_emote_kind = variant
@@ -1259,6 +1260,8 @@ func _update_ending_cinematic(delta: float) -> void:
 			captions[3] = "THE FIRST DAWN\nA warm horizon opens. The mage carries the companions into the next world."
 		elif finale_emote_kind == "release":
 			captions[3] = "THE RETURNING VOICES\nThe five companions become the living sounds and lights of every room."
+		elif finale_emote_kind == "cycle_secret":
+			captions[3] = "THE SIXTH LIGHT\nAfter three cycles, the world remembers a path that existed before the first room."
 		else:
 			captions[3] = "THE UNWRITTEN KEEPER\nA sixth light appears beyond the map, and the Rootkeeper entrusts it to you."
 	elif finale_cinematic_stage == 4:
@@ -1266,6 +1269,8 @@ func _update_ending_cinematic(delta: float) -> void:
 			captions[4] = "A ROAD REMEMBERED\nThe first dawn travels with you. The five voices remain close."
 		elif finale_emote_kind == "release":
 			captions[4] = "THE WORLD REMEMBERS\nThe companions return to the rooms, and their kindness remains."
+		elif finale_emote_kind == "cycle_secret":
+			captions[4] = "BEYOND EVERY CYCLE\nThe six lights become a new beginning, and the old worlds finally rest."
 		else:
 			captions[4] = "BEYOND THE LAST PAGE\nThe unwritten memory begins a story no room can contain."
 	dialogue_text.text = captions[finale_cinematic_stage]
@@ -1288,7 +1293,7 @@ func _finish_ending_cinematic() -> void:
 	inventory_manager.save_game()
 	ambience_audio.call("set_ending_scene_phase", 0)
 	_close_dialogue()
-	message_label.text = "JOURNEY COMPLETE — the Afterglow Chamber is now open."
+	message_label.text = "JOURNEY COMPLETE — " + ("the sixth light has joined the archive." if finale_emote_kind == "cycle_secret" else "the Afterglow Chamber is now open.")
 	_open_postgame_menu()
 	queue_redraw()
 
