@@ -1915,7 +1915,7 @@ func _draw_first_dawn_vault() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(250, 316), "THE FIRST DAWN", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 9, Color("#d8d2c2"))
 
 func _draw_hidden_memories() -> void:
-	var memory_points := []
+	var memory_points: Array[Dictionary] = []
 	if room_index == 7:
 		memory_points = [{"id": "hidden_memory_wisp", "position": Vector2(130, 125), "color": Color("#f2d49a")}, {"id": "hidden_memory_moth", "position": Vector2(510, 125), "color": Color("#c9b8df")}]
 	elif room_index == 8:
