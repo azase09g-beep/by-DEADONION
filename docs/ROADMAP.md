@@ -153,3 +153,11 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [ ] Redesign the Afterglow guardian as a multi-layer boss sprite with distinct animation states.
 - [ ] Add room-specific texture atlases and verify nearest-neighbour import settings in Godot.
 - [ ] Capture and review actual Godot screenshots on desktop and Android.
+
+
+## Milestone 9 — Mage and companion sprite overhaul
+- [x] Add a detailed four-direction, four-frame mage sprite atlas.
+- [x] Replace five primitive companion bodies with individual illustrated pixel sprites.
+- [x] Preserve movement/facing animation, creature AI, trust, dialogue and reward overlays.
+- [ ] Review sprite scale, silhouettes and animation timing in Godot at native 480×270.
+- [ ] Add distinct frame-by-frame companion animations rather than subtle pose motion.
