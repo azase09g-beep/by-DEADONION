@@ -102,3 +102,11 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [x] Pixel-art finale emote for the mage and five individual looping companion sprite animations
 - [x] Musical bridge cues, crossfaded room transitions, and distinct ending harmonies
 - [x] Compatibility path for older saves that already contain the original ending flag
+
+
+- [x] Three multi-stage pixel-art ending cutscenes with frame-stepped mage, Rootkeeper and five-companion animation
+- [x] Distinct visual resolution and evolving procedural music for each ending variant
+- [x] Credits sequence, Journey Complete screen, skip/continue controls and save-aware completion flag
+- [x] Journal replay controls for the three recovered hidden memories
+- [x] Eleventh post-ending Afterglow Chamber with a final page, gated entrance and return route
+- [x] Save compatibility: original ten rooms, three slots, six inventory cells and relic data preserved
