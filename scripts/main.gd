@@ -70,6 +70,7 @@ func _ready() -> void:
 	add_child(ambience_audio)
 	ambience_audio.call("set_room_theme", room_index)
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
+	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
 	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 else Vector2(320, 300))
@@ -418,7 +419,7 @@ func _process(delta: float) -> void:
 	elif room_index == 7 and _near_any_point([Vector2(200, 175), Vector2(320, 175), Vector2(440, 175)], 34.0):
 		message_label.text = "E / TAP — Wake the final memory stone"
 		interact_button.visible = not inventory_manager.has_quest_flag("rootbound_final_chord")
-	elif gate_distance < 58.0:
+	elif room_index != 7 and gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
 	else:
@@ -868,7 +869,7 @@ func _try_interact() -> void:
 		queue_redraw()
 	elif room_index == 1 and player.global_position.distance_to(Vector2(580, 300)) < 48.0 and inventory_manager.secret_unlocked:
 		_change_room(2)
-	elif player.global_position.distance_to(Vector2(320, 65)) < 58.0:
+	elif room_index != 7 and player.global_position.distance_to(Vector2(320, 65)) < 58.0:
 		_change_room(1 if room_index == 2 else 1 - room_index)
 
 func _change_room(target_room: int) -> void:
@@ -935,6 +936,7 @@ func _switch_save_slot(slot_number: int) -> void:
 	_close_dialogue()
 	ambience_audio.call("set_room_theme", room_index)
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
+	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
 	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
