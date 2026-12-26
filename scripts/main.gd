@@ -65,6 +65,10 @@ var companion_combat_effect_kind := ""
 var companion_combat_target_position := Vector2.ZERO
 var companion_combat_target_type := ""
 var hostile_creatures: Array[Dictionary] = []
+var hostile_projectiles: Array[Dictionary] = []
+var guardian_attack_kind := "pulse"
+var guardian_attack_target := Vector2.ZERO
+var guardian_attack_pattern_index := 0
 var combat_health := 5
 var combat_max_health := 5
 var combat_invulnerability := 0.0
@@ -808,6 +812,7 @@ func _process(delta: float) -> void:
 		if boss_attack_windup <= 0.0:
 			_resolve_guardian_attack()
 	_update_hostile_creatures(delta)
+	_update_hostile_projectiles(delta)
 	if room_index == 13 and not inventory_manager.has_quest_flag("ngplus_boss_complete"):
 		_update_guardian_battle(delta)
 	_update_creatures(delta)
@@ -2446,7 +2451,7 @@ func _execute_companion_target_action() -> void:
 		companion_attack_anim = 0.62
 		if int(target.hp) <= 0:
 			target.alive = false
-			inventory_manager.record_event("enemy_defeated_" + str(target.id), "A companion defeated " + str(target.name) + ".")
+			_grant_combat_reward(target)
 			message_label.text = companion_id.replace("_", " ").to_upper() + " defeats " + str(target.name) + "."
 		else:
 			message_label.text = companion_id.replace("_", " ").to_upper() + " strikes " + str(target.name) + "."
@@ -2517,6 +2522,7 @@ func _apply_companion_guardian_strike(companion_id: String, boss_index: int, tar
 			inventory_manager.record_event("ngplus_reward_cycle_" + str(inventory_manager.new_game_plus_cycle()), "New Game+ cycle reward: the Afterglow Crown was earned.")
 			inventory_manager.puzzle_states["ngplus_crown_unlocked"] = true
 			inventory_manager.puzzle_states["ngplus_reward_shards"] = int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)) + 1
+			inventory_manager.puzzle_states["combat_shards"] = int(inventory_manager.puzzle_states.get("combat_shards", 0)) + 12
 			message_label.text = "THE AFTERGLOW CROWN IS YOURS — the guardian's final ward breaks."
 			_try_unlock_cycle_secret_ending()
 	else:
@@ -3755,6 +3761,15 @@ func _draw_mirror_orchard() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(242, 292), "MIRROR ORCHARD · CYCLE %d" % inventory_manager.new_game_plus_cycle(), HORIZONTAL_ALIGNMENT_CENTER, 156.0, 11, Color("#d3e1e8"))
 	draw_string(ThemeDB.fallback_font, Vector2(252, 318), "RIGHT · LEFT · CENTRE", HORIZONTAL_ALIGNMENT_CENTER, 136.0, 8, Color("#9db5c0"))
 
+func _grant_combat_reward(enemy: Dictionary) -> void:
+	var flag := "enemy_defeated_" + str(enemy.id)
+	if inventory_manager.has_quest_flag(flag):
+		return
+	var reward := 2 if str(enemy.kind) == "hollowling" else (3 if str(enemy.kind) == "thorn" else 4)
+	inventory_manager.puzzle_states["combat_shards"] = int(inventory_manager.puzzle_states.get("combat_shards", 0)) + reward
+	inventory_manager.record_event(flag, str(enemy.name) + " defeated. Earned %d Ash Shards." % reward)
+	message_label.text = "VICTORY · +%d ASH SHARDS  (TOTAL %d)" % [reward, int(inventory_manager.puzzle_states.get("combat_shards", 0))]
+
 func _update_hostile_creatures(delta: float) -> void:
 	for index in range(hostile_creatures.size()):
 		var enemy: Dictionary = hostile_creatures[index]
@@ -3767,43 +3782,92 @@ func _update_hostile_creatures(delta: float) -> void:
 		if float(enemy.windup) > 0.0:
 			enemy.windup = maxf(0.0, float(enemy.windup) - delta)
 			if float(enemy.windup) <= 0.0:
-				if distance < (42.0 if str(enemy.kind) == "thorn" else 34.0):
-					_damage_player(1, str(enemy.name) + " lands a strike.")
-				enemy.cooldown = 1.7
-		elif distance < 170.0 and float(enemy.cooldown) <= 0.0:
-			enemy.windup = 0.48 if str(enemy.kind) == "wraith" else 0.62
-		elif distance < 185.0:
-			var speed := 23.0 if str(enemy.kind) == "thorn" else (17.0 if str(enemy.kind) == "wraith" else 20.0)
+				var direction := (player.global_position - position).normalized()
+				match str(enemy.kind):
+					"thorn":
+						hostile_projectiles.append({"position": position, "velocity": direction * 105.0, "life": 1.7, "room": room_index, "kind": "thorn"})
+					"wraith":
+						var landing := player.global_position + direction * 58.0
+						enemy.position = landing
+						if landing.distance_to(player.global_position) < 46.0:
+							_damage_player(1, "The Ash Wraith tears through the veil.")
+					_:
+						if distance < 42.0:
+							enemy.dash = direction * 82.0
+				enemy.cooldown = 2.0 if str(enemy.kind) == "thorn" else 1.8
+		elif distance < 178.0 and float(enemy.cooldown) <= 0.0:
+			enemy.windup = 0.72 if str(enemy.kind) == "thorn" else (0.9 if str(enemy.kind) == "wraith" else 0.58)
+			enemy.dash = Vector2.ZERO
+		elif distance < 190.0:
+			var speed := 27.0 if str(enemy.kind) == "thorn" else (18.0 if str(enemy.kind) == "wraith" else 21.0)
 			position = position.move_toward(player.global_position, delta * speed)
 		else:
 			position = position.move_toward(enemy.origin, delta * 12.0)
+		var dash: Vector2 = enemy.get("dash", Vector2.ZERO)
+		if dash.length() > 2.0:
+			position += dash * delta
+			enemy.dash = dash.move_toward(Vector2.ZERO, delta * 180.0)
 		enemy.position = position
 		hostile_creatures[index] = enemy
 
+func _update_hostile_projectiles(delta: float) -> void:
+	for index in range(hostile_projectiles.size() - 1, -1, -1):
+		var shot: Dictionary = hostile_projectiles[index]
+		if int(shot.room) != room_index:
+			continue
+		shot.position += shot.velocity * delta
+		shot.life = float(shot.life) - delta
+		if Vector2(shot.position).distance_to(player.global_position) < 17.0:
+			_damage_player(1, "A thorn shard finds its mark.")
+			shot.life = 0.0
+		if float(shot.life) <= 0.0:
+			hostile_projectiles.remove_at(index)
+		else:
+			hostile_projectiles[index] = shot
+
 func _draw_hostile_creatures() -> void:
+	for shot in hostile_projectiles:
+		if int(shot.room) == room_index:
+			var q: Vector2 = shot.position
+			draw_colored_polygon(PackedVector2Array([q+Vector2(0,-7),q+Vector2(7,0),q+Vector2(0,7),q+Vector2(-7,0)]),Color("#c2d58a"))
 	for enemy in hostile_creatures:
 		if int(enemy.room) != room_index or not bool(enemy.alive):
 			continue
 		var p: Vector2 = enemy.position
 		var warning := float(enemy.windup) > 0.0
 		var bob := sin(float(enemy.phase) * 5.0) * 2.0
-		var body := Color("#79536f") if str(enemy.kind) == "hollowling" else (Color("#64724e") if str(enemy.kind) == "thorn" else Color("#64718d"))
-		if warning:
-			body = body.lerp(Color("#ed8b9b"), 0.55)
-		draw_rect(Rect2(p.x - 10, p.y - 7 + bob, 20, 19), body)
-		draw_rect(Rect2(p.x - 7, p.y - 13 + bob, 14, 7), body.lightened(0.2))
-		draw_rect(Rect2(p.x - 5, p.y - 4 + bob, 3, 3), Color("#f2d5a5"))
-		draw_rect(Rect2(p.x + 2, p.y - 4 + bob, 3, 3), Color("#f2d5a5"))
-		if str(enemy.kind) == "thorn":
-			for thorn in range(3):
-				draw_line(p + Vector2(-7 + thorn * 7, -5), p + Vector2(-12 + thorn * 12, -16), Color("#a9bd7a"), 2.0)
-		elif str(enemy.kind) == "wraith":
-			draw_rect(Rect2(p.x - 13, p.y + 8, 26, 7), Color(0.43, 0.52, 0.68, 0.65))
+		var kind := str(enemy.kind)
+		var flash := warning and int(float(ambient_clock) * 9.0) % 2 == 0
+		if kind == "hollowling":
+			var cloak := Color("#30253b") if not flash else Color("#a35c77")
+			draw_colored_polygon(PackedVector2Array([p+Vector2(-13,8+bob),p+Vector2(-9,-12+bob),p+Vector2(-4,-20+bob),p+Vector2(7,-17+bob),p+Vector2(13,7+bob),p+Vector2(8,15+bob),p+Vector2(-8,15+bob)]),cloak)
+			draw_colored_polygon(PackedVector2Array([p+Vector2(-7,-12+bob),p+Vector2(0,-21+bob),p+Vector2(8,-11+bob),p+Vector2(5,1+bob),p+Vector2(-5,1+bob)]),Color("#b39aaa"))
+			draw_line(p+Vector2(-8,7+bob),p+Vector2(-17,18+bob),Color("#77617e"),3.0)
+			draw_line(p+Vector2(8,7+bob),p+Vector2(17,17+bob),Color("#77617e"),3.0)
+			draw_rect(Rect2(p.x-5,p.y-8+bob,3,3),Color("#f5d79a"))
+			draw_rect(Rect2(p.x+3,p.y-8+bob,3,3),Color("#f5d79a"))
+		elif kind == "thorn":
+			var bark := Color("#48563d") if not flash else Color("#b7c77b")
+			draw_colored_polygon(PackedVector2Array([p+Vector2(-12,13+bob),p+Vector2(-10,-8+bob),p+Vector2(-3,-16+bob),p+Vector2(6,-14+bob),p+Vector2(13,7+bob),p+Vector2(5,16+bob),p+Vector2(-8,15+bob)]),bark)
+			for branch in range(4):
+				var side := -1.0 if branch % 2 == 0 else 1.0
+				draw_line(p+Vector2(side*5,-8+bob),p+Vector2(side*(13+branch*2),-19+branch*5+bob),Color("#a3b879"),2.0)
+			draw_line(p+Vector2(-4,-3+bob),p+Vector2(0,7+bob),Color("#d49a5e"),2.0)
+			draw_line(p+Vector2(4,-3+bob),p+Vector2(0,7+bob),Color("#d49a5e"),2.0)
+			draw_rect(Rect2(p.x-5,p.y-7+bob,3,3),Color("#ffcf85"))
+			draw_rect(Rect2(p.x+3,p.y-7+bob,3,3),Color("#ffcf85"))
+		else:
+			var ghost := Color(0.37,0.34,0.58,0.88) if not flash else Color(0.83,0.62,0.82,0.95)
+			draw_colored_polygon(PackedVector2Array([p+Vector2(0,-22+bob),p+Vector2(12,-10+bob),p+Vector2(10,8+bob),p+Vector2(16,18+bob),p+Vector2(3,13+bob),p+Vector2(-5,20+bob),p+Vector2(-11,9+bob),p+Vector2(-9,-9+bob)]),ghost)
+			for trail in range(3):
+				draw_arc(p+Vector2(0,8+bob),12.0+trail*4.0,0.2,2.7,12,Color(0.55,0.48,0.78,0.5),2.0)
+			draw_rect(Rect2(p.x-5,p.y-7+bob,3,3),Color("#e5d7ff"))
+			draw_rect(Rect2(p.x+3,p.y-7+bob,3,3),Color("#e5d7ff"))
 		var ratio := float(enemy.hp) / float(enemy.max_hp)
-		draw_rect(Rect2(p.x - 12, p.y - 20, 24, 3), Color("#302431"))
-		draw_rect(Rect2(p.x - 12, p.y - 20, 24.0 * ratio, 3), Color("#cf8295"))
+		draw_rect(Rect2(p.x-14,p.y-27,28,4),Color("#302431"))
+		draw_rect(Rect2(p.x-14,p.y-27,28.0*ratio,4),Color("#cf8295"))
 		if warning:
-			draw_arc(p, 22.0, 0.0, TAU, 20, Color("#f08a9c"), 2.0)
+			draw_arc(p,25.0,0.0,TAU,24,Color("#f08a9c"),2.0)
 
 func _damage_player(amount: int, reason: String) -> void:
 	if combat_invulnerability > 0.0:
@@ -3825,19 +3889,34 @@ func _update_guardian_battle(_delta: float) -> void:
 	var progress := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0))
 	boss_phase = 1 + int(floor(float(progress) * 3.0 / float(maxi(1, sequence.size()))))
 	if boss_attack_timer <= 0.0 and boss_attack_windup <= 0.0:
-		boss_attack_windup = 1.05
-		var phase_interval := 4.8 if boss_phase == 1 else (3.8 if boss_phase == 2 else 3.0)
-		boss_attack_timer = phase_interval if inventory_manager.difficulty_level() == 0 else (phase_interval - 0.5 if inventory_manager.difficulty_level() == 1 else phase_interval - 1.0)
-		message_label.text = "THE GUARDIAN GATHERS A RED PULSE — ESCAPE THE RING."
+		var patterns := ["pulse", "cross", "seeking"]
+		guardian_attack_kind = str(patterns[guardian_attack_pattern_index % patterns.size()])
+		guardian_attack_pattern_index += 1
+		guardian_attack_target = player.global_position
+		boss_attack_windup = 1.25 if boss_phase == 1 else 1.05
+		var phase_interval := 5.0 if boss_phase == 1 else (4.0 if boss_phase == 2 else 3.1)
+		boss_attack_timer = phase_interval if inventory_manager.difficulty_level() == 0 else (phase_interval - 0.4 if inventory_manager.difficulty_level() == 1 else phase_interval - 0.8)
+		message_label.text = "GUARDIAN: " + guardian_attack_kind.to_upper() + " — MOVE BEFORE THE LIGHT BREAKS."
 
 func _resolve_guardian_attack() -> void:
 	boss_attack_flash = 0.55
-	var distance := player.global_position.distance_to(Vector2(320, 150))
-	var radius := 128.0 if inventory_manager.difficulty_level() < 2 else 148.0
-	if distance <= radius:
-		_damage_player(1, "The Afterglow pulse catches you.")
+	var center := Vector2(320, 150)
+	var hit := false
+	match guardian_attack_kind:
+		"pulse":
+			var radius := 112.0 if boss_phase == 1 else 136.0
+			hit = player.global_position.distance_to(center) <= radius
+		"cross":
+			var offset := player.global_position - center
+			var lane_width := 23.0 if boss_phase < 3 else 30.0
+			hit = absf(offset.x) < lane_width or absf(offset.y) < lane_width
+		"seeking":
+			var radius := 62.0 if boss_phase < 3 else 78.0
+			hit = player.global_position.distance_to(guardian_attack_target) <= radius
+	if hit:
+		_damage_player(1, "The Guardian's " + guardian_attack_kind + " catches you.")
 	else:
-		message_label.text = "Guardian pulse avoided."
+		message_label.text = "Guardian pattern avoided."
 	if is_instance_valid(ambience_audio):
 		ambience_audio.call("play_sfx", "fivefold")
 	queue_redraw()
@@ -3847,11 +3926,19 @@ func _draw_guardian_attack() -> void:
 		return
 	var center := Vector2(320, 150)
 	if boss_attack_windup > 0.0:
-		var progress := 1.0 - boss_attack_windup / 1.05
-		draw_arc(center, 28.0 + progress * 100.0, 0.0, TAU, 48, Color(0.94, 0.38, 0.55, 0.25 + progress * 0.5), 3.0)
-		draw_circle(center, 12.0 + progress * 10.0, Color(0.85, 0.28, 0.48, 0.16))
+		var progress := 1.0 - boss_attack_windup / 1.25
+		if guardian_attack_kind == "pulse":
+			draw_arc(center,26.0+progress*112.0,0.0,TAU,48,Color(0.94,0.38,0.55,0.3+progress*0.5),3.0)
+		elif guardian_attack_kind == "cross":
+			var width := 10.0+progress*15.0
+			draw_rect(Rect2(0,center.y-width,640,width*2.0),Color(0.94,0.38,0.55,0.13+progress*0.2))
+			draw_rect(Rect2(center.x-width,48,width*2.0,312),Color(0.94,0.38,0.55,0.13+progress*0.2))
+		else:
+			draw_circle(guardian_attack_target,18.0+progress*44.0,Color(0.94,0.38,0.55,0.10+progress*0.18))
+			draw_arc(guardian_attack_target,18.0+progress*44.0,0.0,TAU,32,Color("#f08a9c"),3.0)
 	elif boss_attack_flash > 0.0:
-		draw_arc(center, 128.0, 0.0, TAU, 48, Color(1.0, 0.55, 0.68, boss_attack_flash), 5.0)
+		draw_arc(center,128.0,0.0,TAU,48,Color(1.0,0.55,0.68,boss_attack_flash),5.0)
+
 func _draw_afterglow_boss() -> void:
 	var sequence: Array = _ngplus_boss_sequence()
 	var maximum := sequence.size()
