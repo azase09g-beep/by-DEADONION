@@ -58,7 +58,7 @@ func _ready() -> void:
 	ambience_audio.call("set_room_theme", room_index)
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(90, 300) if room_index == 2 or room_index == 5 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 else Vector2(320, 300))
 	_build_camera()
 	_build_hud()
 	_init_creatures()
@@ -634,7 +634,7 @@ func _change_room(target_room: int) -> void:
 	elif room_index == 4:
 		player.global_position = Vector2(320, 300)
 	elif room_index == 5:
-		player.global_position = Vector2(90, 300)
+		player.global_position = Vector2(110, 300)
 	else:
 		player.global_position = Vector2(320, 82)
 	player.velocity = Vector2.ZERO
@@ -1025,6 +1025,11 @@ func _draw_puzzles() -> void:
 			draw_rect(Rect2(point.x - 9, point.y - 18, 18, 36), Color("#8fb8c4") if active else Color("#526d78"))
 			draw_line(point + Vector2(-5, -9), point + Vector2(5, 9), Color("#d5e8df"), 1.0)
 			draw_line(point + Vector2(5, -9), point + Vector2(-5, 9), Color("#d5e8df"), 1.0)
+		if inventory_manager.has_quest_flag("archive_puzzle_solved"):
+			draw_rect(Rect2(568, 280, 48, 34), Color("#263342"))
+			draw_rect(Rect2(576, 286, 32, 3), Color("#8fb8c4"))
+			if inventory_manager.has_quest_flag("secret_path_revealed"):
+				draw_rect(Rect2(588, 291, 8, 13), Color("#d1c5a0"))
 
 func _draw_chests() -> void:
 	var chests := [
@@ -1045,8 +1050,8 @@ func _draw_chests() -> void:
 		draw_rect(Rect2(p.x - 9, p.y - 7, 18, 2), Color("#a67c54"))
 
 func _draw_silent_conservatory() -> void:
-	draw_rect(Rect2(568, 280, 48, 34), Color("#263d30"))
-	draw_rect(Rect2(576, 286, 32, 3), Color("#71926a"))
+	draw_rect(Rect2(24, 280, 48, 34), Color("#263d30"))
+	draw_rect(Rect2(32, 286, 32, 3), Color("#71926a"))
 	for i in range(7):
 		var x := 320.0 + cos(float(i) * TAU / 7.0) * 13.0
 		var y := 180.0 + sin(float(i) * TAU / 7.0) * 13.0
