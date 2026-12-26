@@ -68,7 +68,7 @@ func _ready() -> void:
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 else Vector2(320, 300))
 	_build_camera()
 	_build_hud()
 	_init_creatures()
@@ -391,6 +391,9 @@ func _process(delta: float) -> void:
 	elif room_index == 5 and player.global_position.distance_to(Vector2(580, 300)) < 42.0:
 		message_label.text = "E / TAP — Enter the Rootbound Observatory" if inventory_manager.has_quest_flag("root_hollow_fivefold_solved") else "A sealed root arch waits for fivefold harmony."
 		interact_button.visible = inventory_manager.has_quest_flag("root_hollow_fivefold_solved")
+	elif room_index == 6 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
+		message_label.text = "E / TAP — Return to the Silent Conservatory"
+		interact_button.visible = true
 	elif room_index == 6 and _near_any_point([Vector2(200, 210), Vector2(320, 210), Vector2(440, 210)], 34.0):
 		message_label.text = "E / TAP — Tune the star-root pillars"
 		interact_button.visible = not inventory_manager.has_quest_flag("root_observatory_resonance")
@@ -858,7 +861,7 @@ func _switch_save_slot(slot_number: int) -> void:
 	_close_dialogue()
 	ambience_audio.call("set_room_theme", room_index)
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
 	ability_cooldown = 0.0
