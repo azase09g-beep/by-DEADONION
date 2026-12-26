@@ -16,7 +16,9 @@ const ITEMS := {
 	"dewglass_seed": {"name": "Dewglass Seed", "description": "A translucent seed holding the green hush of the conservatory.", "kind": "quest", "effect": "Secret keepsake: its light records the Root Hollow's quiet growth."},
 	"echo_thimble": {"name": "Echo Thimble", "description": "A tiny silver cup that catches one forgotten note.", "kind": "quest", "effect": "Secret keepsake: it preserves a fragment of the Hush Moth's song."},
 	"rootheart_lantern": {"name": "Rootheart Lantern", "description": "A seed lantern lit by the Rootling's oldest memory.", "kind": "quest", "effect": "Secret keepsake: its glow remembers paths through living stone."},
-	"mothsong_spindle": {"name": "Mothsong Spindle", "description": "A silver spindle wound with a single unbroken note.", "kind": "quest", "effect": "Secret keepsake: it holds the Hush Moth's hidden lullaby."}
+	"mothsong_spindle": {"name": "Mothsong Spindle", "description": "A silver spindle wound with a single unbroken note.", "kind": "quest", "effect": "Secret keepsake: it holds the Hush Moth's hidden lullaby."},
+	"silver_fern_heart": {"name": "Silver Fern Heart", "description": "A pale heart-shaped fern pressed between two layers of glass.", "kind": "quest", "effect": "Secret keepsake: it preserves the final chord of the Conservatory."},
+	"hush_bell_fragment": {"name": "Hush Bell Fragment", "description": "A broken bell shard that rings only when the room is empty.", "kind": "quest", "effect": "Secret keepsake: it remembers the companions' joined call."}
 }
 var items: Array[String] = []
 var equipped: Dictionary = {"charm": "", "focus": "", "cloak": ""}
