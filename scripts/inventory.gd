@@ -80,6 +80,7 @@ func load_game(slot: int = 1) -> void:
 	journal_entries.clear()
 	for entry in config.get_value("journal", "entries", PackedStringArray()):
 		journal_entries.append(str(entry))
+	_refresh_achievements()
 	if migrated_legacy:
 		save_game()
 
@@ -122,6 +123,9 @@ func improve_relationship(creature_id: String, amount: int = 1) -> int:
 	var key := "relationship_" + creature_id
 	var next_level := clampi(int(puzzle_states.get(key, 0)) + amount, 0, 3)
 	puzzle_states[key] = next_level
+	if next_level >= 3:
+		record_event("companion_devoted_" + creature_id, creature_id.replace("_", " ").capitalize() + " became a Devoted companion.")
+	_refresh_achievements()
 	save_game()
 	return next_level
 
@@ -129,12 +133,72 @@ func has_quest_flag(flag: String) -> bool:
 	return quest_flags.has(flag)
 
 func record_event(flag: String, entry: String) -> void:
-	if not quest_flags.has(flag):
-		quest_flags.append(flag)
-		journal_entries.append(entry)
-		if journal_entries.size() > 40:
-			journal_entries.pop_front()
-		save_game()
+	if quest_flags.has(flag):
+		return
+	quest_flags.append(flag)
+	journal_entries.append(entry)
+	if journal_entries.size() > 40:
+		journal_entries.pop_front()
+	_track_event_stat(flag)
+	_refresh_achievements()
+	save_game()
+
+func _track_event_stat(flag: String) -> void:
+	if flag.begins_with("room_seen_"):
+		puzzle_states["stat_rooms_discovered"] = int(puzzle_states.get("stat_rooms_discovered", 0)) + 1
+	elif flag.begins_with("relic_"):
+		puzzle_states["stat_relics_found"] = int(puzzle_states.get("stat_relics_found", 0)) + 1
+	elif flag.begins_with("hidden_memory_"):
+		puzzle_states["stat_memories_found"] = int(puzzle_states.get("stat_memories_found", 0)) + 1
+	elif flag in ["ending_memory", "ending_release", "ending_secret"]:
+		puzzle_states["stat_endings_unlocked"] = int(puzzle_states.get("stat_endings_unlocked", 0)) + 1
+	elif flag in ["afterglow_trial_echo", "afterglow_trial_bonds", "afterglow_trial_final"]:
+		puzzle_states["stat_afterglow_trials"] = int(puzzle_states.get("stat_afterglow_trials", 0)) + 1
+	elif flag.begins_with("epilogue_companion_"):
+		puzzle_states["stat_epilogue_interactions"] = int(puzzle_states.get("stat_epilogue_interactions", 0)) + 1
+
+func stat_value(stat_id: String) -> int:
+	return maxi(0, int(puzzle_states.get("stat_" + stat_id, 0)))
+
+func record_stat(stat_id: String, amount: int = 1) -> void:
+	var key := "stat_" + stat_id
+	puzzle_states[key] = maxi(0, int(puzzle_states.get(key, 0)) + amount)
+	_refresh_achievements()
+	save_game()
+
+func _refresh_achievements() -> void:
+	var devoted_count := 0
+	for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+		if relationship_level(companion_id) >= 3:
+			devoted_count += 1
+	var rooms := stat_value("rooms_discovered")
+	var relics := stat_value("relics_found")
+	var memories := stat_value("memories_found")
+	var endings := stat_value("endings_unlocked")
+	var trials := stat_value("afterglow_trials")
+	var epilogues := stat_value("epilogue_interactions")
+	var achievements := [
+		["first_steps", has_quest_flag("room_seen_0"), "FIRST STEPS — Enter the Hollow Sanctum."],
+		["five_rooms", rooms >= 5, "ROOMKEEPER — Discover five rooms."],
+		["all_rooms", rooms >= 11, "NO ROOM LEFT — Discover all eleven rooms."],
+		["first_keepsake", relics >= 1, "A SMALL LIGHT — Recover a keepsake."],
+		["relic_archivist", relics >= 15, "RELIC ARCHIVIST — Record fifteen keepsakes."],
+		["first_memory", memories >= 1, "REMEMBERED — Recover a hidden memory."],
+		["all_memories", memories >= 3, "THREE PROMISES — Recover all hidden memories."],
+		["first_ending", endings >= 1, "THE PAGE TURNS — Unlock an ending."],
+		["all_endings", endings >= 3, "THREE WAYS HOME — Unlock all three endings."],
+		["afterglow_found", has_quest_flag("room_seen_10"), "BEYOND THE PAGE — Discover the Afterglow Chamber."],
+		["afterglow_trials", trials >= 3, "AFTERGLOW TESTED — Complete all secret trials."],
+		["five_devoted", devoted_count >= 5, "FIVE DEVOTED — Deepen every companion bond."],
+		["epilogue_circle", epilogues >= 5, "STILL TOGETHER — Share a post-finale moment with every companion."]
+	]
+	for achievement in achievements:
+		var achievement_id := str(achievement[0])
+		if bool(achievement[1]) and not has_quest_flag("achievement_" + achievement_id):
+			quest_flags.append("achievement_" + achievement_id)
+			journal_entries.append("Achievement unlocked: " + str(achievement[2]))
+			if journal_entries.size() > 40:
+				journal_entries.pop_front()
 
 func add_item(item_id: String) -> bool:
 	if not ITEMS.has(item_id) or items.has(item_id) or items.size() >= MAX_SLOTS:
