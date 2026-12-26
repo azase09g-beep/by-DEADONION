@@ -52,10 +52,6 @@ func _ready() -> void:
 	inventory_manager.load_game()
 	room_index = inventory_manager.room_index
 	altar_used = inventory_manager.altar_used
-	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
-	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
-	_close_dialogue()
-	ambience_audio.call("set_room_theme", room_index)
 	_build_player()
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
@@ -677,6 +673,10 @@ func _switch_save_slot(slot_number: int) -> void:
 	inventory_manager.switch_slot(slot_number)
 	room_index = inventory_manager.room_index
 	altar_used = inventory_manager.altar_used
+	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
+	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
+	_close_dialogue()
+	ambience_audio.call("set_room_theme", room_index)
 	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(90, 300) if room_index == 2 or room_index == 5 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
