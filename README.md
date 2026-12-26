@@ -123,3 +123,11 @@ Source files were read back from GitHub after editing and static consistency che
 - The mage receives a pixel-spark finale emote; all five companions appear together with individual looping pixel animations in the final rooms.
 - Final-room transitions use a short musical bridge and the existing theme crossfade. Each ending has its own procedural harmony and cue. Legacy saves with the original rootbound_ending_complete flag can still choose a named ending once.
 - Endings are recorded in the existing journal flags; the three save slots, six-slot satchel, ten rooms, and existing relic data remain unchanged.
+
+
+## Cinematic endings and Afterglow Chamber
+- Each of the three endings now plays a multi-stage pixel-art cutscene: the five companions gather, Rootkeeper returns the first promise, the mage answers, and the ending's visual resolution appears. Mage, Rootkeeper and all five companions use frame-stepped pixel poses.
+- The First Dawn, Returning Voices and Unwritten Keeper each have a distinct resolution animation and a separate evolving procedural music arc. Scene captions progress through five story beats, credits, and a persistent Journey Complete screen. The sequence can be skipped and resumed to normal play.
+- The Field Journal now exposes replay buttons for each of the three recovered hidden memories. Unfound memories remain unavailable.
+- A new eleventh location, **The Afterglow Chamber**, opens from the Unwritten Room only after any ending is completed. It contains a final page that can be read and logged in the journal. The original ten rooms remain intact.
+- The new room uses the existing save system and adds no inventory item or slot. Existing three save slots and six-slot inventory remain unchanged; saved room indices are now allowed through 10, while older values remain valid.
