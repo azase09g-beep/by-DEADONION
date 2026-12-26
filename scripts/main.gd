@@ -2,7 +2,7 @@ extends Node2D
 
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
-const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber"]
+const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow"]
 const InventoryScript = preload("res://scripts/inventory.gd")
 const PICKUPS := [
 	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
@@ -75,6 +75,7 @@ var postgame_action_buttons: Array[Button] = []
 var postgame_section := "main"
 var postgame_return_after_dialogue := false
 var playtime_tick := 0.0
+var ngplus_boss_animation := 0.0
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
@@ -344,7 +345,7 @@ func _build_hud() -> void:
 	hud.add_child(postgame_button)
 	postgame_panel = PanelContainer.new()
 	postgame_panel.position = Vector2(26, 10)
-	postgame_panel.size = Vector2(428, 250)
+	postgame_panel.size = Vector2(428, 286)
 	postgame_panel.visible = false
 	postgame_panel.z_index = 30
 	postgame_panel.add_theme_stylebox_override("panel", _button_style(Color("#15111f")))
@@ -369,9 +370,9 @@ func _build_hud() -> void:
 	postgame_grid.add_theme_constant_override("h_separation", 5)
 	postgame_grid.add_theme_constant_override("v_separation", 4)
 	postgame_box.add_child(postgame_grid)
-	for action_index in range(6):
+	for action_index in range(8):
 		var action_button := Button.new()
-		action_button.custom_minimum_size = Vector2(192, 25)
+		action_button.custom_minimum_size = Vector2(192, 22)
 		action_button.add_theme_font_size_override("font_size", 9)
 		action_button.add_theme_stylebox_override("normal", _button_style(Color("#30263d")))
 		action_button.pressed.connect(_postgame_action.bind(action_index))
@@ -405,7 +406,8 @@ func _show_postgame_section(section: String) -> void:
 	match section:
 		"main":
 			body = "The first journey is complete. Revisit every ending, recover the memories, test the Afterglow lights, and see what the five companions remember."
-			labels = ["CONTINUE JOURNEY", "ENDING GALLERY", "MEMORY ARCHIVE", "AFTERGLOW TRIALS", "STATISTICS", "ACHIEVEMENTS"]
+			labels = ["CONTINUE JOURNEY", "ENDING GALLERY", "MEMORY ARCHIVE", "AFTERGLOW TRIALS", "STATISTICS", "ACHIEVEMENTS", "NEW GAME+", "DIFFICULTY"]
+			body += "\n\nCYCLE %d · %s" % [inventory_manager.new_game_plus_cycle(), ["STORY", "STANDARD", "ECLIPSE"][inventory_manager.difficulty_level()]]
 
 		"gallery":
 			body = "ENDING GALLERY\nReplay only the endings already recorded in this save slot. Unlocked endings remain available after changing rooms or restarting the game."
@@ -422,6 +424,12 @@ func _show_postgame_section(section: String) -> void:
 			body = "AFTERGLOW CHALLENGES\nI · Three lights: right, left, centre.\nII · Bring three Devoted companions to the lower dais.\nIII · Record all endings and hidden memories, then read the final page.\n\nPROGRESS: %s / %s / %s" % ["DONE" if trial_one else "WAITING", "DONE" if trial_two else "WAITING", "DONE" if trial_three else "WAITING"]
 			labels = ["RETURN TO AFTERGLOW", "BACK", "", "", "", ""]
 
+		"difficulty":
+			body = "WORLD DIFFICULTY\nChoose the challenge for the Afterglow guardian. Your choice is saved in this slot.\n\nSTORY · A gentler sequence.\nSTANDARD · The intended pattern.\nECLIPSE · A longer, less forgiving pattern."
+			labels = ["STORY", "STANDARD", "ECLIPSE", "BACK", "", "", "", ""]
+		"newgameplus":
+			body = "NEW GAME+ · CYCLE %d\nThe old world remains remembered. Your keepsakes, bonds, endings, archive and achievements are preserved. Three new chambers, five companion trials and the Afterglow guardian await.\n\nBegin the next cycle?" % (inventory_manager.new_game_plus_cycle() + 1)
+			labels = ["BEGIN NEW CYCLE", "BACK", "", "", "", "", "", ""]
 		"stats":
 			var seconds := inventory_manager.stat_value("playtime_seconds")
 			body = "JOURNEY STATISTICS\nRooms discovered: %d / 11\nKeepsakes recorded: %d\nHidden memories: %d / 3\nEndings unlocked: %d / 3\nAfterglow trials: %d / 3\nPost-finale companion moments: %d / 5\nPlay time: %02d:%02d:%02d" % [inventory_manager.stat_value("rooms_discovered"), inventory_manager.stat_value("relics_found"), inventory_manager.stat_value("memories_found"), inventory_manager.stat_value("endings_unlocked"), inventory_manager.stat_value("afterglow_trials"), inventory_manager.stat_value("epilogue_interactions"), int(seconds / 3600), int(seconds / 60) % 60, seconds % 60]
@@ -444,6 +452,11 @@ func _show_postgame_section(section: String) -> void:
 			labels = ["BACK", "", "", "", "", ""]
 
 	postgame_text.text = body
+	if section == "main":
+		postgame_action_buttons[6].disabled = not (inventory_manager.has_quest_flag("ending_memory") and inventory_manager.has_quest_flag("ending_release") and inventory_manager.has_quest_flag("ending_secret"))
+	if section == "difficulty":
+		for difficulty_index in range(3):
+			postgame_action_buttons[difficulty_index].disabled = difficulty_index == inventory_manager.difficulty_level()
 	for index in range(postgame_action_buttons.size()):
 		var button := postgame_action_buttons[index]
 		button.text = str(labels[index]) if index < labels.size() else ""
@@ -462,18 +475,32 @@ func _postgame_action(action_index: int) -> void:
 	var action_id := ""
 	match postgame_section:
 		"main":
-			action_id = ["continue", "gallery", "memories", "trials", "stats", "achievements"][action_index]
+			action_id = ["continue", "gallery", "memories", "trials", "stats", "achievements", "newgameplus", "difficulty"][action_index]
 		"gallery":
 			action_id = ["replay_dawn", "replay_release", "replay_secret", "back", "", ""][action_index]
 		"memories":
 			action_id = ["memory_wisp", "memory_moth", "memory_rootkeeper", "back", "", ""][action_index]
-		"trials", "stats", "achievements":
-			action_id = "go_afterglow" if postgame_section == "trials" and action_index == 0 else ("back" if action_index == 0 or (postgame_section == "trials" and action_index == 1) else "")
+		"trials", "stats", "achievements", "newgameplus":
+			action_id = "go_afterglow" if postgame_section == "trials" and action_index == 0 else ("start_ngplus" if postgame_section == "newgameplus" and action_index == 0 else ("back" if action_index == 0 or (postgame_section in ["trials", "newgameplus"] and action_index == 1) else ""))
+		"difficulty":
+			action_id = ["difficulty_story", "difficulty_standard", "difficulty_eclipse", "back", "", "", "", ""][action_index]
 	match action_id:
 		"continue":
 			_close_postgame_menu()
-		"gallery", "memories", "trials", "stats", "achievements":
+		"gallery", "memories", "trials", "stats", "achievements", "newgameplus", "difficulty":
 			_show_postgame_section(action_id)
+		"difficulty_story", "difficulty_standard", "difficulty_eclipse":
+			var selected_difficulty := 0 if action_id == "difficulty_story" else (1 if action_id == "difficulty_standard" else 2)
+			inventory_manager.set_difficulty(selected_difficulty)
+			_show_postgame_section("difficulty")
+		"start_ngplus":
+			if inventory_manager.has_quest_flag("ending_memory") and inventory_manager.has_quest_flag("ending_release") and inventory_manager.has_quest_flag("ending_secret"):
+				var cycle := inventory_manager.begin_new_game_plus()
+				room_index = 0
+				_change_room(0)
+				_close_postgame_menu()
+				message_label.text = "NEW GAME+ · CYCLE %d — the old memories travel with you." % cycle
+				ambience_audio.call("set_ending_harmony", true)
 		"back":
 			_show_postgame_section("main")
 		"replay_dawn", "replay_release", "replay_secret":
@@ -522,7 +549,7 @@ func _process(delta: float) -> void:
 	finale_emote_time = maxf(0.0, finale_emote_time - delta)
 	if concordance_pulse_time > 0.0:
 		concordance_animation_time += delta
-	if finale_emote_time > 0.0 or finale_cinematic_active or room_index == 8 or room_index == 9 or room_index == 10:
+	if finale_emote_time > 0.0 or finale_cinematic_active or room_index >= 8:
 		queue_redraw()
 	if is_instance_valid(player):
 		player.ability_speed_bonus = 0.65 if ability_effect_time > 0.0 else (0.25 if concordance_pulse_time > 0.0 else 0.0)
@@ -683,6 +710,33 @@ func _process(delta: float) -> void:
 		interact_button.visible = not inventory_manager.has_quest_flag("afterglow_trial_bonds")
 	elif room_index == 10 and player.global_position.distance_to(Vector2(320, 190)) < 42.0:
 		message_label.text = "E / TAP — Read the final page / secret trial"
+		interact_button.visible = true
+	elif room_index == 10 and player.global_position.distance_to(Vector2(580, 300)) < 48.0 and bool(inventory_manager.puzzle_states.get("ngplus_active", false)):
+		message_label.text = "E / TAP — Enter the Fivefold Crossing · Cycle %d" % inventory_manager.new_game_plus_cycle()
+		interact_button.visible = true
+	elif room_index == 11 and _near_any_point([Vector2(120, 180), Vector2(220, 180), Vector2(320, 180), Vector2(420, 180), Vector2(520, 180)], 32.0):
+		message_label.text = "E / TAP — Begin a companion memory trial"
+		interact_button.visible = true
+	elif room_index == 11 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
+		message_label.text = "E / TAP — Return to the Afterglow Chamber"
+		interact_button.visible = true
+	elif room_index == 11 and player.global_position.distance_to(Vector2(580, 300)) < 48.0:
+		message_label.text = "E / TAP — Enter the Mirror Orchard" if _all_ngplus_companion_quests_complete() else "Five companion memories must be restored."
+		interact_button.visible = _all_ngplus_companion_quests_complete()
+	elif room_index == 12 and _near_any_point([Vector2(200, 190), Vector2(320, 190), Vector2(440, 190)], 34.0):
+		message_label.text = "E / TAP — Align the orchard mirrors"
+		interact_button.visible = not inventory_manager.has_quest_flag("ngplus_mirror_gate")
+	elif room_index == 12 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
+		message_label.text = "E / TAP — Return to the Fivefold Crossing"
+		interact_button.visible = true
+	elif room_index == 12 and player.global_position.distance_to(Vector2(580, 300)) < 48.0:
+		message_label.text = "E / TAP — Enter the Heart of Afterglow" if inventory_manager.has_quest_flag("ngplus_mirror_gate") else "The mirror orchard has not opened the final path."
+		interact_button.visible = inventory_manager.has_quest_flag("ngplus_mirror_gate")
+	elif room_index == 13 and _near_any_point([Vector2(200, 220), Vector2(320, 220), Vector2(440, 220)], 34.0):
+		message_label.text = "E / TAP — Answer the Afterglow guardian"
+		interact_button.visible = not inventory_manager.has_quest_flag("ngplus_boss_complete")
+	elif room_index == 13 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
+		message_label.text = "E / TAP — Return to the Mirror Orchard"
 		interact_button.visible = true
 	elif room_index < 7 and gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
@@ -1095,6 +1149,91 @@ func _close_dialogue() -> void:
 
 func _try_room_interaction() -> bool:
 	var pos: Vector2 = player.global_position
+	if room_index == 11:
+		if pos.distance_to(Vector2(60, 300)) < 48.0:
+			_change_room(10)
+			return true
+		if pos.distance_to(Vector2(580, 300)) < 48.0:
+			if _all_ngplus_companion_quests_complete():
+				_change_room(12)
+			else:
+				message_label.text = "Five companion trials remain. The orchard is still folded."
+			return true
+		var companion_points := [Vector2(120, 180), Vector2(220, 180), Vector2(320, 180), Vector2(420, 180), Vector2(520, 180)]
+		var companion_ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
+		for companion_index in range(companion_points.size()):
+			if pos.distance_to(companion_points[companion_index]) < 32.0:
+				_complete_ngplus_companion_trial(companion_ids[companion_index])
+				return true
+		return false
+	if room_index == 12:
+		if pos.distance_to(Vector2(60, 300)) < 48.0:
+			_change_room(11)
+			return true
+		if pos.distance_to(Vector2(580, 300)) < 48.0:
+			if inventory_manager.has_quest_flag("ngplus_mirror_gate"):
+				_change_room(13)
+			else:
+				message_label.text = "The three mirrors have not aligned."
+			return true
+		var mirror_points := [Vector2(200, 190), Vector2(320, 190), Vector2(440, 190)]
+		for mirror_index in range(mirror_points.size()):
+			if pos.distance_to(mirror_points[mirror_index]) < 34.0:
+				if inventory_manager.has_quest_flag("ngplus_mirror_gate"):
+					message_label.text = "The orchard mirrors hold their shared reflection."
+					return true
+				var mirror_sequence := [2, 0, 1]
+				var progress := int(inventory_manager.puzzle_states.get("ngplus_mirror_sequence", 0))
+				if mirror_index == mirror_sequence[clampi(progress, 0, 2)]:
+					progress += 1
+					inventory_manager.puzzle_states["ngplus_mirror_sequence"] = progress
+					inventory_manager.save_game()
+					message_label.text = "A mirror remembers another world. %d / 3" % progress
+					ambience_audio.call("play_sfx", "mirror")
+					if progress >= 3:
+						inventory_manager.record_event("ngplus_mirror_gate", "The Mirror Orchard aligned its three reflections and opened the Heart of Afterglow.")
+				else:
+					inventory_manager.puzzle_states["ngplus_mirror_sequence"] = 0
+					inventory_manager.save_game()
+					message_label.text = "The orchard forgets the sequence. Begin again."
+				queue_redraw()
+				return true
+		return false
+	if room_index == 13:
+		if pos.distance_to(Vector2(60, 300)) < 48.0:
+			_change_room(12)
+			return true
+		var boss_points := [Vector2(200, 220), Vector2(320, 220), Vector2(440, 220)]
+		for boss_index in range(boss_points.size()):
+			if pos.distance_to(boss_points[boss_index]) < 34.0:
+				if inventory_manager.has_quest_flag("ngplus_boss_complete"):
+					message_label.text = "The guardian rests. Its crown remains yours."
+					return true
+				var difficulty := inventory_manager.difficulty_level()
+				var boss_sequences := [[0, 1, 2], [0, 2, 1, 2], [2, 0, 1, 2, 0]]
+				var sequence: Array = boss_sequences[difficulty]
+				var progress := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0))
+				if boss_index == int(sequence[clampi(progress, 0, sequence.size() - 1)]):
+					progress += 1
+					inventory_manager.puzzle_states["ngplus_boss_sequence"] = progress
+					inventory_manager.save_game()
+					message_label.text = "The guardian answers the memory. %d / %d" % [progress, sequence.size()]
+					ambience_audio.call("play_sfx", "fivefold")
+					if progress >= sequence.size():
+						inventory_manager.record_event("ngplus_boss_complete", "The Afterglow guardian was resolved through the five companions shared memory. The Afterglow Crown and a cycle reward were recorded.")
+						inventory_manager.record_event("ngplus_reward_cycle_" + str(inventory_manager.new_game_plus_cycle()), "New Game+ cycle reward: the Afterglow Crown was earned.")
+						inventory_manager.puzzle_states["ngplus_crown_unlocked"] = true
+						inventory_manager.puzzle_states["ngplus_reward_shards"] = int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)) + 1
+						inventory_manager.save_game()
+						message_label.text = "THE AFTERGLOW CROWN IS YOURS — the guardian's last echo becomes a new dawn."
+				else:
+					inventory_manager.puzzle_states["ngplus_boss_sequence"] = 0
+					inventory_manager.save_game()
+					message_label.text = "The guardian's memory scatters. Its pattern begins again."
+					ambience_audio.call("play_sfx", "mirror")
+				queue_redraw()
+				return true
+		return false
 	if room_index == 1 and pos.distance_to(Vector2(60, 300)) < 48.0:
 		_change_room(3)
 		return true
@@ -1459,6 +1598,9 @@ func _try_room_interaction() -> bool:
 				message_label.text = "The final door waits for a completed ending."
 			return true
 	if room_index == 10:
+		if pos.distance_to(Vector2(580, 300)) < 48.0 and bool(inventory_manager.puzzle_states.get("ngplus_active", false)):
+			_change_room(11)
+			return true
 		if pos.distance_to(Vector2(60, 300)) < 48.0:
 			_change_room(9)
 			return true
@@ -1571,10 +1713,56 @@ func _try_interact() -> void:
 	elif room_index < 7 and player.global_position.distance_to(Vector2(320, 65)) < 58.0:
 		_change_room(1 if room_index == 2 else 1 - room_index)
 
+func _all_ngplus_companion_quests_complete() -> bool:
+	for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+		if not inventory_manager.has_quest_flag("ngplus_companion_" + companion_id):
+			return false
+	return true
+
+func _complete_ngplus_companion_trial(companion_id: String) -> void:
+	if inventory_manager.has_quest_flag("ngplus_companion_" + companion_id):
+		message_label.text = companion_id.replace("_", " ").capitalize() + " has already restored this memory."
+		return
+	var progress_key := "ngplus_quest_" + companion_id
+	var progress := int(inventory_manager.puzzle_states.get(progress_key, 0))
+	var required := 1
+	match companion_id:
+		"candle_wisp":
+			required = 3
+		"hush_moth":
+			required = 3
+		"rootling":
+			required = 2
+		"stone_listener":
+			required = 1
+		"veil_watcher":
+			required = 1
+	if companion_id == "rootling" and inventory_manager.relationship_level(companion_id) < 2:
+		message_label.text = "Rootling must trust you before its roots can hold this memory."
+		return
+	if companion_id == "stone_listener" and not inventory_manager.has_quest_flag("afterglow_trial_echo"):
+		message_label.text = "The Listener asks you to complete the three Afterglow lights first."
+		return
+	if companion_id == "veil_watcher" and not inventory_manager.has_quest_flag("ngplus_companion_candle_wisp"):
+		message_label.text = "The Watcher waits until the first companion memory is restored."
+		return
+	progress += 1
+	inventory_manager.puzzle_states[progress_key] = progress
+	inventory_manager.save_game()
+	if progress >= required:
+		inventory_manager.record_event("ngplus_companion_" + companion_id, companion_id.replace("_", " ").capitalize() + " completed a unique New Game+ memory trial.")
+		message_label.text = companion_id.replace("_", " ").capitalize() + " has restored a memory beyond the first ending."
+		ambience_audio.call("play_sfx", "memory_reveal")
+	else:
+		message_label.text = companion_id.replace("_", " ").capitalize() + " remembers another fragment. %d / %d" % [progress, required]
+	queue_redraw()
+
 func _change_room(target_room: int) -> void:
 	var previous_room := room_index
-	room_index = clampi(target_room, 0, 10)
+	room_index = clampi(target_room, 0, ROOM_NAMES.size() - 1)
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
+	if room_index >= 11:
+		inventory_manager.record_event("ngplus_room_seen_" + str(room_index), "New Game+ secret chamber discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index == 2:
 		inventory_manager.record_event("secret_room_found", "The Rootbound Key opened the Veiled Reliquary.")
 		player.global_position = Vector2(90, 300)
@@ -1602,6 +1790,12 @@ func _change_room(target_room: int) -> void:
 	elif room_index == 10:
 		inventory_manager.record_event("afterglow_room_found", "The Afterglow Chamber opened only after the first ending was written.")
 		player.global_position = Vector2(560, 300)
+	elif room_index == 11:
+		player.global_position = Vector2(80, 300) if previous_room == 10 else Vector2(110, 300)
+	elif room_index == 12:
+		player.global_position = Vector2(80, 300) if previous_room == 11 else Vector2(110, 300)
+	elif room_index == 13:
+		player.global_position = Vector2(80, 300)
 	else:
 		player.global_position = Vector2(320, 82)
 	player.velocity = Vector2.ZERO
@@ -1727,7 +1921,13 @@ func _draw() -> void:
 		_draw_unwritten_room()
 	elif room_index == 10:
 		_draw_afterglow_chamber()
-	if room_index == 8 or room_index == 9:
+	elif room_index == 11:
+		_draw_fivefold_crossing()
+	elif room_index == 12:
+		_draw_mirror_orchard()
+	elif room_index == 13:
+		_draw_afterglow_boss()
+	if room_index == 8 or room_index == 9 or room_index >= 11:
 		_draw_finale_companions()
 	if finale_emote_time > 0.0:
 		_draw_finale_mage_emote()
@@ -2063,6 +2263,25 @@ func _draw_companion_animation(creature: Dictionary, p: Vector2, frame: int) -> 
 			draw_rect(Rect2(p.x - 13 - echo_shift, p.y - 2, 3, 12), Color(0.57, 0.47, 0.68, 0.55))
 			draw_rect(Rect2(p.x + 10 + echo_shift, p.y - 2, 3, 12), Color(0.57, 0.47, 0.68, 0.55))
 			draw_line(p + Vector2(-8, 13), p + Vector2(0, 18 + pulse * 2.0), Color("#a18bad"), 1.0)
+	if inventory_manager.new_game_plus_cycle() > 0:
+		var glow := Color("#e5c58e") if inventory_manager.has_quest_flag("ngplus_companion_" + str(creature.id)) else Color("#9c83b6")
+		match str(creature.id):
+			"candle_wisp":
+				draw_rect(Rect2(p.x - 2, p.y - 19 - float(frame % 2) * 2.0, 4, 5), glow)
+				draw_rect(Rect2(p.x - 5, p.y - 16, 2, 2), Color("#fff0c9"))
+			"hush_moth":
+				var wing_span := 12 + frame % 3 * 3
+				draw_rect(Rect2(p.x - float(wing_span), p.y - 5, 4, 3), glow)
+				draw_rect(Rect2(p.x + float(wing_span) - 4, p.y - 5, 4, 3), glow)
+			"rootling":
+				for root_frame in range(3):
+					draw_rect(Rect2(p.x - 9 + root_frame * 8, p.y + 15 + float((frame + root_frame) % 2) * 2.0, 3, 5), glow)
+			"stone_listener":
+				draw_rect(Rect2(p.x - 15 - float(frame % 2) * 2.0, p.y - 7, 3, 3), glow)
+				draw_rect(Rect2(p.x + 12 + float(frame % 2) * 2.0, p.y - 7, 3, 3), glow)
+			"veil_watcher":
+				draw_rect(Rect2(p.x - 16, p.y - 8 - float(frame % 2) * 2.0, 3, 14), glow)
+				draw_rect(Rect2(p.x + 13, p.y - 8 + float(frame % 2) * 2.0, 3, 14), glow)
 
 func _draw_ambient() -> void:
 	if room_index == 9:
@@ -2617,6 +2836,68 @@ func _draw_ending_cinematic() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(176, 154), "DEADONION", HORIZONTAL_ALIGNMENT_CENTER, 288.0, 24, Color("#f0dcb9"))
 		draw_string(ThemeDB.fallback_font, Vector2(182, 190), "JOURNEY COMPLETE", HORIZONTAL_ALIGNMENT_CENTER, 276.0, 13, Color("#d3c0e1"))
 		draw_string(ThemeDB.fallback_font, Vector2(148, 244), "THE AFTERGLOW CHAMBER IS OPEN", HORIZONTAL_ALIGNMENT_CENTER, 344.0, 10, Color("#b8a8c9"))
+
+func _draw_fivefold_crossing() -> void:
+	draw_rect(Rect2(0, 48, 640, 312), Color("#171322"))
+	for x in range(32, 624, 32):
+		draw_rect(Rect2(x, 76, 2, 250), Color("#3a3049"))
+	for i in range(5):
+		var center := Vector2(120.0 + float(i) * 100.0, 180.0)
+		var companion_id := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"][i]
+		var completed := inventory_manager.has_quest_flag("ngplus_companion_" + companion_id)
+		var pulse := sin(ambient_clock * 2.0 + float(i)) * 2.0
+		draw_rect(Rect2(center + Vector2(-17, -17), Vector2(34, 34)), Color("#40334d") if completed else Color("#292336"))
+		draw_rect(Rect2(center + Vector2(-10, -10), Vector2(20, 20)), Color("#d5c0e8") if completed else Color("#75617f"))
+		draw_rect(Rect2(center + Vector2(-3, -3 + pulse), Vector2(6, 6)), Color("#fff0c9"))
+		draw_string(ThemeDB.fallback_font, center + Vector2(-30, 34), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 60.0, 9, Color("#e4d2ec"))
+	draw_rect(Rect2(20, 274, 40, 52), Color("#3d344b"))
+	draw_rect(Rect2(580, 274, 40, 52), Color("#51415e"))
+	draw_string(ThemeDB.fallback_font, Vector2(230, 292), "FIVEFOLD CROSSING", HORIZONTAL_ALIGNMENT_CENTER, 180.0, 11, Color("#e2d1e9"))
+	draw_string(ThemeDB.fallback_font, Vector2(250, 318), "FIVE MEMORIES · FIVE TRIALS", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 8, Color("#b8a8c9"))
+
+func _draw_mirror_orchard() -> void:
+	draw_rect(Rect2(0, 48, 640, 312), Color("#17202b"))
+	for i in range(11):
+		var x := 44 + i * 55
+		draw_rect(Rect2(x, 92, 4, 176), Color("#3e5660"))
+		draw_rect(Rect2(x - 10, 90, 24, 4), Color("#91a8b7"))
+		var sway := sin(ambient_clock * 0.7 + float(i)) * 5.0
+		draw_rect(Rect2(x + sway, 116, 2, 38), Color("#91a8b7"))
+	var points := [Vector2(200, 190), Vector2(320, 190), Vector2(440, 190)]
+	for i in range(points.size()):
+		var aligned := inventory_manager.has_quest_flag("ngplus_mirror_gate") or int(inventory_manager.puzzle_states.get("ngplus_mirror_sequence", 0)) > [2, 0, 1].find(i)
+		draw_rect(Rect2(points[i] - Vector2(15, 22), Vector2(30, 44)), Color("#b5d3dd") if aligned else Color("#536d79"))
+		draw_rect(Rect2(points[i] - Vector2(5, 12), Vector2(10, 24)), Color("#e3edf0") if aligned else Color("#34434e"))
+	draw_rect(Rect2(20, 274, 40, 52), Color("#3d344b"))
+	draw_rect(Rect2(580, 274, 40, 52), Color("#51415e"))
+	draw_string(ThemeDB.fallback_font, Vector2(242, 292), "MIRROR ORCHARD", HORIZONTAL_ALIGNMENT_CENTER, 156.0, 11, Color("#d3e1e8"))
+	draw_string(ThemeDB.fallback_font, Vector2(252, 318), "RIGHT · LEFT · CENTRE", HORIZONTAL_ALIGNMENT_CENTER, 136.0, 8, Color("#9db5c0"))
+
+func _draw_afterglow_boss() -> void:
+	draw_rect(Rect2(0, 48, 640, 312), Color("#100e1b"))
+	var pulse := sin(ngplus_boss_animation * 2.2)
+	for ring in range(4):
+		var radius := 44.0 + float(ring) * 16.0 + pulse * 3.0
+		draw_arc(Vector2(320, 128), radius, 0.0, TAU, 32, Color(0.72, 0.59, 0.88, 0.32), 2.0)
+	var body_color := Color("#57466a") if not inventory_manager.has_quest_flag("ngplus_boss_complete") else Color("#8d789e")
+	draw_rect(Rect2(278, 90, 84, 62), body_color)
+	draw_rect(Rect2(290, 74, 60, 28), Color("#89739b"))
+	draw_rect(Rect2(300, 86, 8, 6), Color("#f0d4a2"))
+	draw_rect(Rect2(332, 86, 8, 6), Color("#f0d4a2"))
+	draw_rect(Rect2(292, 150, 14, 28), body_color.darkened(0.2))
+	draw_rect(Rect2(334, 150, 14, 28), body_color.darkened(0.2))
+	if inventory_manager.has_quest_flag("ngplus_boss_complete"):
+		draw_rect(Rect2(304, 64, 32, 6), Color("#f1d6a4"))
+		draw_rect(Rect2(314, 54, 12, 10), Color("#f1d6a4"))
+	else:
+		draw_rect(Rect2(308, 108, 24, 3), Color("#e6c4e9"))
+	var points := [Vector2(200, 220), Vector2(320, 220), Vector2(440, 220)]
+	for i in range(points.size()):
+		var lit := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0)) > i
+		draw_rect(Rect2(points[i] - Vector2(12, 12), Vector2(24, 24)), Color("#bca2d2") if lit else Color("#493b58"))
+		draw_rect(Rect2(points[i] - Vector2(4, 4), Vector2(8, 8)), Color("#fff0ca"))
+	draw_string(ThemeDB.fallback_font, Vector2(238, 292), "HEART OF AFTERGLOW", HORIZONTAL_ALIGNMENT_CENTER, 164.0, 11, Color("#e2cde9"))
+	draw_string(ThemeDB.fallback_font, Vector2(250, 318), "THE LAST MEMORY KEEPS WATCH", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 8, Color("#b8a8c9"))
 
 func _draw_afterglow_chamber() -> void:
 	draw_rect(Rect2(0, 48, 640, 312), Color("#100f1b"))
