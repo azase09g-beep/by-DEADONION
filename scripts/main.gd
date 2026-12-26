@@ -2,6 +2,7 @@ extends Node2D
 
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
+const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive"]
 const InventoryScript = preload("res://scripts/inventory.gd")
 const PICKUPS := [
 	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
@@ -38,6 +39,9 @@ var treasure_reveal_time := 0.0
 var rune_reveal_time := 0.0
 var creature_reveal_time := 0.0
 var ambient_clock := 0.0
+var gallery_progress := 0
+var archive_progress := 0
+var ambience_audio: Node
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
@@ -45,12 +49,16 @@ func _ready() -> void:
 	room_index = inventory_manager.room_index
 	altar_used = inventory_manager.altar_used
 	_build_player()
+	ambience_audio = load("res://scripts/ambience_audio.gd").new()
+	add_child(ambience_audio)
+	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
+	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
 	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(90, 300) if room_index == 2 else Vector2(320, 300))
 	_build_camera()
 	_build_hud()
 	_init_creatures()
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
-	inventory_manager.record_event("room_seen_" + str(room_index), "Entered " + ["the Hollow Sanctum", "the Rootbound Vestibule", "the Veiled Reliquary"][room_index] + ".")
+	inventory_manager.record_event("room_seen_" + str(room_index), "Entered " + ROOM_NAMES[room_index] + ".")
 	for item_id in inventory_manager.items:
 		inventory_manager.record_event("relic_" + item_id, "Recovered: " + inventory_manager.item_name(item_id) + ".")
 	if altar_used:
@@ -271,11 +279,15 @@ func _process(delta: float) -> void:
 	var altar_distance := player.global_position.distance_to(Vector2(320, 220))
 	var gate_distance := player.global_position.distance_to(Vector2(320, 65))
 	var secret_distance := player.global_position.distance_to(Vector2(580, 300))
+	var creature := _get_nearby_creature()
 	if not nearby.is_empty():
 		message_label.text = "E / TAP — Pick up " + inventory_manager.item_name(str(nearby.id))
 		interact_button.visible = true
 	elif not chest.is_empty():
 		message_label.text = "E / TAP — Open " + str(chest.name)
+		interact_button.visible = true
+	elif not creature.is_empty():
+		message_label.text = "E / TAP — Speak with " + str(creature.name)
 		interact_button.visible = true
 	elif room_index == 0 and altar_distance < 54.0 and not altar_used:
 		message_label.text = "E / TAP — Examine the forgotten altar"
@@ -283,11 +295,23 @@ func _process(delta: float) -> void:
 	elif room_index == 1 and secret_distance < 48.0:
 		message_label.text = "E / TAP — Open the hidden passage" if inventory_manager.secret_unlocked else "A sealed seam. The root key may fit."
 		interact_button.visible = inventory_manager.secret_unlocked
+	elif room_index == 1 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
+		message_label.text = "E / TAP — Enter the Echo Gallery"
+		interact_button.visible = true
+	elif room_index == 3 and player.global_position.distance_to(Vector2(580, 300)) < 48.0:
+		message_label.text = "E / TAP — " + ("Enter the Rain Archive" if inventory_manager.has_quest_flag("gallery_puzzle_solved") else "Three bells remain silent")
+		interact_button.visible = inventory_manager.has_quest_flag("gallery_puzzle_solved")
+	elif room_index == 3 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
+		message_label.text = "E / TAP — Return to the Vestibule"
+		interact_button.visible = true
+	elif room_index == 4 and player.global_position.distance_to(Vector2(320, 65)) < 58.0:
+		message_label.text = "E / TAP — Return to the Echo Gallery"
+		interact_button.visible = true
 	elif gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
 	else:
-		message_label.text = ["THE HOLLOW SANCTUM", "THE ROOTBOUND VESTIBULE", "THE VEILED RELIQUARY"][room_index]
+		message_label.text = ROOM_NAMES[room_index].to_upper()
 		interact_button.visible = false
 
 func _get_nearby_pickup() -> Dictionary:
@@ -310,6 +334,111 @@ func _get_nearby_chest() -> Dictionary:
 	return {}
 
 func _try_interact() -> void:
+func _get_nearby_creature() -> Dictionary:
+	for creature in creatures:
+		if int(creature.room) == room_index and player.global_position.distance_to(creature.position) < 42.0:
+			return creature
+	return {}
+
+func _talk_to_creature(creature: Dictionary) -> void:
+	var creature_id := str(creature.id)
+	var already_spoken := inventory_manager.has_quest_flag("dialogue_" + creature_id)
+	var first_lines := {
+		"candle_wisp": "Candle Wisp: “The flame remembers every door you have opened.”",
+		"hush_moth": "Hush Moth: “Do not follow the brightest wing. Follow the quiet one.”",
+		"rootling": "Rootling: “Roots are patient. Stone is only a slower kind of soil.”",
+		"stone_listener": "Stone Listener: “I heard the gallery before it was built. Three notes, then rain.”",
+		"veil_watcher": "Veil Watcher: “You are not lost. The rooms are still deciding where you belong.”"
+	}
+	var repeat_lines := {
+		"candle_wisp": "Candle Wisp: “A warm light is not always a way out.”",
+		"hush_moth": "Hush Moth: “The bells answer in the order the shadows fall.”",
+		"rootling": "Rootling: “A living key opens more than a lock.”",
+		"stone_listener": "Stone Listener: “The archive listens beneath the rain.”",
+		"veil_watcher": "Veil Watcher: “Look for the reflection that moves last.”"
+	}
+	message_label.text = str(repeat_lines.get(creature_id, "The presence remains silent.")) if already_spoken else str(first_lines.get(creature_id, "A quiet presence watches."))
+	if not already_spoken:
+		inventory_manager.record_event("dialogue_" + creature_id, "First conversation: " + str(creature.name) + ".")
+	if is_instance_valid(ambience_audio):
+		ambience_audio.call("play_sfx", "whisper")
+
+func _try_room_interaction() -> bool:
+	var pos: Vector2 = player.global_position
+	if room_index == 1 and pos.distance_to(Vector2(60, 300)) < 48.0:
+		_change_room(3)
+		return true
+	if room_index == 3:
+		var bell_points := [Vector2(200, 210), Vector2(320, 210), Vector2(440, 210)]
+		for bell_index in range(bell_points.size()):
+			if pos.distance_to(bell_points[bell_index]) < 38.0:
+				if inventory_manager.has_quest_flag("gallery_puzzle_solved"):
+					message_label.text = "The three bells hold a steady harmony."
+					return true
+			var expected := [2, 0, 1][gallery_progress]
+				if bell_index == expected:
+					gallery_progress += 1
+					inventory_manager.puzzle_states["echo_gallery"] = gallery_progress
+					inventory_manager.save_game()
+					message_label.text = "A clear note answers. %d / 3" % gallery_progress
+					if gallery_progress >= 3:
+						inventory_manager.record_event("gallery_puzzle_solved", "The Echo Gallery bells were sounded in the right sequence.")
+						message_label.text = "The far arch opens. The Rain Archive is awake."
+				else:
+					gallery_progress = 0
+					inventory_manager.puzzle_states["echo_gallery"] = 0
+					inventory_manager.save_game()
+					message_label.text = "The notes fall out of tune. The sequence begins again."
+				if is_instance_valid(ambience_audio):
+					ambience_audio.call("play_sfx", "bell")
+				queue_redraw()
+				return true
+		if pos.distance_to(Vector2(580, 300)) < 48.0:
+			if inventory_manager.has_quest_flag("gallery_puzzle_solved"):
+				_change_room(4)
+			else:
+				message_label.text = "Three bells: right, left, centre."
+			return true
+		if pos.distance_to(Vector2(60, 300)) < 48.0:
+			_change_room(1)
+			return true
+	if room_index == 4:
+		var mirror_points := [Vector2(200, 190), Vector2(320, 190), Vector2(440, 190)]
+		for mirror_index in range(mirror_points.size()):
+			if pos.distance_to(mirror_points[mirror_index]) < 38.0:
+				if inventory_manager.has_quest_flag("archive_puzzle_solved"):
+					message_label.text = "The mirrors now reflect the same quiet sky."
+					return true
+				var expected_mirror := [1, 2, 0][archive_progress]
+				if mirror_index == expected_mirror:
+					archive_progress += 1
+					inventory_manager.puzzle_states["rain_archive"] = archive_progress
+					inventory_manager.save_game()
+					message_label.text = "A reflection settles. %d / 3" % archive_progress
+					if archive_progress >= 3:
+						inventory_manager.record_event("archive_puzzle_solved", "The Rain Archive mirrors aligned and revealed an old field note.")
+						inventory_manager.record_event("archive_revelation", "The last mirror showed a room that has not been built yet.")
+						message_label.text = "The final reflection reveals a new journal entry."
+				else:
+					archive_progress = 0
+					inventory_manager.puzzle_states["rain_archive"] = 0
+					inventory_manager.save_game()
+					message_label.text = "The reflections scatter. Try another sequence."
+				if is_instance_valid(ambience_audio):
+					ambience_audio.call("play_sfx", "mirror")
+				queue_redraw()
+				return true
+		if pos.distance_to(Vector2(320, 65)) < 58.0:
+			_change_room(3)
+			return true
+	return false
+
+	var nearby_creature := _get_nearby_creature()
+	if not nearby_creature.is_empty():
+		_talk_to_creature(nearby_creature)
+		return
+	if _try_room_interaction():
+		return
 	var pickup := _get_nearby_pickup()
 	if not pickup.is_empty():
 		var item_id := str(pickup.id)
@@ -346,12 +475,16 @@ func _try_interact() -> void:
 		_change_room(1 if room_index == 2 else 1 - room_index)
 
 func _change_room(target_room: int) -> void:
-	room_index = clampi(target_room, 0, 2)
-	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary"][room_index] + ".")
+	room_index = clampi(target_room, 0, 4)
+	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index == 2:
 		inventory_manager.record_event("secret_room_found", "The Rootbound Key opened the Veiled Reliquary.")
 		player.global_position = Vector2(90, 300)
 	elif room_index == 1:
+		player.global_position = Vector2(320, 300)
+	elif room_index == 3:
+		player.global_position = Vector2(90, 300)
+	elif room_index == 4:
 		player.global_position = Vector2(320, 300)
 	else:
 		player.global_position = Vector2(320, 82)
@@ -448,6 +581,7 @@ func _draw() -> void:
 	_draw_chests()
 	_draw_creatures()
 	_draw_ambient()
+	_draw_puzzles()
 	if room_index == 1:
 		_draw_second_room()
 
@@ -535,11 +669,19 @@ func _update_journal_ui() -> void:
 		["secret_room_found", "Find the Veiled Reliquary"],
 		["chest_reliquary_cache", "Open the hidden reliquary"],
 		["field_study_complete", "Document three different presences"],
+		["gallery_puzzle_solved", "Solve the Echo Gallery bells"],
+		["archive_puzzle_solved", "Align the Rain Archive mirrors"],
+		["archive_revelation", "Record the final mirror revelation"],
 		["creature_candle_wisp", "Observe the Candle Wisp"],
 		["creature_hush_moth", "Observe the Hush Moth"],
 		["creature_rootling", "Observe the Rootling"],
 		["creature_stone_listener", "Observe the Stone Listener"],
-		["creature_veil_watcher", "Observe the Veil Watcher"]
+		["creature_veil_watcher", "Observe the Veil Watcher"],
+		["dialogue_candle_wisp", "Speak with the Candle Wisp"],
+		["dialogue_hush_moth", "Speak with the Hush Moth"],
+		["dialogue_rootling", "Speak with the Rootling"],
+		["dialogue_stone_listener", "Speak with the Stone Listener"],
+		["dialogue_veil_watcher", "Speak with the Veil Watcher"]
 	]
 	for goal in goals:
 		lines.append(("[x] " if inventory_manager.has_quest_flag(str(goal[0])) else "[ ] ") + str(goal[1]))
@@ -650,6 +792,26 @@ func _draw_ambient() -> void:
 			draw_arc(point, 10.0 + sin(ambient_clock * 5.0) * 2.0, 0.0, TAU, 20, Color("#d4a7ec"), 2.0)
 
 func _draw_pickups() -> void:
+func _draw_puzzles() -> void:
+	if room_index == 3:
+		for i in range(3):
+			var point := Vector2(200 + i * 120, 210)
+			var active := inventory_manager.has_quest_flag("gallery_puzzle_solved") or i < gallery_progress
+			draw_rect(Rect2(point.x - 11, point.y - 17, 22, 34), Color("#34283e"))
+			draw_rect(Rect2(point.x - 7, point.y - 13, 14, 26), Color("#b68bce") if active else Color("#65506d"))
+			draw_rect(Rect2(point.x - 3, point.y - 8, 6, 4), Color("#f0d5a0") if active else Color("#392e43"))
+		if inventory_manager.has_quest_flag("gallery_puzzle_solved"):
+			draw_rect(Rect2(568, 280, 48, 34), Color("#4b3d59"))
+			draw_rect(Rect2(576, 286, 32, 3), Color("#d1a6e2"))
+	elif room_index == 4:
+		for i in range(3):
+			var point := Vector2(200 + i * 120, 190)
+			var active := inventory_manager.has_quest_flag("archive_puzzle_solved") or i < archive_progress
+			draw_rect(Rect2(point.x - 13, point.y - 22, 26, 44), Color("#263c49"))
+			draw_rect(Rect2(point.x - 9, point.y - 18, 18, 36), Color("#8fb8c4") if active else Color("#526d78"))
+			draw_line(point + Vector2(-5, -9), point + Vector2(5, 9), Color("#d5e8df"), 1.0)
+			draw_line(point + Vector2(5, -9), point + Vector2(-5, 9), Color("#d5e8df"), 1.0)
+
 	for pickup in PICKUPS:
 		if int(pickup.room) != room_index or inventory_manager.has_item(str(pickup.id)):
 			continue
@@ -694,6 +856,14 @@ func _draw_secret_room() -> void:
 	draw_rect(Rect2(576, 286, 32, 3), Color("#80648c"))
 
 func _draw_floor() -> void:
+	if room_index == 3 or room_index == 4:
+		var floor_color := Color("#202239") if room_index == 3 else Color("#1c303a")
+		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), floor_color)
+		for y in range(48, 360, TILE):
+			for x in range(0, 640, TILE):
+				var shade := Color("#39314d") if room_index == 3 else Color("#294650")
+				draw_rect(Rect2(x, y, 15, 15), shade.darkened(float((x / TILE + y / TILE) % 3) * 0.045))
+		return
 	draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#100d18"))
 	for y in range(48, 360, TILE):
 		for x in range(0, 640, TILE):
@@ -706,6 +876,13 @@ func _draw_floor() -> void:
 				draw_rect(Rect2(x + 7, y + 9, 4, 1), Color("#6d5260"))
 
 func _draw_back_wall() -> void:
+	if room_index == 3 or room_index == 4:
+		var wall_color := Color("#171426") if room_index == 3 else Color("#152a34")
+		draw_rect(Rect2(0, 0, 640, 48), wall_color)
+		for x in range(0, 640, 32):
+			draw_rect(Rect2(x, 0, 29, 44), wall_color.lightened(0.12))
+			draw_rect(Rect2(x + 3, 5, 23, 3), Color("#7c668d") if room_index == 3 else Color("#6795a1"))
+		return
 	draw_rect(Rect2(0, 0, 640, 48), Color("#100d18"))
 	for x in range(0, 640, 32):
 		draw_rect(Rect2(x, 0, 30, 43), Color("#342a3c"))
@@ -740,7 +917,15 @@ func _draw_pillars_and_roots() -> void:
 		draw_rect(Rect2(x + 2, 82, 8, 3), Color("#51403f"))
 
 func _draw_props() -> void:
-	if room_index == 0:
+	if room_index == 3:
+		for x in [96, 528]:
+			draw_rect(Rect2(x, 118, 16, 120), Color("#40344e"))
+			draw_rect(Rect2(x - 5, 114, 26, 7), Color("#80628d"))
+	elif room_index == 4:
+		for x in [88, 520]:
+			draw_rect(Rect2(x, 104, 28, 150), Color("#29434d"))
+			draw_rect(Rect2(x - 5, 100, 38, 8), Color("#5f8791"))
+	elif room_index == 0:
 		draw_rect(Rect2(286, 210, 68, 22), Color("#393044"))
 		draw_rect(Rect2(280, 205, 80, 7), Color("#6a5368"))
 		draw_rect(Rect2(296, 232, 8, 24), Color("#211a2a"))
