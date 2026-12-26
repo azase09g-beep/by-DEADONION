@@ -1,9 +1,9 @@
 extends Node
 
 const MIX_RATE := 22050.0
-const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65, 46.25, 36.71, 58.27, 82.41, 92.5, 41.2, 130.81]
-const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4, 69.3, 55.0, 87.31, 123.47, 138.59, 61.74, 196.0]
-const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0, 55.0, 46.25, 69.3, 98.0, 110.0, 49.0, 164.81]
+const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65, 46.25, 36.71, 58.27, 82.41, 92.5, 41.2, 130.81, 73.42, 103.83, 55.0]
+const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4, 69.3, 55.0, 87.31, 123.47, 138.59, 61.74, 196.0, 110.0, 155.56, 82.41]
+const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0, 55.0, 46.25, 69.3, 98.0, 110.0, 49.0, 164.81, 87.31, 123.47, 65.41]
 const THEME_MOTIFS := [
 	[0, 7, 12, 7],
 	[0, 3, 7, 10],
@@ -19,7 +19,10 @@ const THEME_MOTIFS := [
 	[0, 7, 12, 5],
 	[0, 3, 8, 10],
 	[0, 5, 11, 14],
-	[0, 7, 12, 19]
+	[0, 7, 12, 19],
+	[0, 3, 7, 10],
+	[0, 2, 6, 9],
+	[0, 5, 8, 12]
 ]
 var player: AudioStreamPlayer
 var playback: AudioStreamGeneratorPlayback
@@ -87,6 +90,18 @@ func play_scene_transition(from_room: int, to_room: int) -> void:
 
 func play_sfx(kind: String) -> void:
 	match kind:
+		"boss_gate":
+			cue_frequency = 220.0
+			cue_level = 0.20
+			cue_time = 2.2
+		"boss_strike":
+			cue_frequency = 130.81
+			cue_level = 0.18
+			cue_time = 0.48
+		"boss_victory":
+			cue_frequency = 783.99
+			cue_level = 0.22
+			cue_time = 2.6
 		"guardian_ascension":
 			cue_frequency = 174.61
 			cue_level = 0.24
@@ -251,10 +266,15 @@ func _process(delta: float) -> void:
 			var scene_root := [1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0][ending_scene_phase]
 			var ending_scale := 1.0 if ending_variant == "dawn" else (1.18 if ending_variant == "release" else 1.42)
 			cinematic_harmony = sin(phase * scene_root * ending_scale) * 0.0022 + sin(phase * scene_root * ending_scale * 1.5) * 0.0013
+		var arena_tone := 0.0
+		if theme_room >= 15 and theme_room <= 17:
+			var arena_root := THEME_ROOTS[theme_room]
+			var arena_fifth := THEME_FIFTHS[theme_room]
+			arena_tone = sin(note_phase * 0.31) * 0.006 + sin(phase * arena_root / 55.0) * 0.008 + sin(phase * arena_fifth / 55.0) * 0.004
 		var afterglow_tone := (sin(note_phase * 0.18) + sin(note_phase * 0.27)) * 0.003 if theme_room == 10 else 0.0
 		var guardian_ascension_tone := (sin(phase * 0.37) * 0.009 + sin(phase * 0.56) * 0.006 + sin(phase * 0.83) * 0.003) if guardian_ascension_enabled else 0.0
 		var sixth_light_chord := (sin(note_phase * 0.5) * 0.005 + sin(note_phase * 0.75) * 0.0035 + sin(note_phase * 1.25) * 0.0025) if sixth_light_enabled and theme_room == 14 else 0.0
-		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone + cinematic_harmony + afterglow_tone + guardian_ascension_tone + sixth_light_chord, -0.3, 0.3)
+		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone + cinematic_harmony + afterglow_tone + guardian_ascension_tone + sixth_light_chord + arena_tone, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
 		note_phase += TAU * (fifth_hz if int(elapsed / 8.0) % 2 == 0 else root_hz * 1.5) / MIX_RATE
