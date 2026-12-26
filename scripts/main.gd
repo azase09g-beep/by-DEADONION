@@ -68,6 +68,13 @@ var finale_cinematic_active := false
 var finale_cinematic_time := 0.0
 var finale_cinematic_stage := -1
 var journal_memory_buttons: Array[Button] = []
+var postgame_button: Button
+var postgame_panel: PanelContainer
+var postgame_text: Label
+var postgame_action_buttons: Array[Button] = []
+var postgame_section := "main"
+var postgame_return_after_dialogue := false
+var playtime_tick := 0.0
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
@@ -326,6 +333,167 @@ func _build_hud() -> void:
 			choice_button.pressed.connect(_choose_dialogue.bind(2))
 		choice_row.add_child(choice_button)
 		dialogue_choice_buttons.append(choice_button)
+	postgame_button = Button.new()
+	postgame_button.text = "POSTGAME"
+	postgame_button.position = Vector2(382, 134)
+	postgame_button.size = Vector2(86, 27)
+	postgame_button.add_theme_font_size_override("font_size", 9)
+	postgame_button.add_theme_stylebox_override("normal", _button_style(Color("#49334f")))
+	postgame_button.pressed.connect(_open_postgame_menu)
+	postgame_button.visible = false
+	hud.add_child(postgame_button)
+	postgame_panel = PanelContainer.new()
+	postgame_panel.position = Vector2(26, 10)
+	postgame_panel.size = Vector2(428, 250)
+	postgame_panel.visible = false
+	postgame_panel.z_index = 30
+	postgame_panel.add_theme_stylebox_override("panel", _button_style(Color("#15111f")))
+	hud.add_child(postgame_panel)
+	var postgame_box := VBoxContainer.new()
+	postgame_box.add_theme_constant_override("separation", 5)
+	postgame_panel.add_child(postgame_box)
+	var postgame_heading := Label.new()
+	postgame_heading.text = "DEADONION · MEMORY HALL"
+	postgame_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	postgame_heading.add_theme_color_override("font_color", Color("#ead6b8"))
+	postgame_box.add_child(postgame_heading)
+	postgame_text = Label.new()
+	postgame_text.custom_minimum_size = Vector2(390, 126)
+	postgame_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	postgame_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	postgame_text.add_theme_font_size_override("font_size", 10)
+	postgame_text.add_theme_color_override("font_color", Color("#d9cde0"))
+	postgame_box.add_child(postgame_text)
+	var postgame_grid := GridContainer.new()
+	postgame_grid.columns = 2
+	postgame_grid.add_theme_constant_override("h_separation", 5)
+	postgame_grid.add_theme_constant_override("v_separation", 4)
+	postgame_box.add_child(postgame_grid)
+	for action_index in range(6):
+		var action_button := Button.new()
+		action_button.custom_minimum_size = Vector2(192, 25)
+		action_button.add_theme_font_size_override("font_size", 9)
+		action_button.add_theme_stylebox_override("normal", _button_style(Color("#30263d")))
+		action_button.pressed.connect(_postgame_action.bind(action_index))
+		postgame_grid.add_child(action_button)
+		postgame_action_buttons.append(action_button)
+
+func _open_postgame_menu() -> void:
+	if not _has_named_ending() or not is_instance_valid(postgame_panel):
+		return
+	postgame_panel.visible = true
+	postgame_section = "main"
+	if is_instance_valid(inventory_panel):
+		inventory_panel.visible = false
+	if is_instance_valid(journal_panel):
+		journal_panel.visible = false
+	if is_instance_valid(player):
+		player.velocity = Vector2.ZERO
+		player.set_physics_process(false)
+	_show_postgame_section("main")
+
+func _close_postgame_menu() -> void:
+	if is_instance_valid(postgame_panel):
+		postgame_panel.visible = false
+	if is_instance_valid(player):
+		player.set_physics_process(true)
+
+func _show_postgame_section(section: String) -> void:
+	postgame_section = section
+	var labels := PackedStringArray()
+	var ids := PackedStringArray()
+	var body := ""
+	match section:
+		"main":
+			body = "The first journey is complete. Revisit every ending, recover the memories, test the Afterglow lights, and see what the five companions remember."
+			labels = ["CONTINUE JOURNEY", "ENDING GALLERY", "MEMORY ARCHIVE", "AFTERGLOW TRIALS", "STATISTICS", "ACHIEVEMENTS"]
+			ids = ["continue", "gallery", "memories", "trials", "stats", "achievements"]
+		"gallery":
+			body = "ENDING GALLERY\nReplay only the endings already recorded in this save slot. Unlocked endings remain available after changing rooms or restarting the game."
+			labels = ["FIRST DAWN", "RETURNING VOICES", "UNWRITTEN KEEPER", "BACK", "", ""]
+			ids = ["replay_dawn", "replay_release", "replay_secret", "back", "", ""]
+		"memories":
+			body = "MEMORY ARCHIVE\nThree hidden recollections can be replayed here. The archive never reveals a memory that has not been found."
+			labels = ["CANDLE WISP", "HUSH MOTH", "ROOTKEEPER", "BACK", "", ""]
+			ids = ["memory_wisp", "memory_moth", "memory_rootkeeper", "back", "", ""]
+		"trials":
+			var trial_one := inventory_manager.has_quest_flag("afterglow_trial_echo")
+			var trial_two := inventory_manager.has_quest_flag("afterglow_trial_bonds")
+			var trial_three := inventory_manager.has_quest_flag("afterglow_trial_final")
+			body = "AFTERGLOW CHALLENGES\nI · Three lights: right, left, centre.\nII · Bring three Devoted companions to the lower dais.\nIII · Record all endings and hidden memories, then read the final page.\n\nPROGRESS: %s / %s / %s" % ["DONE" if trial_one else "WAITING", "DONE" if trial_two else "WAITING", "DONE" if trial_three else "WAITING"]
+			labels = ["RETURN TO AFTERGLOW", "BACK", "", "", "", ""]
+			ids = ["go_afterglow", "back", "", "", "", ""]
+		"stats":
+			var seconds := inventory_manager.stat_value("playtime_seconds")
+			body = "JOURNEY STATISTICS\nRooms discovered: %d / 11\nKeepsakes recorded: %d\nHidden memories: %d / 3\nEndings unlocked: %d / 3\nAfterglow trials: %d / 3\nPost-finale companion moments: %d / 5\nPlay time: %02d:%02d:%02d" % [inventory_manager.stat_value("rooms_discovered"), inventory_manager.stat_value("relics_found"), inventory_manager.stat_value("memories_found"), inventory_manager.stat_value("endings_unlocked"), inventory_manager.stat_value("afterglow_trials"), inventory_manager.stat_value("epilogue_interactions"), int(seconds / 3600), int(seconds / 60) % 60, seconds % 60]
+			labels = ["BACK", "", "", "", "", ""]
+			ids = ["back", "", "", "", "", ""]
+		"achievements":
+			var achievement_rows := [
+				["first_steps", "FIRST STEPS"], ["five_rooms", "ROOMKEEPER"], ["all_rooms", "NO ROOM LEFT"],
+				["first_keepsake", "A SMALL LIGHT"], ["relic_archivist", "RELIC ARCHIVIST"], ["first_memory", "REMEMBERED"],
+				["all_memories", "THREE PROMISES"], ["first_ending", "THE PAGE TURNS"], ["all_endings", "THREE WAYS HOME"],
+				["afterglow_found", "BEYOND THE PAGE"], ["afterglow_trials", "AFTERGLOW TESTED"], ["five_devoted", "FIVE DEVOTED"],
+				["epilogue_circle", "STILL TOGETHER"]
+			]
+			var unlocked := 0
+			for achievement in achievement_rows:
+				if inventory_manager.has_quest_flag("achievement_" + str(achievement[0])):
+					unlocked += 1
+				body += ("\n[x] " if inventory_manager.has_quest_flag("achievement_" + str(achievement[0])) else "\n[ ] ") + str(achievement[1])
+			body = "ACHIEVEMENTS · %d / %d%s" % [unlocked, achievement_rows.size(), body]
+			labels = ["BACK", "", "", "", "", ""]
+			ids = ["back", "", "", "", "", ""]
+	postgame_text.text = body
+	for index in range(postgame_action_buttons.size()):
+		var button := postgame_action_buttons[index]
+		button.text = str(labels[index]) if index < labels.size() else ""
+		button.visible = not button.text.is_empty()
+		button.disabled = not button.visible
+		if section == "gallery" and index < 3:
+			var ending_flags := ["ending_memory", "ending_release", "ending_secret"]
+			button.disabled = not inventory_manager.has_quest_flag(ending_flags[index])
+		elif section == "memories" and index < 3:
+			var memory_flags := ["hidden_memory_wisp", "hidden_memory_moth", "hidden_memory_rootkeeper"]
+			button.disabled = not inventory_manager.has_quest_flag(memory_flags[index])
+
+func _postgame_action(action_index: int) -> void:
+	if action_index < 0 or action_index >= postgame_action_buttons.size():
+		return
+	var action_id := ""
+	match postgame_section:
+		"main":
+			action_id = ["continue", "gallery", "memories", "trials", "stats", "achievements"][action_index]
+		"gallery":
+			action_id = ["replay_dawn", "replay_release", "replay_secret", "back", "", ""][action_index]
+		"memories":
+			action_id = ["memory_wisp", "memory_moth", "memory_rootkeeper", "back", "", ""][action_index]
+		"trials", "stats", "achievements":
+			action_id = "go_afterglow" if postgame_section == "trials" and action_index == 0 else ("back" if action_index == 0 or (postgame_section == "trials" and action_index == 1) else "")
+	match action_id:
+		"continue":
+			_close_postgame_menu()
+		"gallery", "memories", "trials", "stats", "achievements":
+			_show_postgame_section(action_id)
+		"back":
+			_show_postgame_section("main")
+		"replay_dawn", "replay_release", "replay_secret":
+			var variant := "dawn" if action_id == "replay_dawn" else ("release" if action_id == "replay_release" else "secret")
+			var flag := "ending_memory" if variant == "dawn" else ("ending_release" if variant == "release" else "ending_secret")
+			if inventory_manager.has_quest_flag(flag):
+				postgame_panel.visible = false
+				finale_emote_kind = variant
+				_start_ending_cinematic(variant)
+		"memory_wisp", "memory_moth", "memory_rootkeeper":
+			var memory_id := "hidden_memory_wisp" if action_id == "memory_wisp" else ("hidden_memory_moth" if action_id == "memory_moth" else "hidden_memory_rootkeeper")
+			if inventory_manager.has_quest_flag(memory_id):
+				postgame_panel.visible = false
+				postgame_return_after_dialogue = true
+				_replay_memory(memory_id)
+		"go_afterglow":
+			if room_index != 10:
+				_change_room(10)
+			_close_postgame_menu()
 
 func _button_style(fill: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -337,6 +505,15 @@ func _button_style(fill: Color) -> StyleBoxFlat:
 
 func _process(delta: float) -> void:
 	ambient_clock += delta
+	playtime_tick += delta
+	if playtime_tick >= 1.0:
+		var elapsed_seconds := int(playtime_tick)
+		playtime_tick -= float(elapsed_seconds)
+		inventory_manager.puzzle_states["stat_playtime_seconds"] = int(inventory_manager.puzzle_states.get("stat_playtime_seconds", 0)) + elapsed_seconds
+		if int(inventory_manager.puzzle_states["stat_playtime_seconds"]) % 15 < elapsed_seconds:
+			inventory_manager.save_game()
+	if is_instance_valid(postgame_button):
+		postgame_button.visible = _has_named_ending()
 	ability_cooldown = maxf(0.0, ability_cooldown - delta)
 	ability_effect_time = maxf(0.0, ability_effect_time - delta)
 	treasure_reveal_time = maxf(0.0, treasure_reveal_time - delta)
@@ -353,6 +530,10 @@ func _process(delta: float) -> void:
 	_update_creatures(delta)
 	if finale_cinematic_active:
 		_update_ending_cinematic(delta)
+	if is_instance_valid(postgame_panel) and postgame_panel.visible:
+		if Input.is_action_just_pressed("interact"):
+			_close_postgame_menu()
+		return
 	if is_instance_valid(dialogue_panel) and dialogue_panel.visible:
 		if Input.is_action_just_pressed("interact"):
 			if finale_cinematic_active:
@@ -495,8 +676,14 @@ func _process(delta: float) -> void:
 	elif room_index == 10 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
 		message_label.text = "E / TAP — Return to the Unwritten Room"
 		interact_button.visible = true
+	elif room_index == 10 and _near_any_point([Vector2(180, 145), Vector2(320, 145), Vector2(460, 145)], 34.0):
+		message_label.text = "E / TAP — Answer the three afterglow lights"
+		interact_button.visible = not inventory_manager.has_quest_flag("afterglow_trial_echo")
+	elif room_index == 10 and player.global_position.distance_to(Vector2(320, 250)) < 42.0:
+		message_label.text = "E / TAP — Join the five devoted echoes"
+		interact_button.visible = not inventory_manager.has_quest_flag("afterglow_trial_bonds")
 	elif room_index == 10 and player.global_position.distance_to(Vector2(320, 190)) < 42.0:
-		message_label.text = "E / TAP — Read the afterglow page"
+		message_label.text = "E / TAP — Read the final page / secret trial"
 		interact_button.visible = true
 	elif room_index < 7 and gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
@@ -547,7 +734,29 @@ func _talk_to_creature(creature: Dictionary) -> void:
 	_open_creature_dialogue(creature)
 
 func _open_creature_dialogue(creature: Dictionary) -> void:
-	active_dialogue_id = str(creature.id)
+	var creature_id := str(creature.id)
+	if _has_named_ending():
+		active_dialogue_id = "epilogue_" + creature_id
+		var epilogue_lines := {
+			"candle_wisp": "CANDLE WISP: “The ending did not put out the flame. I can keep a light for the road after this one.”",
+			"hush_moth": "HUSH MOTH: “The quiet has changed. It is no longer an empty room; it is a place where we can meet.”",
+			"rootling": "ROOTLING: “The roots have grown past the last wall. There is room for another story.”",
+			"stone_listener": "STONE LISTENER: “I hear the world breathing beyond the final page.”",
+			"veil_watcher": "VEIL WATCHER: “The glass no longer hides a door. It shows the road you made.”"
+		}
+		var options := ["SHARE A NEW MEMORY", "ASK WHAT REMAINS", "LEAVE"]
+		dialogue_text.text = str(epilogue_lines.get(creature_id, "A familiar companion waits beyond the ending."))
+		for choice_index in range(3):
+			dialogue_choice_buttons[choice_index].text = options[choice_index]
+			dialogue_choice_buttons[choice_index].visible = true
+		dialogue_panel.visible = true
+		interact_button.visible = false
+		player.velocity = Vector2.ZERO
+		player.set_physics_process(false)
+		inventory_manager.record_event("epilogue_met_" + creature_id, "Met " + creature_id.replace("_", " ") + " again after the ending.")
+		ambience_audio.call("play_sfx", "memory_reveal")
+		return
+	active_dialogue_id = creature_id
 	var already_spoken := inventory_manager.has_quest_flag("dialogue_" + active_dialogue_id)
 	var opening_lines := {
 		"candle_wisp": "The Candle Wisp leans close. “I keep the warmth of doors that no longer exist.”",
@@ -620,6 +829,38 @@ func _choose_dialogue(choice_index: int) -> void:
 	if active_dialogue_id == "rootkeeper_refrain" or active_dialogue_id == "rootkeeper_words_scene" or active_dialogue_id == "rootkeeper_vow_scene":
 		if choice_index == 2:
 			_close_dialogue()
+		return
+	if active_dialogue_id.begins_with("epilogue_"):
+		var companion_id := active_dialogue_id.trim_prefix("epilogue_")
+		var companion_name := companion_id.replace("_", " ").capitalize()
+		if choice_index == 0:
+			if inventory_manager.relationship_level(companion_id) < 3:
+				inventory_manager.improve_relationship(companion_id, 1)
+			inventory_manager.record_event("epilogue_companion_" + companion_id, companion_name + " shared a new memory after the finale. The bond remains alive beyond the ending.")
+			var shared_lines := {
+				"candle_wisp": "The Wisp leaves a tiny ember in the air: “A beginning can be small and still be real.”",
+				"hush_moth": "The Moth folds one silver wing: “I will remember the quiet we made together.”",
+				"rootling": "A new root curls around an old stone: “Even endings can grow.”",
+				"stone_listener": "The Listener answers with a warm low note: “I will keep listening for your next step.”",
+				"veil_watcher": "The Watcher lowers its mask: “There is no final reflection while someone remembers.”"
+			}
+			dialogue_text.text = str(shared_lines.get(companion_id, "A new memory settles between you."))
+		elif choice_index == 1:
+			inventory_manager.record_event("epilogue_memory_" + companion_id, companion_name + " revealed a private post-finale memory.")
+			var remaining_lines := {
+				"candle_wisp": "“The first light was not mine. It was the moment someone decided not to walk alone.”",
+				"hush_moth": "“Silence is not absence. It is room for another voice.”",
+				"rootling": "“The oldest root points toward a place that has not been named.”",
+				"stone_listener": "“Every room keeps one sound for the next visitor.”",
+				"veil_watcher": "“The mask was never a face. It was a promise to keep looking.”"
+			}
+			dialogue_text.text = str(remaining_lines.get(companion_id, "The companion shares one last quiet thought."))
+		else:
+			_close_dialogue()
+			return
+		dialogue_choice_buttons[0].visible = false
+		dialogue_choice_buttons[1].visible = false
+		dialogue_choice_buttons[2].text = "CLOSE"
 		return
 	if active_dialogue_id == "ending_choice":
 		_choose_ending(choice_index)
@@ -700,16 +941,23 @@ func _open_ending_dialogue() -> void:
 	active_dialogue_id = "ending_choice"
 	finale_emote_kind = "ending"
 	finale_emote_time = 5.0
-	if _has_named_ending():
-		dialogue_text.text = "The first journey has an ending now. The five lights remain, and every room can still be revisited."
+	var dawn_unlocked := inventory_manager.has_quest_flag("ending_memory")
+	var release_unlocked := inventory_manager.has_quest_flag("ending_release")
+	var secret_unlocked := inventory_manager.has_quest_flag("ending_secret")
+	var secret_available := _has_all_hidden_memories() and inventory_manager.has_quest_flag("rootkeeper_secret_vow")
+	if dawn_unlocked and release_unlocked and secret_unlocked:
+		dialogue_text.text = "All three endings have been written. The gallery can replay each memory whenever you wish."
 		dialogue_choice_buttons[0].visible = false
 		dialogue_choice_buttons[1].visible = false
 		dialogue_choice_buttons[2].text = "CLOSE"
 	else:
-		dialogue_text.text = "The five memories gather at the last altar. Choose what the first dawn will become."
-		dialogue_choice_buttons[0].text = "CARRY THE DAWN"
-		dialogue_choice_buttons[1].text = "RETURN THE VOICES"
-		dialogue_choice_buttons[2].text = "SECRET ENDING" if _has_all_hidden_memories() and inventory_manager.has_quest_flag("rootkeeper_secret_vow") else "CLOSE"
+		dialogue_text.text = "The page remains open. Choose another ending to preserve a different truth."
+		dialogue_choice_buttons[0].text = "CARRY THE DAWN" if not dawn_unlocked else "FIRST DAWN · RECORDED"
+		dialogue_choice_buttons[1].text = "RETURN THE VOICES" if not release_unlocked else "RETURNING VOICES · RECORDED"
+		dialogue_choice_buttons[2].text = "SECRET ENDING" if secret_available and not secret_unlocked else "CLOSE"
+		dialogue_choice_buttons[0].disabled = dawn_unlocked
+		dialogue_choice_buttons[1].disabled = release_unlocked
+		dialogue_choice_buttons[2].disabled = not secret_available or secret_unlocked
 		dialogue_choice_buttons[0].visible = true
 		dialogue_choice_buttons[1].visible = true
 		dialogue_choice_buttons[2].visible = true
@@ -719,19 +967,16 @@ func _open_ending_dialogue() -> void:
 	player.set_physics_process(false)
 
 func _choose_ending(choice_index: int) -> void:
-	if _has_named_ending():
-		_close_dialogue()
-		return
 	var variant := ""
-	if choice_index == 0:
+	if choice_index == 0 and not inventory_manager.has_quest_flag("ending_memory"):
 		inventory_manager.record_event("rootbound_ending_complete", "The wanderer carried the first dawn forward, keeping the five companions' memories alive for the next world yet to be found.")
 		inventory_manager.record_event("ending_memory", "Ending: The First Dawn — memory is carried forward.")
 		variant = "dawn"
-	elif choice_index == 1:
+	elif choice_index == 1 and not inventory_manager.has_quest_flag("ending_release"):
 		inventory_manager.record_event("rootbound_ending_complete", "The wanderer returned the five memories to the world. Their companions became the sounds, roots, lights, and reflections of every room.")
 		inventory_manager.record_event("ending_release", "Ending: The Returning Voices — the companions become part of the world again.")
 		variant = "release"
-	elif choice_index == 2 and _has_all_hidden_memories() and inventory_manager.has_quest_flag("rootkeeper_secret_vow"):
+	elif choice_index == 2 and not inventory_manager.has_quest_flag("ending_secret") and _has_all_hidden_memories() and inventory_manager.has_quest_flag("rootkeeper_secret_vow"):
 		inventory_manager.record_event("rootbound_ending_complete", "The wanderer accepted the Rootkeeper's unwritten vow and carried the hidden memory beyond the ten known rooms.")
 		inventory_manager.record_event("ending_secret", "Secret ending: The Unwritten Keeper — a new memory travels beyond the known rooms.")
 		variant = "secret"
@@ -816,6 +1061,7 @@ func _finish_ending_cinematic() -> void:
 	ambience_audio.call("set_ending_scene_phase", 0)
 	_close_dialogue()
 	message_label.text = "JOURNEY COMPLETE — the Afterglow Chamber is now open."
+	_open_postgame_menu()
 	queue_redraw()
 
 func _replay_memory(memory_id: String) -> void:
@@ -842,6 +1088,9 @@ func _close_dialogue() -> void:
 	active_dialogue_id = ""
 	if is_instance_valid(player):
 		player.set_physics_process(true)
+	if postgame_return_after_dialogue:
+		postgame_return_after_dialogue = false
+		_open_postgame_menu()
 
 func _try_room_interaction() -> bool:
 	var pos: Vector2 = player.global_position
@@ -1212,9 +1461,56 @@ func _try_room_interaction() -> bool:
 		if pos.distance_to(Vector2(60, 300)) < 48.0:
 			_change_room(9)
 			return true
+		var afterglow_points := [Vector2(180, 145), Vector2(320, 145), Vector2(460, 145)]
+		for light_index in range(afterglow_points.size()):
+			if pos.distance_to(afterglow_points[light_index]) < 34.0:
+				if inventory_manager.has_quest_flag("afterglow_trial_echo"):
+					message_label.text = "The three afterglow lights already remember their order."
+					return true
+				var sequence := [2, 0, 1]
+				var progress := int(inventory_manager.puzzle_states.get("afterglow_trial_sequence", 0))
+				if light_index == sequence[clampi(progress, 0, 2)]:
+					progress += 1
+					inventory_manager.puzzle_states["afterglow_trial_sequence"] = progress
+					inventory_manager.save_game()
+					message_label.text = "A distant light answers. %d / 3" % progress
+					ambience_audio.call("play_sfx", "star_echo")
+					if progress >= 3:
+						inventory_manager.record_event("afterglow_trial_echo", "The three Afterglow lights answered right, left, centre. The first secret trial is complete.")
+						message_label.text = "TRIAL I COMPLETE — the page gains a new line."
+				else:
+					inventory_manager.puzzle_states["afterglow_trial_sequence"] = 0
+					inventory_manager.save_game()
+					message_label.text = "The lights lose their order. Begin the sequence again."
+					ambience_audio.call("play_sfx", "mirror")
+				queue_redraw()
+				return true
+		if pos.distance_to(Vector2(320, 250)) < 42.0:
+			var devoted_count := 0
+			for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+				if inventory_manager.relationship_level(companion_id) >= 3:
+					devoted_count += 1
+			if not inventory_manager.has_quest_flag("afterglow_trial_echo"):
+				message_label.text = "The first three lights must answer before this trial."
+			elif devoted_count < 3:
+				message_label.text = "Three companions must become Devoted. Speak with them after the ending."
+			else:
+				inventory_manager.record_event("afterglow_trial_bonds", "Three Devoted companions joined their memories in the Afterglow Chamber. The second secret trial is complete.")
+				message_label.text = "TRIAL II COMPLETE — five echoes gather around the page."
+				ambience_audio.call("play_sfx", "fivefold")
+			queue_redraw()
+			return true
 		if pos.distance_to(Vector2(320, 190)) < 42.0:
+			var endings_complete := inventory_manager.has_quest_flag("ending_memory") and inventory_manager.has_quest_flag("ending_release") and inventory_manager.has_quest_flag("ending_secret")
+			var final_trial_ready := inventory_manager.has_quest_flag("afterglow_trial_echo") and inventory_manager.has_quest_flag("afterglow_trial_bonds") and endings_complete and _has_all_hidden_memories()
+			if final_trial_ready and not inventory_manager.has_quest_flag("afterglow_trial_final"):
+				inventory_manager.record_event("afterglow_trial_final", "The final page accepted all three endings, all hidden memories and the companions' joined devotion. The last Afterglow trial is complete.")
+				dialogue_text.text = "THE AFTERGLOW PAGE\nAll three endings have been written. Every hidden memory has returned. The five companions stand together beyond the last page. The final trial is complete."
+			elif not inventory_manager.has_quest_flag("afterglow_trial_echo") or not inventory_manager.has_quest_flag("afterglow_trial_bonds"):
+				dialogue_text.text = "THE AFTERGLOW PAGE\nThe page remembers every ending, but its last line waits for the three lights and the devoted echoes."
+			else:
+				dialogue_text.text = "THE AFTERGLOW PAGE\nThe world remembers every ending, but none of them closes the road. The five lights remain in the margins, waiting for another story."
 			active_dialogue_id = "afterglow_page"
-			dialogue_text.text = "THE AFTERGLOW PAGE\nThe world remembers every ending, but none of them closes the road. The five lights remain in the margins, waiting for another story."
 			dialogue_choice_buttons[0].visible = false
 			dialogue_choice_buttons[1].visible = false
 			dialogue_choice_buttons[2].visible = true
@@ -1577,6 +1873,9 @@ func _update_journal_ui() -> void:
 		["ending_credits_seen", "Watch the final credits"],
 		["afterglow_room_found", "Enter the Afterglow Chamber after an ending"],
 		["afterglow_page_read", "Read the final page beyond the known rooms"],
+		["afterglow_trial_echo", "Complete the three-light sequence in the Afterglow Chamber"],
+		["afterglow_trial_bonds", "Complete the Devoted companions trial"],
+		["afterglow_trial_final", "Complete the final page trial after recording all endings"],
 		["creature_candle_wisp", "Observe the Candle Wisp"],
 		["creature_hush_moth", "Observe the Hush Moth"],
 		["creature_rootling", "Observe the Rootling"],
@@ -2336,6 +2635,16 @@ func _draw_afterglow_chamber() -> void:
 	draw_rect(Rect2(20, 274, 40, 52), Color("#3d344b"))
 	draw_rect(Rect2(26, 280, 28, 46), Color("#191622"))
 	draw_rect(Rect2(32, 296, 4, 4), Color("#d8c3e7"))
+	var trial_points := [Vector2(180, 145), Vector2(320, 145), Vector2(460, 145)]
+	for index in range(trial_points.size()):
+		var lit := inventory_manager.has_quest_flag("afterglow_trial_echo") or int(inventory_manager.puzzle_states.get("afterglow_trial_sequence", 0)) > index
+		var color := Color("#d9c7ed") if lit else Color("#62536f")
+		draw_rect(Rect2(trial_points[index] - Vector2(5, 5), Vector2(10, 10)), color)
+		draw_rect(Rect2(trial_points[index] - Vector2(2, 2), Vector2(4, 4)), Color("#fff0ce"))
+	draw_rect(Rect2(296, 242, 48, 10), Color("#3c3148"))
+	draw_rect(Rect2(306, 234, 28, 8), Color("#7c648f"))
+	if inventory_manager.has_quest_flag("afterglow_trial_bonds"):
+		draw_rect(Rect2(316, 230, 8, 4), Color("#f1d9aa"))
 	draw_string(ThemeDB.fallback_font, Vector2(250, 292), "AFTERGLOW", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 11, Color("#e0cde9"))
 	draw_string(ThemeDB.fallback_font, Vector2(245, 318), "A ROOM BEYOND THE LAST PAGE", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 8, Color("#a99ab8"))
 
