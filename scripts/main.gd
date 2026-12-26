@@ -141,6 +141,7 @@ func _ready() -> void:
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
 	ambience_audio.call("set_room_theme", room_index)
+	ambience_audio.call("set_sixth_light", room_index == 14)
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
 	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
 	ambience_audio.call("set_ending_harmony", inventory_manager.has_quest_flag("rootbound_ending_complete"))
@@ -2181,6 +2182,8 @@ func _change_room(target_room: int) -> void:
 	_close_dialogue()
 	ambience_audio.call("set_room_theme", room_index)
 	ambience_audio.call("set_sixth_light", room_index == 14)
+	if room_index == 14 and previous_room != 14:
+		ambience_audio.call("play_sfx", "sixth_light")
 	ambience_audio.call("play_scene_transition", previous_room, room_index)
 	inventory_manager.room_index = room_index
 	inventory_manager.save_game()
@@ -4202,6 +4205,14 @@ func _draw_afterglow_boss() -> void:
 			var orbit := Vector2(320,116+bob)+Vector2(cos(angle),sin(angle))* (54.0+reveal*16.0)
 			draw_colored_polygon(PackedVector2Array([orbit+Vector2(0,-6),orbit+Vector2(5,0),orbit+Vector2(0,6),orbit+Vector2(-5,0)]),Color("#ffe9b6"))
 	draw_rect(Rect2(278, 90 + bob, 84, 62), body)
+	if completed:
+		draw_colored_polygon(PackedVector2Array([Vector2(292,86+bob),Vector2(302,61+bob),Vector2(312,78+bob),Vector2(320,52+bob),Vector2(328,78+bob),Vector2(338,61+bob),Vector2(348,86+bob)]),Color("#e7d5ff"))
+		draw_line(Vector2(296,106+bob),Vector2(344,106+bob),Color("#fff0c8"),3.0)
+	draw_rect(Rect2(290, 74 + bob, 60, 28), Color("#89739b"))
+	draw_rect(Rect2(300, 86 + bob, 8, 6), Color("#f0d4a2"))
+	draw_rect(Rect2(332, 86 + bob, 8, 6), Color("#f0d4a2"))
+	draw_rect(Rect2(292, 150 + bob, 14, 28), body.darkened(0.2))
+	draw_rect(Rect2(334, 150 + bob, 14, 28), body.darkened(0.2))
 	if boss_atlas != null:
 		var animation_row := 0
 		if boss_attack_windup > 0.0:
@@ -4215,11 +4226,6 @@ func _draw_afterglow_boss() -> void:
 	if completed:
 		draw_colored_polygon(PackedVector2Array([Vector2(292,86+bob),Vector2(302,61+bob),Vector2(312,78+bob),Vector2(320,52+bob),Vector2(328,78+bob),Vector2(338,61+bob),Vector2(348,86+bob)]),Color("#e7d5ff"))
 		draw_line(Vector2(296,106+bob),Vector2(344,106+bob),Color("#fff0c8"),3.0)
-	draw_rect(Rect2(290, 74 + bob, 60, 28), Color("#89739b"))
-	draw_rect(Rect2(300, 86 + bob, 8, 6), Color("#f0d4a2"))
-	draw_rect(Rect2(332, 86 + bob, 8, 6), Color("#f0d4a2"))
-	draw_rect(Rect2(292, 150 + bob, 14, 28), body.darkened(0.2))
-	draw_rect(Rect2(334, 150 + bob, 14, 28), body.darkened(0.2))
 	var points := [Vector2(200, 220), Vector2(320, 220), Vector2(440, 220)]
 	for i in range(points.size()):
 		var lit := progress > i
