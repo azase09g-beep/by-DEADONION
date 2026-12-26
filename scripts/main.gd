@@ -452,6 +452,8 @@ func _process(delta: float) -> void:
 	else:
 		message_label.text = ROOM_NAMES[room_index].to_upper()
 		interact_button.visible = false
+	if concordance_pulse_time > 0.0 or room_index == 8 or room_index == 9:
+		queue_redraw()
 
 func _get_nearby_pickup() -> Dictionary:
 	for pickup in PICKUPS:
@@ -790,6 +792,7 @@ func _try_room_interaction() -> bool:
 			else:
 				inventory_manager.record_event("root_observatory_concordance", "All five companions answered the Starroot Lens together. Their shared ability, Concordance Pulse, opened the First Dawn Vault.")
 				concordance_pulse_time = 10.0
+				concordance_animation_time = 0.0
 				message_label.text = "CONCORDANCE PULSE — five companions join their light. The final vault opens."
 				ambience_audio.call("play_sfx", "fivefold")
 				ambience_audio.call("set_final_harmony", true)
