@@ -3,6 +3,7 @@ extends Node
 const MIX_RATE := 22050.0
 const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0]
 const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8]
+const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5]
 var player: AudioStreamPlayer
 var playback: AudioStreamGeneratorPlayback
 var phase := 0.0
@@ -55,6 +56,22 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 420.0
 			cue_level = 0.10
 			cue_time = 0.14
+		"root_ward":
+			cue_frequency = 146.8
+			cue_level = 0.14
+			cue_time = 0.62
+		"moth_echo":
+			cue_frequency = 587.3
+			cue_level = 0.11
+			cue_time = 0.48
+		"chorus":
+			cue_frequency = 392.0
+			cue_level = 0.18
+			cue_time = 0.90
+		"secret_chime":
+			cue_frequency = 1046.5
+			cue_level = 0.13
+			cue_time = 0.72
 		_:
 			cue_frequency = 330.0
 			cue_level = 0.10
@@ -71,14 +88,30 @@ func _process(delta: float) -> void:
 	for i in range(frames):
 		var root_hz := lerpf(THEME_ROOTS[previous_theme_room], THEME_ROOTS[theme_room], blend)
 		var fifth_hz := lerpf(THEME_FIFTHS[previous_theme_room], THEME_FIFTHS[theme_room], blend)
+		var third_hz := lerpf(THEME_THIRDS[previous_theme_room], THEME_THIRDS[theme_room], blend)
 		var melodic_hz := root_hz * (2.0 if int(elapsed / 6.0) % 2 == 0 else 1.5)
 		var drone := sin(phase * root_hz / 55.0) * 0.032 + sin(phase * fifth_hz / 55.0) * 0.016
 		var slow_note := sin(note_phase) * 0.009 + sin(phase * melodic_hz / 55.0) * 0.006
-		var cue := sin(phase * cue_frequency / 110.0) * cue_level * (cue_time / 0.52)
+		var third_harmony := sin(phase * third_hz / 55.0 + sin(note_phase * 0.25)) * 0.004
+		var cue := sin(phase * cue_frequency / 110.0) * cue_level * minf(1.0, cue_time / 0.18)
 		var rain := sin(phase * 7.13 + sin(phase * 0.017)) * (0.006 if theme_room == 4 else 0.002)
 		var glass_tone := sin(phase * 2.73) * 0.004 if theme_room == 3 or theme_room == 5 else 0.0
 		var root_hum := sin(phase * 0.41) * 0.005 if theme_room == 1 else 0.0
-		var sample := clampf(drone + slow_note + cue + rain + glass_tone + root_hum, -0.3, 0.3)
+		var room_motif := 0.0
+		match theme_room:
+			0:
+				room_motif = sin(phase * 0.19) * 0.003
+			1:
+				room_motif = sin(phase * 0.31 + sin(phase * 0.03)) * 0.003
+			2:
+				room_motif = sin(phase * 1.17) * 0.002
+			3:
+				room_motif = sin(note_phase * 1.5) * 0.003
+			4:
+				room_motif = sin(phase * 0.73 + sin(phase * 0.011)) * 0.003
+			5:
+				room_motif = (sin(note_phase * 0.5) + sin(note_phase * 0.75)) * 0.0025
+		var sample := clampf(drone + slow_note + third_harmony + cue + rain + glass_tone + root_hum + room_motif, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
 		note_phase += TAU * (fifth_hz if int(elapsed / 8.0) % 2 == 0 else root_hz * 1.5) / MIX_RATE
