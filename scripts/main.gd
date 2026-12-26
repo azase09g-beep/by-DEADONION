@@ -256,20 +256,38 @@ func _build_hud() -> void:
 	journal_button.pressed.connect(_toggle_journal)
 	hud.add_child(journal_button)
 	journal_panel = PanelContainer.new()
-	journal_panel.position = Vector2(246, 135)
-	journal_panel.size = Vector2(222, 120)
+	journal_panel.position = Vector2(246, 104)
+	journal_panel.size = Vector2(222, 246)
 	journal_panel.visible = false
 	journal_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
 	hud.add_child(journal_panel)
+	var journal_box := VBoxContainer.new()
+	journal_box.add_theme_constant_override("separation", 3)
+	journal_panel.add_child(journal_box)
 	journal_scroll = ScrollContainer.new()
-	journal_scroll.custom_minimum_size = Vector2(204, 108)
-	journal_panel.add_child(journal_scroll)
+	journal_scroll.custom_minimum_size = Vector2(204, 154)
+	journal_box.add_child(journal_scroll)
 	journal_text = Label.new()
-	journal_text.custom_minimum_size = Vector2(198, 280)
+	journal_text.custom_minimum_size = Vector2(198, 360)
 	journal_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	journal_text.add_theme_font_size_override("font_size", 9)
 	journal_text.add_theme_color_override("font_color", Color("#e1d0df"))
 	journal_scroll.add_child(journal_text)
+	var memory_review_data := [
+		["hidden_memory_wisp", "REVIEW · CANDLE WISP"],
+		["hidden_memory_moth", "REVIEW · HUSH MOTH"],
+		["hidden_memory_rootkeeper", "REVIEW · ROOTKEEPER"]
+	]
+	for memory in memory_review_data:
+		var review_button := Button.new()
+		review_button.text = str(memory[1])
+		review_button.custom_minimum_size = Vector2(204, 20)
+		review_button.add_theme_font_size_override("font_size", 8)
+		review_button.add_theme_stylebox_override("normal", _button_style(Color("#30263d")))
+		review_button.visible = false
+		review_button.pressed.connect(_replay_memory.bind(str(memory[0])))
+		journal_box.add_child(review_button)
+		journal_memory_buttons.append(review_button)
 	ability_cycle_button = Button.new()
 	ability_cycle_button.text = "NEXT RELIC"
 	ability_cycle_button.position = Vector2(382, 70)
@@ -333,9 +351,14 @@ func _process(delta: float) -> void:
 	if is_instance_valid(player):
 		player.ability_speed_bonus = 0.65 if ability_effect_time > 0.0 else (0.25 if concordance_pulse_time > 0.0 else 0.0)
 	_update_creatures(delta)
+	if finale_cinematic_active:
+		_update_ending_cinematic(delta)
 	if is_instance_valid(dialogue_panel) and dialogue_panel.visible:
 		if Input.is_action_just_pressed("interact"):
-			_close_dialogue()
+			if finale_cinematic_active:
+				_skip_ending_cinematic()
+			else:
+				_close_dialogue()
 		return
 	if Input.is_action_just_pressed("ability"):
 		_activate_ability()
@@ -466,6 +489,15 @@ func _process(delta: float) -> void:
 	elif room_index == 9 and player.global_position.distance_to(Vector2(320, 220)) < 48.0:
 		message_label.text = "E / TAP — Choose the final remembrance" if not _has_named_ending() else "The first journey is complete"
 		interact_button.visible = not _has_named_ending()
+	elif room_index == 9 and player.global_position.distance_to(Vector2(580, 300)) < 48.0:
+		message_label.text = "E / TAP — Enter the Afterglow Chamber" if _has_named_ending() else "A final door waits for an ending."
+		interact_button.visible = _has_named_ending()
+	elif room_index == 10 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
+		message_label.text = "E / TAP — Return to the Unwritten Room"
+		interact_button.visible = true
+	elif room_index == 10 and player.global_position.distance_to(Vector2(320, 190)) < 42.0:
+		message_label.text = "E / TAP — Read the afterglow page"
+		interact_button.visible = true
 	elif room_index < 7 and gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
