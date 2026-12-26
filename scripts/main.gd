@@ -835,8 +835,6 @@ func _process(delta: float) -> void:
 	inventory_label.text = "SAVE %d  ·  ITEMS %d/%d" % [inventory_manager.save_slot, inventory_manager.items.size(), InventoryScript.MAX_SLOTS]
 	if is_instance_valid(combat_health_label):
 		combat_health_label.text = "VITALITY  %d / %d" % [combat_health, combat_max_health]
-	if is_instance_valid(combat_health_label):
-		combat_health_label.text = "VITALITY  %d / %d" % [combat_health, combat_max_health]
 	if is_instance_valid(ability_button):
 		ability_button.text = "Q · RELIC" if ability_cooldown <= 0.0 else "WAIT %.1f" % ability_cooldown
 		ability_button.disabled = ability_cooldown > 0.0 or _equipped_ability_kind().is_empty()
@@ -2084,6 +2082,9 @@ func _complete_ngplus_companion_trial(companion_id: String) -> void:
 func _change_room(target_room: int) -> void:
 	var previous_room := room_index
 	room_index = clampi(target_room, 0, ROOM_NAMES.size() - 1)
+	if room_index == 13:
+		boss_attack_timer = 3.2
+		boss_attack_windup = 0.0
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index >= 11:
 		inventory_manager.mark_ngplus_room_found(room_index)
@@ -2494,6 +2495,7 @@ func _execute_companion_target_action() -> void:
 		queue_redraw()
 
 func _apply_companion_guardian_strike(companion_id: String, boss_index: int, target_position: Vector2) -> void:
+	companion_attack_anim = 0.62
 	companion_combat_effect_kind = companion_id
 	companion_combat_target_type = "guardian"
 	companion_combat_target_position = target_position
@@ -2552,6 +2554,28 @@ func _draw_companion_target_effect() -> void:
 		var angle := ambient_clock * 2.8 + float(shard) * TAU / 5.0
 		var point := center + Vector2(cos(angle), sin(angle)) * (radius + 5.0)
 		draw_rect(Rect2(point, Vector2(3, 3)), Color(tint.r, tint.g, tint.b, strength))
+	var attack_phase := ambient_clock * 12.0
+	match companion_combat_effect_kind:
+		"candle_wisp":
+			draw_circle(center + Vector2(0, -8), 8.0 + pulse * 7.0, Color(1.0, 0.48, 0.18, 0.16 * strength))
+			for spark in range(6):
+				var a := attack_phase + float(spark) * TAU / 6.0
+				draw_rect(Rect2(center + Vector2(cos(a), sin(a)) * (radius + 8.0), Vector2(3, 3)), Color("#ffe0a0"))
+		"hush_moth":
+			var wing := 13.0 + pulse * 12.0
+			draw_line(center, center + Vector2(-wing, -wing * 0.55), tint, 3.0)
+			draw_line(center, center + Vector2(wing, -wing * 0.55), tint, 3.0)
+		"rootling":
+			for root_index in range(5):
+				var root_angle := -PI * 0.9 + float(root_index) * PI * 0.45
+				var tip := center + Vector2(cos(root_angle), sin(root_angle)) * (radius + 13.0 + pulse * 5.0)
+				draw_line(center, tip, tint, 2.0)
+		"stone_listener":
+			for ring_index in range(3):
+				draw_arc(center, radius + ring_index * 8.0 + pulse * 4.0, attack_phase * 0.1, attack_phase * 0.1 + TAU * 0.8, 24, Color(tint.r, tint.g, tint.b, 0.55 * strength), 2.0)
+		"veil_watcher":
+			draw_arc(center + Vector2(-7, 0), radius * 0.75, -1.0, 2.2, 20, Color(tint.r, tint.g, tint.b, 0.55 * strength), 2.0)
+			draw_arc(center + Vector2(7, 0), radius * 0.75, 2.0, 5.2, 20, Color(tint.r, tint.g, tint.b, 0.55 * strength), 2.0)
 	if companion_combat_target_type == "guardian":
 		draw_line(center + Vector2(-18, -18), center + Vector2(18, 18), Color(tint.r, tint.g, tint.b, 0.75 * strength), 2.0)
 		draw_line(center + Vector2(18, -18), center + Vector2(-18, 18), Color(tint.r, tint.g, tint.b, 0.75 * strength), 2.0)
@@ -3797,6 +3821,9 @@ func _damage_player(amount: int, reason: String) -> void:
 	queue_redraw()
 
 func _update_guardian_battle(_delta: float) -> void:
+	var sequence: Array = _ngplus_boss_sequence()
+	var progress := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0))
+	boss_phase = 1 + int(floor(float(progress) * 3.0 / float(maxi(1, sequence.size()))))
 	if boss_attack_timer <= 0.0 and boss_attack_windup <= 0.0:
 		boss_attack_windup = 1.05
 		var phase_interval := 4.8 if boss_phase == 1 else (3.8 if boss_phase == 2 else 3.0)
