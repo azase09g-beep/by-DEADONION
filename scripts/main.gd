@@ -4327,6 +4327,30 @@ func _draw_arena_boss() -> void:
 		var angle := arena_boss_animation * (0.25 + float(index) * 0.08) + TAU * float(shard) / 9.0
 		var orbit := center + Vector2(cos(angle), sin(angle)) * (70.0 + pulse * 8.0)
 		draw_rect(Rect2(orbit.x - 2, orbit.y - 5, 4, 10), accent)
+	if index == 0:
+		for root_lane in range(7):
+			var root_x := 38.0 + float(root_lane) * 94.0
+			draw_line(Vector2(root_x, 350), Vector2(root_x + sin(arena_boss_animation + root_lane) * 24.0, 230), Color("#58794d"), 4.0)
+			draw_line(Vector2(root_x + 5, 326), Vector2(root_x - 18, 296), Color("#8ba76b"), 2.0)
+	elif index == 1:
+		for mirror_index in range(5):
+			var mirror_x := 84.0 + float(mirror_index) * 118.0
+			draw_rect(Rect2(mirror_x, 88, 18, 126), Color(0.35, 0.62, 0.72, 0.18))
+			draw_rect(Rect2(mirror_x - 3, 84, 24, 5), Color("#8ebdce"))
+			draw_line(Vector2(mirror_x + 3, 98), Vector2(mirror_x + 15, 196), Color(0.72, 0.9, 0.96, 0.42), 2.0)
+	else:
+		for eclipse_shard in range(12):
+			var shard_angle := TAU * float(eclipse_shard) / 12.0 - arena_boss_animation * 0.12
+			var shard_point := center + Vector2(cos(shard_angle), sin(shard_angle)) * (132.0 + pulse * 12.0)
+			draw_colored_polygon(PackedVector2Array([shard_point + Vector2(0, -9), shard_point + Vector2(5, 0), shard_point + Vector2(0, 9), shard_point + Vector2(-5, 0)]), Color("#9b547b"))
+	for gate_x in [20.0, 580.0]:
+		draw_rect(Rect2(gate_x, 276, 40, 54), Color("#302638"))
+		draw_rect(Rect2(gate_x + 6, 282, 28, 48), Color(accent.r, accent.g, accent.b, 0.42))
+		draw_rect(Rect2(gate_x + 17, 298, 6, 6), Color("#f0dfc2"))
+	if complete:
+		draw_rect(Rect2(288, 214, 64, 18), Color("#3d3449"))
+		draw_rect(Rect2(296, 208, 48, 6), Color(accent.r, accent.g, accent.b, 0.8))
+		draw_circle(Vector2(320, 206), 8.0 + pulse * 2.0, Color(accent.r, accent.g, accent.b, 0.28))
 	var atlas: Texture2D = root_boss_atlas if index == 0 else (mirror_boss_atlas if index == 1 else eclipse_boss_atlas)
 	var row := 0 if arena_boss_windup <= 0.0 else 1
 	if arena_boss_flash > 0.0:
