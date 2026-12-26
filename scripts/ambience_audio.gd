@@ -12,6 +12,8 @@ var cue_time := 0.0
 var cue_frequency := 440.0
 var cue_level := 0.0
 var theme_room := 0
+var previous_theme_room := 0
+var theme_blend := 1.0
 
 func _ready() -> void:
 	var generator := AudioStreamGenerator.new()
@@ -25,7 +27,11 @@ func _ready() -> void:
 	playback = player.get_stream_playback() as AudioStreamGeneratorPlayback
 
 func set_room_theme(room_id: int) -> void:
-	theme_room = clampi(room_id, 0, THEME_ROOTS.size() - 1)
+	var next_theme := clampi(room_id, 0, THEME_ROOTS.size() - 1)
+	if next_theme != theme_room:
+		previous_theme_room = theme_room
+		theme_room = next_theme
+		theme_blend = 0.0
 
 func play_sfx(kind: String) -> void:
 	match kind:
@@ -59,10 +65,12 @@ func _process(delta: float) -> void:
 		return
 	elapsed += delta
 	cue_time = maxf(0.0, cue_time - delta)
+	theme_blend = minf(1.0, theme_blend + delta * 0.7)
+	var blend := 1.0 - pow(1.0 - theme_blend, 2.0)
 	var frames := playback.get_frames_available()
 	for i in range(frames):
-		var root_hz := THEME_ROOTS[theme_room]
-		var fifth_hz := THEME_FIFTHS[theme_room]
+		var root_hz := lerpf(THEME_ROOTS[previous_theme_room], THEME_ROOTS[theme_room], blend)
+		var fifth_hz := lerpf(THEME_FIFTHS[previous_theme_room], THEME_FIFTHS[theme_room], blend)
 		var melodic_hz := root_hz * (2.0 if int(elapsed / 6.0) % 2 == 0 else 1.5)
 		var drone := sin(phase * root_hz / 55.0) * 0.032 + sin(phase * fifth_hz / 55.0) * 0.016
 		var slow_note := sin(note_phase) * 0.009 + sin(phase * melodic_hz / 55.0) * 0.006
@@ -73,4 +81,4 @@ func _process(delta: float) -> void:
 		var sample := clampf(drone + slow_note + cue + rain + glass_tone + root_hum, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
-		note_phase += TAU * (82.4 if int(elapsed / 8.0) % 2 == 0 else 73.4) / MIX_RATE
+		note_phase += TAU * (fifth_hz if int(elapsed / 8.0) % 2 == 0 else root_hz * 1.5) / MIX_RATE
