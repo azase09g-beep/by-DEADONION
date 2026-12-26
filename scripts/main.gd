@@ -54,6 +54,11 @@ var companion_animation_frames: Dictionary = {}
 var companion_combo_time := 0.0
 var companion_combo_kind := ""
 var companion_combo_count := 0
+var companion_combo_elapsed := 0.0
+var companion_combo_stage := "idle"
+var companion_combo_stage_index := 0
+var companion_combo_participants: Array[String] = []
+var companion_combo_relic := ""
 var ability_cooldown := 0.0
 var ability_effect_time := 0.0
 var treasure_reveal_time := 0.0
@@ -731,10 +736,26 @@ func _process(delta: float) -> void:
 	ngplus_boss_animation += delta
 	ability_cooldown = maxf(0.0, ability_cooldown - delta)
 	ability_effect_time = maxf(0.0, ability_effect_time - delta)
-	companion_combo_time = maxf(0.0, companion_combo_time - delta)
-	if companion_combo_time <= 0.0:
-		companion_combo_kind = ""
-		companion_combo_count = 0
+	if companion_combo_time > 0.0:
+		companion_combo_time = maxf(0.0, companion_combo_time - delta)
+		companion_combo_elapsed += delta
+		var chain_duration := float(maxi(0, companion_combo_participants.size() - 1)) * 0.42
+		if companion_combo_elapsed < chain_duration:
+			companion_combo_stage = "chain"
+			companion_combo_stage_index = mini(int(floor(companion_combo_elapsed / 0.42)), companion_combo_participants.size() - 2)
+		elif companion_combo_elapsed < chain_duration + 1.15:
+			companion_combo_stage = "finisher"
+			companion_combo_stage_index = maxi(0, companion_combo_participants.size() - 1)
+		else:
+			companion_combo_stage = "resolve"
+			companion_combo_stage_index = -1
+		if companion_combo_time <= 0.0:
+			companion_combo_kind = ""
+			companion_combo_count = 0
+			companion_combo_stage = "idle"
+			companion_combo_stage_index = -1
+			companion_combo_participants.clear()
+			companion_combo_relic = ""
 	treasure_reveal_time = maxf(0.0, treasure_reveal_time - delta)
 	rune_reveal_time = maxf(0.0, rune_reveal_time - delta)
 	creature_reveal_time = maxf(0.0, creature_reveal_time - delta)
@@ -2284,6 +2305,11 @@ func _trigger_companion_concordance(relic_id: String) -> void:
 	companion_combo_count = bonded_ids.size()
 	if companion_combo_count < 2:
 		return
+	companion_combo_participants = bonded_ids.duplicate()
+	companion_combo_elapsed = 0.0
+	companion_combo_stage = "chain"
+	companion_combo_stage_index = 0
+	companion_combo_relic = relic_id
 	companion_combo_time = 3.2 if companion_combo_count < 5 else 5.0
 	concordance_pulse_time = maxf(concordance_pulse_time, companion_combo_time)
 	concordance_animation_time = 0.0
@@ -2542,7 +2568,7 @@ func _draw_creatures() -> void:
 		if companion:
 			draw_arc(p + Vector2(0, -2), 16.0, 0.0, TAU, 18, Color(0.73, 0.84, 0.63, 0.65), 1.0)
 			_draw_companion_animation(creature, p, frame)
-			if companion_combo_time > 0.0:
+			if companion_combo_time > 0.0 and _companion_combo_should_draw(str(creature.id)):
 				_draw_companion_combo_attack(creature, p, frame)
 		if creature_reveal_time > 0.0:
 			draw_arc(p, 17.0, 0.0, TAU, 20, Color("#a8d6e5"), 1.0)
@@ -2664,41 +2690,69 @@ func _draw_companion_animation(creature: Dictionary, p: Vector2, frame: int) -> 
 				draw_rect(Rect2(p.x - 16, p.y - 8 - float(frame % 2) * 2.0, 3, 14), glow)
 				draw_rect(Rect2(p.x + 13, p.y - 8 + float(frame % 2) * 2.0, 3, 14), glow)
 
+func _companion_combo_should_draw(creature_id: String) -> bool:
+	var participant_index := companion_combo_participants.find(creature_id)
+	if participant_index < 0:
+		return false
+	if companion_combo_stage == "chain":
+		return participant_index == companion_combo_stage_index
+	if companion_combo_stage == "finisher":
+		return participant_index == companion_combo_stage_index
+	return false
+
 func _draw_companion_combo_attack(creature: Dictionary, p: Vector2, frame: int) -> void:
-	var phase := concordance_animation_time * 7.0 + float(frame) * 0.7
+	var phase := concordance_animation_time * 8.0 + float(frame) * 0.7
 	var strength := clampf(companion_combo_time / 2.0, 0.0, 1.0)
 	var pulse := 0.5 + 0.5 * sin(phase)
+	var is_finisher := companion_combo_stage == "finisher"
+	var burst := 1.0 + pulse * (1.7 if is_finisher else 0.65)
 	match str(creature.id):
 		"candle_wisp":
-			var flame_radius := 10.0 + pulse * 7.0
-			draw_circle(p + Vector2(0, -8), flame_radius, Color(1.0, 0.58, 0.25, 0.12 * strength))
-			for spark in range(5):
-				var angle := phase + float(spark) * TAU / 5.0
-				var spark_point := p + Vector2(cos(angle), sin(angle)) * (flame_radius + 5.0)
-				draw_rect(Rect2(spark_point, Vector2(2, 3)), Color(1.0, 0.82, 0.48, strength))
+			var flame_radius := (11.0 if is_finisher else 7.0) * burst
+			draw_circle(p + Vector2(0, -8), flame_radius, Color(1.0, 0.48, 0.18, 0.20 * strength))
+			for spark in range(8 if is_finisher else 4):
+				var angle := phase + float(spark) * TAU / float(8 if is_finisher else 4)
+				var reach := flame_radius + (19.0 if is_finisher else 8.0)
+				var spark_point := p + Vector2(cos(angle), sin(angle)) * reach
+				draw_rect(Rect2(spark_point, Vector2(3, 3) if is_finisher else Vector2(2, 2)), Color("#ffe0a0"))
+			if is_finisher:
+				draw_arc(p, 28.0 + pulse * 12.0, phase, phase + PI * 1.65, 32, Color(1.0, 0.67, 0.30, 0.85), 3.0)
 		"hush_moth":
-			var wing_span := 13.0 + pulse * 9.0
-			draw_line(p + Vector2(-2, -3), p + Vector2(-wing_span, -wing_span * 0.55), Color(0.82, 0.72, 0.98, 0.85 * strength), 2.0)
-			draw_line(p + Vector2(2, -3), p + Vector2(wing_span, -wing_span * 0.55), Color(0.82, 0.72, 0.98, 0.85 * strength), 2.0)
-			for mote in range(3):
-				var mote_pos := p + Vector2(cos(phase + float(mote) * 2.1), sin(phase + float(mote) * 2.1)) * 20.0
-				draw_rect(Rect2(mote_pos, Vector2(2, 2)), Color("#e6d7ff"))
+			var wing_span := (18.0 if is_finisher else 10.0) * burst
+			var wing_color := Color(0.88, 0.78, 1.0, 0.95 * strength)
+			draw_line(p + Vector2(-2, -3), p + Vector2(-wing_span, -wing_span * 0.65), wing_color, 3.0 if is_finisher else 2.0)
+			draw_line(p + Vector2(2, -3), p + Vector2(wing_span, -wing_span * 0.65), wing_color, 3.0 if is_finisher else 2.0)
+			for mote in range(7 if is_finisher else 3):
+				var mote_angle := phase + float(mote) * TAU / float(7 if is_finisher else 3)
+				var mote_pos := p + Vector2(cos(mote_angle) * wing_span * 1.45, sin(mote_angle) * wing_span * 0.8)
+				draw_rect(Rect2(mote_pos, Vector2(3, 3) if is_finisher else Vector2(2, 2)), Color("#e6d7ff"))
+			if is_finisher:
+				draw_arc(p, 32.0, phase, phase + PI, 28, Color(0.82, 0.72, 0.98, 0.78), 2.0)
 		"rootling":
-			for root_index in range(5):
-				var angle := -PI * 0.85 + float(root_index) * PI * 0.425
-				var tip := p + Vector2(cos(angle + sin(phase) * 0.08), sin(angle)) * (20.0 + pulse * 7.0)
-				draw_line(p + Vector2(0, 8), tip, Color(0.58, 0.78, 0.48, strength), 2.0)
-				draw_rect(Rect2(tip - Vector2(1, 1), Vector2(3, 3)), Color("#d5e8a9"))
+			for root_index in range(7 if is_finisher else 4):
+				var angle := -PI * 0.9 + float(root_index) * PI * (0.3 if is_finisher else 0.6)
+				var reach := (34.0 if is_finisher else 21.0) * burst
+				var tip := p + Vector2(cos(angle + sin(phase) * 0.08), sin(angle)) * reach
+				draw_line(p + Vector2(0, 8), tip, Color(0.58, 0.82, 0.48, strength), 3.0 if is_finisher else 2.0)
+				draw_rect(Rect2(tip - Vector2(2, 2), Vector2(4, 4) if is_finisher else Vector2(3, 3)), Color("#d5e8a9"))
+			if is_finisher:
+				draw_arc(p + Vector2(0, 8), 27.0 + pulse * 8.0, PI, TAU, 28, Color("#a5c987"), 3.0)
 		"stone_listener":
-			for ring in range(3):
-				var radius := 18.0 + float(ring) * 6.0 + fposmod(phase * 2.0 + float(ring) * 4.0, 7.0)
-				draw_arc(p + Vector2(0, -4), radius, phase * 0.15, phase * 0.15 + PI * 1.35, 18, Color(0.66, 0.82, 0.92, 0.62 * strength), 2.0)
+			for ring in range(5 if is_finisher else 2):
+				var radius := 17.0 + float(ring) * (9.0 if is_finisher else 5.0) + fposmod(phase * 2.0 + float(ring) * 4.0, 8.0)
+				draw_arc(p + Vector2(0, -4), radius, phase * 0.15, phase * 0.15 + PI * (1.8 if is_finisher else 1.2), 24, Color(0.66, 0.84, 0.96, 0.78 * strength), 3.0 if is_finisher else 2.0)
+			if is_finisher:
+				draw_circle(p, 5.0 + pulse * 4.0, Color(0.75, 0.9, 1.0, 0.35))
 		"veil_watcher":
-			var echo_offset := 8.0 + pulse * 5.0
-			var echo_alpha := 0.25 + 0.45 * strength
-			draw_rect(Rect2(p + Vector2(-echo_offset - 4, -9), Vector2(3, 20)), Color(0.72, 0.62, 0.88, echo_alpha))
-			draw_rect(Rect2(p + Vector2(echo_offset + 1, -9), Vector2(3, 20)), Color(0.72, 0.62, 0.88, echo_alpha))
-			draw_line(p + Vector2(-5, 0), p + Vector2(5, 0), Color("#e4d7f4"), 2.0)
+			var echo_offset := (19.0 if is_finisher else 9.0) * burst
+			var echo_alpha := 0.35 + 0.55 * strength
+			for echo_index in range(3 if is_finisher else 2):
+				var echo_shift := float(echo_index) * 4.0
+				draw_rect(Rect2(p + Vector2(-echo_offset - 4.0 - echo_shift, -12), Vector2(3, 24)), Color(0.72, 0.62, 0.92, echo_alpha / float(echo_index + 1)))
+				draw_rect(Rect2(p + Vector2(echo_offset + 1.0 + echo_shift, -12), Vector2(3, 24)), Color(0.72, 0.62, 0.92, echo_alpha / float(echo_index + 1)))
+			draw_line(p + Vector2(-7, 0), p + Vector2(7, 0), Color("#f0e2ff"), 3.0 if is_finisher else 2.0)
+			if is_finisher:
+				draw_arc(p, 31.0 + pulse * 8.0, phase, phase + PI * 1.7, 32, Color(0.82, 0.72, 0.98, 0.8), 3.0)
 
 func _draw_companion_concordance_effect() -> void:
 	if not is_instance_valid(player):
@@ -2707,7 +2761,10 @@ func _draw_companion_concordance_effect() -> void:
 	var strength := clampf(companion_combo_time / 5.0, 0.0, 1.0)
 	var radius := 25.0 + sin(concordance_animation_time * 5.0) * 4.0
 	var ring_color := Color("#f0d59a") if companion_combo_kind == "fivefold_chorus" else Color("#bba5d7")
-	draw_arc(center, radius, 0.0, TAU, 36, Color(ring_color.r, ring_color.g, ring_color.b, 0.45 * strength), 2.0)
+	var finisher_flash := 0.0
+	if companion_combo_stage == "finisher":
+		finisher_flash = 0.35 + 0.35 * (0.5 + 0.5 * sin(concordance_animation_time * 16.0))
+	draw_arc(center, radius + finisher_flash * 16.0, 0.0, TAU, 36, Color(ring_color.r, ring_color.g, ring_color.b, (0.45 + finisher_flash) * strength), 2.0 if companion_combo_stage != "finisher" else 4.0)
 	for creature in creatures:
 		if int(creature.room) != room_index:
 			continue
