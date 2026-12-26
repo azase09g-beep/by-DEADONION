@@ -163,3 +163,9 @@ Source files were read back from GitHub after editing and static consistency che
 - Rooms use deterministic material detail: chipped tile edges, mineral flecks, fine cracks, reflected glints and biome-specific accents. Details remain pixel-sharp and do not use blur or vector-like smoothing.
 - Creatures, companions and bosses should gain distinctive readable silhouettes, layered sprite shading and frame-by-frame animation rather than being reduced to tiny flat blocks.
 - This is not restricted to an 8-bit palette or simplistic 8-bit sprite density. Preserve crisp pixel-art rendering while allowing richer palettes and more intricate textures.
+
+
+## Detailed character sprite pass
+- The mage now uses a dedicated 4-direction × 4-frame atlas with layered violet robes, gold trim, a deep hood and luminous eyes. Frames are exposed through AtlasTexture regions so movement animation and facing logic remain unchanged.
+- Candle Wisp, Hush Moth, Rootling, Stone Listener and Veil Watcher now use individual high-detail pixel-art atlas cells instead of their former block-built bodies. Their existing movement, discovery, dialogue, trust, companion overlays and New Game+ reward logic are preserved.
+- Character textures use nearest-neighbour filtering and transparent atlas cells; companion glow and orbit cues remain procedural overlays.
