@@ -445,7 +445,7 @@ func _process(delta: float) -> void:
 	elif room_index == 9 and player.global_position.distance_to(Vector2(320, 220)) < 48.0:
 		message_label.text = "E / TAP — Complete the last remembrance"
 		interact_button.visible = not inventory_manager.has_quest_flag("rootbound_ending_complete")
-	elif room_index != 7 and gate_distance < 58.0:
+	elif room_index < 8 and gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
 	else:
@@ -964,7 +964,7 @@ func _try_interact() -> void:
 		queue_redraw()
 	elif room_index == 1 and player.global_position.distance_to(Vector2(580, 300)) < 48.0 and inventory_manager.secret_unlocked:
 		_change_room(2)
-	elif room_index != 7 and player.global_position.distance_to(Vector2(320, 65)) < 58.0:
+	elif room_index < 8 and player.global_position.distance_to(Vector2(320, 65)) < 58.0:
 		_change_room(1 if room_index == 2 else 1 - room_index)
 
 func _change_room(target_room: int) -> void:
@@ -1413,7 +1413,17 @@ func _draw_companion_animation(creature: Dictionary, p: Vector2, frame: int) -> 
 			draw_line(p + Vector2(-8, 13), p + Vector2(0, 18 + pulse * 2.0), Color("#a18bad"), 1.0)
 
 func _draw_ambient() -> void:
-	if room_index == 7:
+	if room_index == 9:
+		for i in range(18):
+			var mote_x := fposmod(float(i * 37) + ambient_clock * (2.0 + float(i % 3)), 620.0) + 10.0
+			var mote_y := 80.0 + fposmod(float(i * 29) + ambient_clock * 3.0, 240.0)
+			draw_rect(Rect2(mote_x, mote_y, 2, 2), Color("#e8d6a8") if i % 2 == 0 else Color("#b7c1cf"))
+	elif room_index == 8:
+		for i in range(10):
+			var mote_angle := ambient_clock * 0.16 + float(i) * TAU / 10.0
+			var mote := Vector2(320, 175) + Vector2(cos(mote_angle), sin(mote_angle)) * (110.0 + sin(ambient_clock + float(i)) * 8.0)
+			draw_rect(Rect2(mote, Vector2(3, 3)), Color("#c5b4d7"))
+	elif room_index == 7:
 		for i in range(22):
 			var drift_x := fposmod(float(i * 29) + ambient_clock * (4.0 + float(i % 4)), 620.0) + 10.0
 			var drift_y := 78.0 + fposmod(float(i * 41) + ambient_clock * (7.0 + float(i % 3)), 250.0)
@@ -1503,7 +1513,17 @@ func _draw_pickups() -> void:
 		draw_rect(Rect2(point.x - 2, point.y + 2, 4, 2), Color("#4b354f"))
 
 func _draw_puzzles() -> void:
-	if room_index == 7:
+	if room_index == 9:
+		if inventory_manager.has_quest_flag("rootbound_ending_complete"):
+			draw_circle(Vector2(320, 220), 36.0 + sin(ambient_clock * 1.5) * 3.0, Color(0.9, 0.82, 0.65, 0.16))
+	elif room_index == 8:
+		var keeper_progress := int(inventory_manager.puzzle_states.get("rootkeeper_trial", 0))
+		for i in range(5):
+			var keeper_point := Vector2(160 + i * 80, 210)
+			var lit := inventory_manager.has_quest_flag("rootkeeper_trial_solved") or i < keeper_progress
+			draw_circle(keeper_point, 18.0 + sin(ambient_clock * 2.0 + float(i)) * 2.0, Color(0.76, 0.69, 0.9, 0.12))
+			draw_rect(Rect2(keeper_point.x - 7, keeper_point.y - 12, 14, 24), Color("#d6c4e5") if lit else Color("#555066"))
+	elif room_index == 7:
 		var final_progress := int(inventory_manager.puzzle_states.get("rootbound_final_chord", 0))
 		for i in range(3):
 			var memory_point := Vector2(200 + i * 120, 175)
@@ -1669,6 +1689,34 @@ func _draw_observatory_companion_echoes() -> void:
 				draw_rect(Rect2(p.x - 2, p.y - 2, 4, 4), Color("#e8d9ad"))
 	if inventory_manager.has_quest_flag("root_observatory_concordance"):
 		draw_circle(Vector2(320, 280), 42.0 + sin(ambient_clock * 3.0) * 4.0, Color(0.82, 0.77, 0.96, 0.16))
+	if concordance_pulse_time > 0.0:
+		var companion_ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
+		for i in range(companion_ids.size()):
+			if inventory_manager.relationship_level(companion_ids[i]) < 2:
+				continue
+			var p: Vector2 = echo_points[i]
+			var local_phase := concordance_animation_time * 5.0 - float(i) * 0.7
+			if local_phase < 0.0:
+				continue
+			match companion_ids[i]:
+				"candle_wisp":
+					for spark in range(6):
+						var angle := local_phase + float(spark) * TAU / 6.0
+						draw_rect(Rect2(p + Vector2(cos(angle) * 15.0, sin(angle) * 15.0), Vector2(3, 3)), Color("#fff0b0"))
+				"hush_moth":
+					var wing_span := 8.0 + absf(sin(local_phase * 2.0)) * 12.0
+					draw_line(p, p + Vector2(-wing_span, -7), Color("#d3b9e5"), 3.0)
+					draw_line(p, p + Vector2(wing_span, -7), Color("#d3b9e5"), 3.0)
+				"rootling":
+					for root_arm in range(5):
+						var arm_x := float(root_arm - 2) * 6.0
+						draw_line(p, p + Vector2(arm_x, -12.0 - absf(arm_x) + sin(local_phase) * 3.0), Color("#a5c18b"), 2.0)
+				"stone_listener":
+					var ring := 8.0 + fposmod(local_phase * 7.0, 22.0)
+					draw_arc(p, ring, 0.0, TAU, 18, Color(0.75, 0.86, 1.0, 0.8), 2.0)
+				"veil_watcher":
+					draw_line(p + Vector2(-9, -8), p + Vector2(-4, 10 + sin(local_phase) * 4.0), Color("#d2c3e5"), 3.0)
+					draw_line(p + Vector2(9, -8), p + Vector2(4, 10 - sin(local_phase) * 4.0), Color("#d2c3e5"), 3.0)
 
 func _draw_first_dawn_vault() -> void:
 	draw_rect(Rect2(0, 48, 640, 312), Color("#171d2b"))
@@ -1684,6 +1732,72 @@ func _draw_first_dawn_vault() -> void:
 	draw_rect(Rect2(280, 234, 80, 8), Color("#b5a88e"))
 	draw_circle(Vector2(320, 230), 26.0 + sin(ambient_clock * 1.5) * 2.0, Color(0.86, 0.78, 0.6, 0.12))
 	draw_string(ThemeDB.fallback_font, Vector2(250, 316), "THE FIRST DAWN", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 9, Color("#d8d2c2"))
+
+func _draw_keeper_wake() -> void:
+	draw_rect(Rect2(0, 48, 640, 312), Color("#171522"))
+	for x in range(32, 624, 32):
+		draw_rect(Rect2(x, 64, 2, 260), Color("#333044"))
+		if x % 64 == 0:
+			draw_rect(Rect2(x + 5, 90, 5, 200), Color("#49435b"))
+	for y in range(96, 336, 32):
+		draw_rect(Rect2(40, y, 560, 2), Color("#40364e"))
+	for x in [96, 544]:
+		draw_rect(Rect2(x, 110, 24, 138), Color("#373146"))
+		draw_rect(Rect2(x - 4, 104, 32, 7), Color("#8c789c"))
+	var bob := sin(ambient_clock * 1.2) * 2.0
+	draw_circle(Vector2(320, 138 + bob), 34.0 + sin(ambient_clock * 1.6) * 2.0, Color(0.72, 0.66, 0.88, 0.10))
+	draw_rect(Rect2(302, 112 + bob, 36, 44), Color("#3b344e"))
+	draw_rect(Rect2(296, 122 + bob, 48, 40), Color("#51465f"))
+	draw_rect(Rect2(306, 98 + bob, 28, 28), Color("#8c829b"))
+	draw_rect(Rect2(310, 108 + bob, 5, 4), Color("#e8d9b7"))
+	draw_rect(Rect2(325, 108 + bob, 5, 4), Color("#e8d9b7"))
+	draw_rect(Rect2(312, 120 + bob, 16, 3), Color("#302b3c"))
+	draw_rect(Rect2(290, 156 + bob, 60, 18), Color("#292638"))
+	draw_rect(Rect2(284, 170 + bob, 72, 7), Color("#7d718d"))
+	for i in range(5):
+		var ray_angle := ambient_clock * 0.25 + float(i) * TAU / 5.0
+		var ray_point := Vector2(320, 136 + bob) + Vector2(cos(ray_angle), sin(ray_angle)) * 45.0
+		draw_rect(Rect2(ray_point, Vector2(3, 3)), Color("#e6d5a9"))
+	var trial_progress := int(inventory_manager.puzzle_states.get("rootkeeper_trial", 0))
+	var seal_points := [Vector2(160, 210), Vector2(240, 210), Vector2(320, 210), Vector2(400, 210), Vector2(480, 210)]
+	for i in range(seal_points.size()):
+		var p: Vector2 = seal_points[i]
+		var lit := inventory_manager.has_quest_flag("rootkeeper_trial_solved") or i < trial_progress
+		draw_circle(p, 17.0 + sin(ambient_clock * 2.0 + float(i)) * 2.0, Color(0.74, 0.68, 0.88, 0.10))
+		draw_rect(Rect2(p.x - 8, p.y - 10, 16, 20), Color("#555066") if lit else Color("#302b40"))
+		match i:
+			0:
+				draw_rect(Rect2(p.x - 3, p.y - 6, 6, 12), Color("#f0d39a") if lit else Color("#766b7e"))
+				draw_rect(Rect2(p.x - 1, p.y - 10, 3, 4), Color("#fff0b0") if lit else Color("#766b7e"))
+			1:
+				draw_rect(Rect2(p.x - 8, p.y - 4, 6, 9), Color("#c7b3dc") if lit else Color("#766b7e"))
+				draw_rect(Rect2(p.x + 2, p.y - 4, 6, 9), Color("#c7b3dc") if lit else Color("#766b7e"))
+			2:
+				draw_line(p, p + Vector2(-5, -7), Color("#b3c99a") if lit else Color("#766b7e"), 2.0)
+				draw_line(p, p + Vector2(5, -7), Color("#b3c99a") if lit else Color("#766b7e"), 2.0)
+			3:
+				draw_arc(p, 5.0 + fposmod(ambient_clock * 4.0, 5.0), 0.0, TAU, 12, Color("#c4d0e2") if lit else Color("#766b7e"), 1.0)
+			4:
+				draw_line(p + Vector2(-5, -7), p + Vector2(-2, 8), Color("#d0c0df") if lit else Color("#766b7e"), 2.0)
+				draw_line(p + Vector2(5, -7), p + Vector2(2, 8), Color("#d0c0df") if lit else Color("#766b7e"), 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(264, 326), "THE KEEPER’S WAKE", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 9, Color("#d8cce0"))
+
+func _draw_unwritten_room() -> void:
+	draw_rect(Rect2(0, 48, 640, 312), Color("#20232b"))
+	for y in range(64, 352, 16):
+		for x in range(0, 640, 16):
+			var shade := Color("#363943") if (x / 16 + y / 16) % 2 == 0 else Color("#2b2e38")
+			draw_rect(Rect2(x, y, 15, 15), shade)
+	for i in range(5):
+		var orbit := ambient_clock * 0.18 + float(i) * TAU / 5.0
+		var point := Vector2(320, 188) + Vector2(cos(orbit), sin(orbit)) * (42.0 + float(i) * 11.0)
+		draw_rect(Rect2(point.x - 2, point.y - 2, 5, 5), Color("#e8d6a8"))
+	draw_rect(Rect2(278, 204, 84, 24), Color("#45404a"))
+	draw_rect(Rect2(286, 196, 68, 8), Color("#b7a98d"))
+	draw_circle(Vector2(320, 190), 38.0 + sin(ambient_clock * 1.1) * 3.0, Color(0.88, 0.82, 0.68, 0.10))
+	if inventory_manager.has_quest_flag("rootbound_ending_complete"):
+		draw_string(ThemeDB.fallback_font, Vector2(250, 270), "THE END", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 12, Color("#e9d9b5"))
+	draw_string(ThemeDB.fallback_font, Vector2(246, 326), "THE UNWRITTEN ROOM", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 9, Color("#d8d2c2"))
 
 func _draw_secret_room() -> void:
 	draw_rect(Rect2(0, 48, 640, 312), Color("#15111f"))
@@ -1701,6 +1815,20 @@ func _draw_secret_room() -> void:
 	draw_rect(Rect2(576, 286, 32, 3), Color("#80648c"))
 
 func _draw_floor() -> void:
+	if room_index == 9:
+		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#20232b"))
+		for y in range(48, 360, TILE):
+			for x in range(0, 640, TILE):
+				var tile_color := Color("#363943") if (x / TILE + y / TILE) % 2 == 0 else Color("#2b2e38")
+				draw_rect(Rect2(x, y, 15, 15), tile_color)
+		return
+	if room_index == 8:
+		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#171522"))
+		for y in range(48, 360, TILE):
+			for x in range(0, 640, TILE):
+				var tile_color := Color("#383247") if (x / TILE + y / TILE) % 2 == 0 else Color("#282435")
+				draw_rect(Rect2(x, y, 15, 15), tile_color)
+		return
 	if room_index == 7:
 		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#202536"))
 		for y in range(48, 360, TILE):
@@ -1742,6 +1870,18 @@ func _draw_floor() -> void:
 				draw_rect(Rect2(x + 7, y + 9, 4, 1), Color("#6d5260"))
 
 func _draw_back_wall() -> void:
+	if room_index == 9:
+		draw_rect(Rect2(0, 0, 640, 48), Color("#171a22"))
+		for x in range(32, 624, 64):
+			draw_rect(Rect2(x, 8, 28, 32), Color("#42434b"))
+			draw_rect(Rect2(x + 7, 14, 14, 2), Color("#c9b991"))
+		return
+	if room_index == 8:
+		draw_rect(Rect2(0, 0, 640, 48), Color("#15121f"))
+		for x in range(32, 624, 64):
+			draw_rect(Rect2(x, 7, 30, 34), Color("#393348"))
+			draw_rect(Rect2(x + 5, 12, 20, 2), Color("#a998bb"))
+		return
 	if room_index == 7:
 		draw_rect(Rect2(0, 0, 640, 48), Color("#171d2b"))
 		for x in range(32, 624, 64):
@@ -1801,7 +1941,14 @@ func _draw_pillars_and_roots() -> void:
 		draw_rect(Rect2(x + 2, 82, 8, 3), Color("#51403f"))
 
 func _draw_props() -> void:
-	if room_index == 7:
+	if room_index == 9:
+		draw_rect(Rect2(276, 196, 88, 32), Color("#45404a"))
+		draw_rect(Rect2(288, 188, 64, 8), Color("#b7a98d"))
+	elif room_index == 8:
+		for x in [88, 536]:
+			draw_rect(Rect2(x, 118, 24, 132), Color("#393348"))
+			draw_rect(Rect2(x - 4, 112, 32, 7), Color("#8c789c"))
+	elif room_index == 7:
 		for x in [112, 496]:
 			draw_rect(Rect2(x, 120, 28, 116), Color("#414656"))
 			draw_rect(Rect2(x - 5, 114, 38, 8), Color("#a79d8e"))
