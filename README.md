@@ -4,7 +4,7 @@ Android-first gothic fantasy pixel adventure made with Godot 4.
 
 ## Current prototype
 - 480×270 logical canvas, nearest-neighbour pixel rendering and landscape layout.
-- Three explorable rooms: Hollow Sanctum, Rootbound Vestibule and the hidden Veiled Reliquary.
+- Five main rooms: Hollow Sanctum, Rootbound Vestibule, Veiled Reliquary, Echo Gallery and Rain Archive, plus the secret Silent Conservatory.
 - 16 separate mage PNG frames (four directions × four animation frames).
 - Six-slot satchel, item descriptions, charm/focus/cloak equipment and three independent save slots.
 - Passive equipment bonuses and unique active relic abilities, selected with **NEXT RELIC** and activated with **Q · RELIC**.
@@ -18,7 +18,7 @@ Android-first gothic fantasy pixel adventure made with Godot 4.
 
 ## Controls
 - **WASD / arrows** — move.
-- **E** — interact with altars, pickups, chests and passages.
+- **E** — interact with altars, pickups, chests, passages and creatures.
 - **I** — open or close the satchel.
 - **Q** — activate the selected equipped relic ability.
 - **NEXT RELIC** — cycle between equipped charm, focus and cloak abilities.
@@ -50,10 +50,17 @@ Source files were read back from GitHub after editing and static consistency che
 
 
 ## Dialogue, new rooms and puzzles
-- All five creatures have individual first-meeting and repeat dialogue. Conversations add persistent journal notes.
+- All five creatures have individual first-meeting and repeat dialogue, with two meaningful response choices and a close option. Trust changes creature movement; clues are recorded in the journal.
 - The Echo Gallery is reached from the left-hand passage in the Rootbound Vestibule. Sound its three bells in the order **right → left → centre** to open the Rain Archive.
 - In the Rain Archive, align the mirrors in the order **centre → right → left**. Solving the puzzle records a permanent journal revelation.
 - Puzzle progress is stored in the active save slot. The original Veiled Reliquary remains a separate secret room.
 
 ## Audio
 - A lightweight procedural audio layer supplies a continuous low ambient drone, sparse tonal notes and short bell / mirror / whisper cues. No external audio downloads are required.
+
+
+## Creature animation and secrets
+- Creatures use independent pixel-frame animation: the Wisp flickers and sheds sparks, the Moth flaps, the Rootling steps and sways its branches, the Listener pulses hearing rings, and the Watcher shifts its cloak and blinks.
+- Each conversation offers a trust-building choice or a request for a clue. Trust changes the creature's movement so it approaches rather than keeping its previous distance. Each creature shares a different clue.
+- After solving the Rain Archive mirrors and asking the Veil Watcher about the hidden room, seek a concealed seam at the far-right edge of the Archive. It leads to the Silent Conservatory and its journal-only Silent Bloom discovery.
+- Each room has its own generated musical root and ambient layer. Room changes switch the theme without restarting the audio player.
