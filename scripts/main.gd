@@ -2524,7 +2524,6 @@ func _draw_creatures() -> void:
 			continue
 		var p: Vector2 = creature.position
 		var frame := int(creature.get("anim_frame", 0))
-		var animation_state := str(creature.get("anim_state", "idle"))
 		var bob := sin(float(creature.phase) * 3.2) * 2.0
 		var blink := fposmod(float(creature.phase), 4.8) > 4.62
 		var companion := str(creature.get("mood", "idle")) == "companion"
