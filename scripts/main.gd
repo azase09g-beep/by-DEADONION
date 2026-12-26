@@ -65,6 +65,8 @@ var companion_combat_effect_kind := ""
 var companion_combat_target_position := Vector2.ZERO
 var companion_combat_target_type := ""
 var hostile_creatures: Array[Dictionary] = []
+var hostile_atlas: Texture2D
+var guardian_transformation_time := 0.0
 var hostile_projectiles: Array[Dictionary] = []
 var guardian_attack_kind := "pulse"
 var guardian_attack_target := Vector2.ZERO
@@ -127,6 +129,7 @@ func _ready() -> void:
 	_build_player()
 	_build_companion_textures()
 	_init_hostile_creatures()
+	hostile_atlas = load("res://assets/sprites/deadonion_hostile_atlas.png") as Texture2D
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
 	ambience_audio.call("set_room_theme", room_index)
@@ -766,6 +769,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(ngplus_journal_button):
 		ngplus_journal_button.visible = inventory_manager.new_game_plus_cycle() > 0
 	ngplus_boss_animation += delta
+	guardian_transformation_time = minf(1.0, guardian_transformation_time + delta * 0.42)
 	ability_cooldown = maxf(0.0, ability_cooldown - delta)
 	ability_effect_time = maxf(0.0, ability_effect_time - delta)
 	if companion_combo_time > 0.0:
@@ -1496,6 +1500,8 @@ func _try_room_interaction() -> bool:
 						inventory_manager.record_event("ngplus_boss_complete", "The Afterglow guardian was resolved through the five companions shared memory. The Afterglow Crown and a cycle reward were recorded.")
 						inventory_manager.record_event("ngplus_reward_cycle_" + str(inventory_manager.new_game_plus_cycle()), "New Game+ cycle reward: the Afterglow Crown was earned.")
 						inventory_manager.puzzle_states["ngplus_crown_unlocked"] = true
+			guardian_transformation_time = 0.0
+			message_label.text = "THE AFTERGLOW SHEDS ITS OLD FORM. THE LAST LIGHT REMAINS."
 						inventory_manager.puzzle_states["ngplus_reward_shards"] = int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)) + 1
 						inventory_manager.save_game()
 						message_label.text = "THE AFTERGLOW CROWN IS YOURS — the guardian's last echo becomes a new dawn."
@@ -3767,8 +3773,10 @@ func _grant_combat_reward(enemy: Dictionary) -> void:
 		return
 	var reward := 2 if str(enemy.kind) == "hollowling" else (3 if str(enemy.kind) == "thorn" else 4)
 	inventory_manager.puzzle_states["combat_shards"] = int(inventory_manager.puzzle_states.get("combat_shards", 0)) + reward
-	inventory_manager.record_event(flag, str(enemy.name) + " defeated. Earned %d Ash Shards." % reward)
-	message_label.text = "VICTORY · +%d ASH SHARDS  (TOTAL %d)" % [reward, int(inventory_manager.puzzle_states.get("combat_shards", 0))]
+	var rare_item := "ashglass_heart" if str(enemy.kind) == "hollowling" else ("thornbound_sigil" if str(enemy.kind) == "thorn" else "wraithveil_cloak")
+	var item_added := inventory_manager.add_item(rare_item)
+	inventory_manager.record_event(flag, str(enemy.name) + " defeated. Earned %d Ash Shards%s." % [reward, " and " + inventory_manager.item_name(rare_item) if item_added else ""])
+	message_label.text = "VICTORY · +%d ASH SHARDS%s" % [reward, " · " + inventory_manager.item_name(rare_item) if item_added else ""]
 
 func _update_hostile_creatures(delta: float) -> void:
 	for index in range(hostile_creatures.size()):
@@ -3777,6 +3785,9 @@ func _update_hostile_creatures(delta: float) -> void:
 			continue
 		enemy.phase = float(enemy.phase) + delta
 		enemy.cooldown = maxf(0.0, float(enemy.cooldown) - delta)
+		enemy.anim_time = float(enemy.get("anim_time", 0.0)) + delta
+		if float(enemy.get("recovery", 0.0)) > 0.0:
+			enemy.recovery = maxf(0.0, float(enemy.recovery) - delta)
 		var position: Vector2 = enemy.position
 		var distance := position.distance_to(player.global_position)
 		if float(enemy.windup) > 0.0:
@@ -3795,6 +3806,7 @@ func _update_hostile_creatures(delta: float) -> void:
 						if distance < 42.0:
 							enemy.dash = direction * 82.0
 				enemy.cooldown = 2.0 if str(enemy.kind) == "thorn" else 1.8
+				enemy.recovery = 0.72
 		elif distance < 178.0 and float(enemy.cooldown) <= 0.0:
 			enemy.windup = 0.72 if str(enemy.kind) == "thorn" else (0.9 if str(enemy.kind) == "wraith" else 0.58)
 			enemy.dash = Vector2.ZERO
@@ -3834,92 +3846,25 @@ func _draw_hostile_creatures() -> void:
 		if int(enemy.room) != room_index or not bool(enemy.alive):
 			continue
 		var p: Vector2 = enemy.position
-		var warning := float(enemy.windup) > 0.0
-		var bob := sin(float(enemy.phase) * 5.0) * 2.0
 		var kind := str(enemy.kind)
-		var flash := warning and int(float(ambient_clock) * 9.0) % 2 == 0
-		if kind == "hollowling":
-			var cloak := Color("#30253b") if not flash else Color("#a35c77")
-			draw_colored_polygon(PackedVector2Array([p+Vector2(-13,8+bob),p+Vector2(-9,-12+bob),p+Vector2(-4,-20+bob),p+Vector2(7,-17+bob),p+Vector2(13,7+bob),p+Vector2(8,15+bob),p+Vector2(-8,15+bob)]),cloak)
-			draw_colored_polygon(PackedVector2Array([p+Vector2(-7,-12+bob),p+Vector2(0,-21+bob),p+Vector2(8,-11+bob),p+Vector2(5,1+bob),p+Vector2(-5,1+bob)]),Color("#b39aaa"))
-			draw_line(p+Vector2(-8,7+bob),p+Vector2(-17,18+bob),Color("#77617e"),3.0)
-			draw_line(p+Vector2(8,7+bob),p+Vector2(17,17+bob),Color("#77617e"),3.0)
-			draw_rect(Rect2(p.x-5,p.y-8+bob,3,3),Color("#f5d79a"))
-			draw_rect(Rect2(p.x+3,p.y-8+bob,3,3),Color("#f5d79a"))
-		elif kind == "thorn":
-			var bark := Color("#48563d") if not flash else Color("#b7c77b")
-			draw_colored_polygon(PackedVector2Array([p+Vector2(-12,13+bob),p+Vector2(-10,-8+bob),p+Vector2(-3,-16+bob),p+Vector2(6,-14+bob),p+Vector2(13,7+bob),p+Vector2(5,16+bob),p+Vector2(-8,15+bob)]),bark)
-			for branch in range(4):
-				var side := -1.0 if branch % 2 == 0 else 1.0
-				draw_line(p+Vector2(side*5,-8+bob),p+Vector2(side*(13+branch*2),-19+branch*5+bob),Color("#a3b879"),2.0)
-			draw_line(p+Vector2(-4,-3+bob),p+Vector2(0,7+bob),Color("#d49a5e"),2.0)
-			draw_line(p+Vector2(4,-3+bob),p+Vector2(0,7+bob),Color("#d49a5e"),2.0)
-			draw_rect(Rect2(p.x-5,p.y-7+bob,3,3),Color("#ffcf85"))
-			draw_rect(Rect2(p.x+3,p.y-7+bob,3,3),Color("#ffcf85"))
+		var species_index := 0 if kind == "hollowling" else (1 if kind == "thorn" else 2)
+		var anim_row := 0
+		if float(enemy.windup) > 0.0:
+			anim_row = 1
+		elif float(enemy.get("recovery", 0.0)) > 0.0:
+			anim_row = 2
+		var frame := posmod(int(float(enemy.get("anim_time", 0.0)) * (8.0 if anim_row == 1 else 4.0)), 3)
+		var bob := sin(float(enemy.phase) * 5.0) * 1.5
+		if hostile_atlas != null:
+			var source := Rect2((species_index * 3 + frame) * 48, anim_row * 48, 48, 48)
+			draw_texture_rect_region(hostile_atlas, Rect2(p.x - 24.0, p.y - 30.0 + bob, 48.0, 48.0), source, Color.WHITE)
 		else:
-			var ghost := Color(0.37,0.34,0.58,0.88) if not flash else Color(0.83,0.62,0.82,0.95)
-			draw_colored_polygon(PackedVector2Array([p+Vector2(0,-22+bob),p+Vector2(12,-10+bob),p+Vector2(10,8+bob),p+Vector2(16,18+bob),p+Vector2(3,13+bob),p+Vector2(-5,20+bob),p+Vector2(-11,9+bob),p+Vector2(-9,-9+bob)]),ghost)
-			for trail in range(3):
-				draw_arc(p+Vector2(0,8+bob),12.0+trail*4.0,0.2,2.7,12,Color(0.55,0.48,0.78,0.5),2.0)
-			draw_rect(Rect2(p.x-5,p.y-7+bob,3,3),Color("#e5d7ff"))
-			draw_rect(Rect2(p.x+3,p.y-7+bob,3,3),Color("#e5d7ff"))
+			draw_circle(p, 12.0, Color("#69536f"))
 		var ratio := float(enemy.hp) / float(enemy.max_hp)
-		draw_rect(Rect2(p.x-14,p.y-27,28,4),Color("#302431"))
-		draw_rect(Rect2(p.x-14,p.y-27,28.0*ratio,4),Color("#cf8295"))
-		if warning:
+		draw_rect(Rect2(p.x-14,p.y-34,28,4),Color("#302431"))
+		draw_rect(Rect2(p.x-14,p.y-34,28.0*ratio,4),Color("#cf8295"))
+		if float(enemy.windup) > 0.0:
 			draw_arc(p,25.0,0.0,TAU,24,Color("#f08a9c"),2.0)
-
-func _damage_player(amount: int, reason: String) -> void:
-	if combat_invulnerability > 0.0:
-		return
-	combat_health = maxi(0, combat_health - amount)
-	combat_invulnerability = 1.1
-	message_label.text = reason + "  VITALITY %d/%d" % [combat_health, combat_max_health]
-	if combat_health <= 0:
-		combat_health = combat_max_health
-		player.global_position = Vector2(110, 300) if room_index >= 11 else Vector2(320, 300)
-		player.velocity = Vector2.ZERO
-		message_label.text = "Your companions guide you back. Vitality restored."
-	if is_instance_valid(ambience_audio):
-		ambience_audio.call("play_sfx", "mirror")
-	queue_redraw()
-
-func _update_guardian_battle(_delta: float) -> void:
-	var sequence: Array = _ngplus_boss_sequence()
-	var progress := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0))
-	boss_phase = 1 + int(floor(float(progress) * 3.0 / float(maxi(1, sequence.size()))))
-	if boss_attack_timer <= 0.0 and boss_attack_windup <= 0.0:
-		var patterns := ["pulse", "pulse", "cross"] if boss_phase == 1 else (["cross", "seeking", "pulse"] if boss_phase == 2 else ["seeking", "cross", "pulse"])
-		guardian_attack_kind = str(patterns[guardian_attack_pattern_index % patterns.size()])
-		guardian_attack_pattern_index += 1
-		guardian_attack_target = player.global_position
-		boss_attack_windup = 1.25 if boss_phase == 1 else 1.05
-		var phase_interval := 5.0 if boss_phase == 1 else (4.0 if boss_phase == 2 else 3.1)
-		boss_attack_timer = phase_interval if inventory_manager.difficulty_level() == 0 else (phase_interval - 0.4 if inventory_manager.difficulty_level() == 1 else phase_interval - 0.8)
-		message_label.text = "GUARDIAN: " + guardian_attack_kind.to_upper() + " — MOVE BEFORE THE LIGHT BREAKS."
-
-func _resolve_guardian_attack() -> void:
-	boss_attack_flash = 0.55
-	var center := Vector2(320, 150)
-	var hit := false
-	match guardian_attack_kind:
-		"pulse":
-			var radius := 112.0 if boss_phase == 1 else 136.0
-			hit = player.global_position.distance_to(center) <= radius
-		"cross":
-			var offset := player.global_position - center
-			var lane_width := 23.0 if boss_phase < 3 else 30.0
-			hit = absf(offset.x) < lane_width or absf(offset.y) < lane_width
-		"seeking":
-			var radius := 62.0 if boss_phase < 3 else 78.0
-			hit = player.global_position.distance_to(guardian_attack_target) <= radius
-	if hit:
-		_damage_player(1, "The Guardian's " + guardian_attack_kind + " catches you.")
-	else:
-		message_label.text = "Guardian pattern avoided."
-	if is_instance_valid(ambience_audio):
-		ambience_audio.call("play_sfx", "fivefold")
-	queue_redraw()
 
 func _draw_guardian_attack() -> void:
 	if room_index != 13 or inventory_manager.has_quest_flag("ngplus_boss_complete"):
@@ -3949,11 +3894,25 @@ func _draw_afterglow_boss() -> void:
 	var pulse := sin(ngplus_boss_animation * 2.2)
 	for ring in range(4):
 		draw_arc(Vector2(320, 128), 44.0 + ring * 16.0 + pulse * 3.0, 0.0, TAU, 32, Color(0.72, 0.59, 0.88, 0.32), 2.0)
+	var completed := inventory_manager.has_quest_flag("ngplus_boss_complete")
 	var body := Color("#a65d79") if boss_attack_windup > 0.0 else Color("#57466a")
-	if inventory_manager.has_quest_flag("ngplus_boss_complete"):
-		body = Color("#8d789e")
+	if completed:
+		body = Color("#d5c4ee").lerp(Color("#fff0c8"), guardian_transformation_time)
 	var bob := sin(ngplus_boss_animation * 1.3) * 3.0
+	if completed:
+		var reveal := guardian_transformation_time
+		for wing in range(2):
+			var side := -1.0 if wing == 0 else 1.0
+			draw_colored_polygon(PackedVector2Array([Vector2(320,112+bob),Vector2(320+side*(45+reveal*36),74-reveal*22),Vector2(320+side*(88+reveal*52),94+bob),Vector2(320+side*54,143+bob)]),Color(0.72,0.62,0.91,0.35+reveal*0.4))
+			draw_line(Vector2(320,112+bob),Vector2(320+side*(88+reveal*52),94+bob),Color("#f1dcff"),2.0)
+		for shard in range(5):
+			var angle := ngplus_boss_animation*0.7+TAU*float(shard)/5.0
+			var orbit := Vector2(320,116+bob)+Vector2(cos(angle),sin(angle))* (54.0+reveal*16.0)
+			draw_colored_polygon(PackedVector2Array([orbit+Vector2(0,-6),orbit+Vector2(5,0),orbit+Vector2(0,6),orbit+Vector2(-5,0)]),Color("#ffe9b6"))
 	draw_rect(Rect2(278, 90 + bob, 84, 62), body)
+	if completed:
+		draw_colored_polygon(PackedVector2Array([Vector2(292,86+bob),Vector2(302,61+bob),Vector2(312,78+bob),Vector2(320,52+bob),Vector2(328,78+bob),Vector2(338,61+bob),Vector2(348,86+bob)]),Color("#e7d5ff"))
+		draw_line(Vector2(296,106+bob),Vector2(344,106+bob),Color("#fff0c8"),3.0)
 	draw_rect(Rect2(290, 74 + bob, 60, 28), Color("#89739b"))
 	draw_rect(Rect2(300, 86 + bob, 8, 6), Color("#f0d4a2"))
 	draw_rect(Rect2(332, 86 + bob, 8, 6), Color("#f0d4a2"))
