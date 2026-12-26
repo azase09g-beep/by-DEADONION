@@ -9,7 +9,9 @@ const PICKUPS := [
 	{"id": "ash_coin", "room": 0, "position": Vector2(150, 270), "color": "#d18a53"},
 	{"id": "moon_shard", "room": 1, "position": Vector2(470, 220), "color": "#9cc9df"},
 	{"id": "root_key", "room": 1, "position": Vector2(170, 150), "color": "#8c9a62"},
-	{"id": "old_charm", "room": 1, "position": Vector2(500, 290), "color": "#b77b91"}
+	{"id": "old_charm", "room": 1, "position": Vector2(500, 290), "color": "#b77b91"},
+	{"id": "dewglass_seed", "room": 5, "position": Vector2(505, 236), "color": "#b8d9a4", "requires": "conservatory_secret_open", "requires_bloom": true},
+	{"id": "echo_thimble", "room": 5, "position": Vector2(145, 218), "color": "#a9c5d8", "requires": "conservatory_secret_open", "requires_bloom": true}
 ]
 var player: CharacterBody2D
 var room_index := 0
@@ -374,6 +376,11 @@ func _get_nearby_pickup() -> Dictionary:
 	for pickup in PICKUPS:
 		if int(pickup.room) != room_index or inventory_manager.has_item(str(pickup.id)):
 			continue
+		var required_flag := str(pickup.get("requires", ""))
+		if not required_flag.is_empty() and not inventory_manager.has_quest_flag(required_flag):
+			continue
+		if bool(pickup.get("requires_bloom", false)) and not inventory_manager.has_quest_flag("silent_bloom_found"):
+			continue
 		if player.global_position.distance_to(pickup.position) < 42.0:
 			return pickup
 	return {}
@@ -454,7 +461,9 @@ func _choose_dialogue(choice_index: int) -> void:
 	}
 	var creature_name := str(creature_names.get(active_dialogue_id, "Presence"))
 	if choice_index == 0:
-		inventory_manager.record_event("bond_" + active_dialogue_id, creature_name + " now regards the wanderer with a little more trust.")
+		var bond_level := inventory_manager.improve_relationship(active_dialogue_id)
+		if bond_level >= 2:
+			inventory_manager.record_event("bond_" + active_dialogue_id, creature_name + " has become a trusted companion.")
 		var bond_lines := {
 			"candle_wisp": "The Wisp drifts beside you. “I will keep one small light for you.”",
 			"hush_moth": "The Moth settles nearby. “I can show you where the echoes thin.”",
@@ -462,7 +471,8 @@ func _choose_dialogue(choice_index: int) -> void:
 			"stone_listener": "The Listener lowers its shoulders. “I will walk at your pace.”",
 			"veil_watcher": "The Watcher steps aside. “You may pass when the glass grows quiet.”"
 		}
-		dialogue_text.text = str(bond_lines.get(active_dialogue_id, "The presence seems calmer."))
+		var trust_suffix := " The bond is now deep enough to follow you." if bond_level >= 2 else " Trust is growing; speak again when you meet."
+		dialogue_text.text = str(bond_lines.get(active_dialogue_id, "The presence seems calmer.")) + trust_suffix
 	else:
 		var clue_lines := {
 			"candle_wisp": "“A lost door leaves a warm outline where its hinges used to be.”",
@@ -571,6 +581,16 @@ func _try_room_interaction() -> bool:
 				ambience_audio.call("play_sfx", "secret")
 			else:
 				message_label.text = "The bloom holds a little light for the next wanderer."
+			queue_redraw()
+			return true
+		if pos.distance_to(Vector2(548, 180)) < 48.0:
+			var bonds_ready := inventory_manager.relationship_level("rootling") >= 2 and inventory_manager.relationship_level("hush_moth") >= 2
+			if inventory_manager.has_quest_flag("silent_bloom_found") and bonds_ready:
+				inventory_manager.record_event("conservatory_secret_open", "The Rootling steadied the old roots while the Hush Moth found the quiet hinge. A hidden alcove opened in the Silent Conservatory.")
+				message_label.text = "Two quiet friends reveal a hidden garden alcove."
+				ambience_audio.call("play_sfx", "secret")
+			else:
+				message_label.text = "The living wall waits for the Rootling and Hush Moth to trust you."
 			queue_redraw()
 			return true
 	return false
@@ -835,6 +855,11 @@ func _update_journal_ui() -> void:
 		["secret_path_revealed", "Learn the hidden passage from the Veil Watcher"],
 		["silent_conservatory_found", "Discover the Silent Conservatory"],
 		["silent_bloom_found", "Find the silent bloom"],
+		["conservatory_secret_open", "Open the Root Hollow with two trusted companions"],
+		["relic_dewglass_seed", "Recover the Dewglass Seed"],
+		["relic_echo_thimble", "Recover the Echo Thimble"],
+		["bond_rootling", "Earn the Rootling's trust"],
+		["bond_hush_moth", "Earn the Hush Moth's trust"],
 		["creature_candle_wisp", "Observe the Candle Wisp"],
 		["creature_hush_moth", "Observe the Hush Moth"],
 		["creature_rootling", "Observe the Rootling"],
@@ -848,6 +873,12 @@ func _update_journal_ui() -> void:
 	]
 	for goal in goals:
 		lines.append(("[x] " if inventory_manager.has_quest_flag(str(goal[0])) else "[ ] ") + str(goal[1]))
+	lines.append("")
+	lines.append("")
+	lines.append("RELATIONSHIPS")
+	for creature_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+		var level := inventory_manager.relationship_level(creature_id)
+		lines.append("· %s: %s" % [creature_id.replace("_", " ").capitalize(), ["Unknown", "Familiar", "Trusted", "Devoted"][clampi(level, 0, 3)]])
 	lines.append("")
 	lines.append("RECENT NOTES")
 	var start := maxi(0, inventory_manager.journal_entries.size() - 5)
@@ -892,12 +923,14 @@ func _update_creatures(delta: float) -> void:
 				pos = origin + Vector2(sin(float(creature.phase) * 0.3) * 4.0, sin(float(creature.phase) * 0.8) * 2.0)
 				if room_index == int(creature.room) and pos.distance_to(player.global_position) < 105.0:
 					pos += (pos - player.global_position).normalized() * delta * 8.0
-		var is_bonded := inventory_manager.has_quest_flag("bond_" + str(creature.id))
-		if is_bonded and room_index == int(creature.room):
-			pos = pos.move_toward(player.global_position + Vector2(0, -24), delta * 9.0)
+		var trust_level := inventory_manager.relationship_level(str(creature.id))
+		var is_bonded := trust_level >= 2 or inventory_manager.has_quest_flag("bond_" + str(creature.id))
+		var is_friendly := trust_level >= 1 or is_bonded
+		if room_index == int(creature.room) and is_friendly:
+			pos = pos.move_toward(player.global_position + Vector2(0, -24), delta * (9.0 if is_bonded else 3.5))
 		creature.position = pos
-		creature.anim_frame = int(floor(float(creature.phase) * 7.0)) % 4
-		creature.mood = "companion" if is_bonded else ("curious" if room_index == int(creature.room) and pos.distance_to(player.global_position) < 82.0 else "idle")
+		creature.anim_frame = int(floor(float(creature.phase) * (9.0 if is_friendly else 7.0))) % 4
+		creature.mood = "companion" if is_bonded else ("friendly" if is_friendly else ("curious" if room_index == int(creature.room) and pos.distance_to(player.global_position) < 82.0 else "idle"))
 		if room_index == int(creature.room) and pos.distance_to(player.global_position) < 56.0 and not bool(creature.get("discovered", false)):
 			creature.discovered = true
 			inventory_manager.record_event("creature_" + str(creature.id), "Field note recorded: " + str(creature.name) + ".")
@@ -981,6 +1014,44 @@ func _draw_creatures() -> void:
 			draw_string(ThemeDB.fallback_font, p + Vector2(-30, -21), str(creature.name), HORIZONTAL_ALIGNMENT_LEFT, 90.0, 8, Color("#d7e6ec"))
 
 func _draw_ambient() -> void:
+	if room_index == 0:
+		for i in range(7):
+			var ember_x := fposmod(float(i * 83) + ambient_clock * (7.0 + float(i % 3)), 600.0) + 20.0
+			var ember_y := 250.0 - fposmod(ambient_clock * (9.0 + float(i % 2)) + float(i * 31), 170.0)
+			draw_rect(Rect2(ember_x, ember_y, 2, 2), Color(0.91, 0.58, 0.34, 0.45))
+	elif room_index == 1:
+		for i in range(5):
+			var root_x := 70.0 + float(i) * 124.0
+			var sway := sin(ambient_clock * 1.2 + float(i)) * 5.0
+			draw_line(Vector2(root_x, 48), Vector2(root_x + sway, 76), Color("#64734f"), 2.0)
+			draw_rect(Rect2(root_x + sway - 2, 72, 4, 3), Color("#849267"))
+	elif room_index == 2:
+		for i in range(4):
+			var dust_point := Vector2(120.0 + float(i) * 130.0, 145.0 + sin(ambient_clock * 0.7 + float(i)) * 28.0)
+			draw_arc(dust_point, 7.0 + fposmod(ambient_clock * 4.0 + float(i) * 3.0, 8.0), 0.0, TAU, 12, Color(0.72, 0.61, 0.82, 0.22), 1.0)
+	elif room_index == 3:
+		for i in range(3):
+			var bell_point := Vector2(200.0 + float(i) * 120.0, 210.0)
+			var pulse := fposmod(ambient_clock * 0.55 + float(i) * 0.33, 1.0)
+			draw_arc(bell_point, 12.0 + pulse * 20.0, 0.0, TAU, 16, Color(0.72, 0.57, 0.85, 0.24 * (1.0 - pulse)), 1.0)
+	elif room_index == 4:
+		for i in range(18):
+			var rain_x := fposmod(float(i * 37) + ambient_clock * 28.0, 620.0) + 10.0
+			var rain_y := fposmod(float(i * 53) + ambient_clock * (75.0 + float(i % 4) * 8.0), 290.0) + 52.0
+			draw_line(Vector2(rain_x, rain_y), Vector2(rain_x - 2, rain_y + 6), Color(0.42, 0.72, 0.78, 0.28), 1.0)
+		for i in range(3):
+			var ripple := fposmod(ambient_clock * 18.0 + float(i) * 42.0, 42.0)
+			draw_arc(Vector2(150.0 + float(i) * 170.0, 326.0), ripple, 0.0, TAU, 18, Color(0.48, 0.72, 0.78, 0.22), 1.0)
+	elif room_index == 5:
+		for i in range(10):
+			var petal_angle := ambient_clock * (0.18 + float(i % 3) * 0.04) + float(i) * TAU / 10.0
+			var petal_x := 320.0 + cos(petal_angle) * (54.0 + sin(ambient_clock + float(i)) * 7.0)
+			var petal_y := 180.0 + sin(petal_angle) * (32.0 + cos(ambient_clock * 0.8 + float(i)) * 6.0)
+			draw_rect(Rect2(petal_x, petal_y, 2, 3), Color("#b8d39e"))
+		for i in range(4):
+			var vine_x := 88.0 + float(i) * 150.0
+			var vine_sway := sin(ambient_clock * 0.8 + float(i)) * 7.0
+			draw_line(Vector2(vine_x, 48), Vector2(vine_x + vine_sway, 78), Color("#66845d"), 2.0)
 	if room_index == 5:
 		for i in range(10):
 			var speck_x := fposmod(float(i * 61) + sin(ambient_clock + float(i)) * 18.0, 620.0) + 10.0
@@ -1002,6 +1073,11 @@ func _draw_ambient() -> void:
 func _draw_pickups() -> void:
 	for pickup in PICKUPS:
 		if int(pickup.room) != room_index or inventory_manager.has_item(str(pickup.id)):
+			continue
+		var required_flag := str(pickup.get("requires", ""))
+		if not required_flag.is_empty() and not inventory_manager.has_quest_flag(required_flag):
+			continue
+		if bool(pickup.get("requires_bloom", false)) and not inventory_manager.has_quest_flag("silent_bloom_found"):
 			continue
 		var point: Vector2 = pickup.position
 		var tint := Color(str(pickup.color))
@@ -1064,6 +1140,17 @@ func _draw_silent_conservatory() -> void:
 	draw_rect(Rect2(317, 177, 6, 6), Color("#e7dba5"))
 	if inventory_manager.has_quest_flag("silent_bloom_found"):
 		draw_circle(Vector2(320, 180), 22.0 + sin(ambient_clock * 2.0) * 2.0, Color(0.68, 0.83, 0.58, 0.10))
+	if inventory_manager.has_quest_flag("conservatory_secret_open"):
+		draw_rect(Rect2(520, 145, 70, 72), Color("#1b2b24"))
+		draw_rect(Rect2(526, 151, 58, 60), Color("#354b37"))
+		draw_rect(Rect2(532, 157, 46, 48), Color("#17231d"))
+		for i in range(5):
+			var alcove_leaf := sin(ambient_clock + float(i)) * 3.0
+			draw_line(Vector2(540 + i * 8, 198), Vector2(536 + i * 8 + alcove_leaf, 176), Color("#87a879"), 2.0)
+		draw_string(ThemeDB.fallback_font, Vector2(505, 232), "ROOT HOLLOW", HORIZONTAL_ALIGNMENT_CENTER, 90.0, 8, Color("#c1d6ad"))
+	else:
+		draw_rect(Rect2(538, 154, 20, 50), Color("#304331"))
+		draw_line(Vector2(548, 158), Vector2(542 + sin(ambient_clock) * 3.0, 190), Color("#78936b"), 2.0)
 	draw_string(ThemeDB.fallback_font, Vector2(275, 218), "THE SILENT BLOOM", HORIZONTAL_ALIGNMENT_CENTER, 90.0, 8, Color("#c1d6ad"))
 
 func _draw_secret_room() -> void:
