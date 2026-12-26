@@ -30,6 +30,7 @@ var theme_blend := 1.0
 var secret_harmony_enabled := false
 var final_harmony_enabled := false
 var ending_harmony_enabled := false
+var ending_variant := "dawn"
 
 func _ready() -> void:
 	var generator := AudioStreamGenerator.new()
@@ -57,6 +58,13 @@ func set_final_harmony(enabled: bool) -> void:
 
 func set_ending_harmony(enabled: bool) -> void:
 	ending_harmony_enabled = enabled
+
+func set_ending_variant(variant: String) -> void:
+	ending_variant = variant if variant in ["dawn", "release", "secret"] else "dawn"
+
+func play_scene_transition(from_room: int, to_room: int) -> void:
+	if from_room >= 7 and to_room >= 7 and from_room != to_room:
+		play_sfx("memory_transition")
 
 func play_sfx(kind: String) -> void:
 	match kind:
@@ -120,6 +128,22 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 523.25
 			cue_level = 0.20
 			cue_time = 2.4
+		"ending_release":
+			cue_frequency = 392.0
+			cue_level = 0.18
+			cue_time = 2.8
+		"ending_secret":
+			cue_frequency = 783.99
+			cue_level = 0.19
+			cue_time = 3.2
+		"memory_reveal":
+			cue_frequency = 1046.5
+			cue_level = 0.14
+			cue_time = 1.15
+		"memory_transition":
+			cue_frequency = 261.63
+			cue_level = 0.12
+			cue_time = 1.1
 		_:
 			cue_frequency = 330.0
 			cue_level = 0.10
@@ -177,7 +201,15 @@ func _process(delta: float) -> void:
 		var final_harmony := (sin(phase * 1.37) * 0.0028 + sin(phase * 2.09) * 0.0022 + sin(phase * 3.71) * 0.0015) if final_harmony_enabled and theme_room == 7 else 0.0
 		var keeper_harmony := (sin(phase * 1.73) * 0.0026 + sin(phase * 2.67) * 0.0019) if final_harmony_enabled and theme_room == 8 else 0.0
 		var ending_harmony := (sin(phase * 1.11) * 0.0032 + sin(phase * 1.67) * 0.0027 + sin(phase * 2.23) * 0.0018) if ending_harmony_enabled and theme_room == 9 else 0.0
-		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony, -0.3, 0.3)
+		var variant_harmony := 0.0
+		if ending_harmony_enabled and theme_room == 9:
+			match ending_variant:
+				"release":
+					variant_harmony = sin(phase * 0.83) * 0.0026 + sin(phase * 1.24) * 0.0017
+				"secret":
+					variant_harmony = sin(phase * 1.91) * 0.0030 + sin(phase * 2.87) * 0.0022 + sin(phase * 4.13) * 0.0012
+		var secret_vow_tone := sin(phase * 1.57) * 0.0017 if ending_variant == "secret" and theme_room == 8 else 0.0
+		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
 		note_phase += TAU * (fifth_hz if int(elapsed / 8.0) % 2 == 0 else root_hz * 1.5) / MIX_RATE
