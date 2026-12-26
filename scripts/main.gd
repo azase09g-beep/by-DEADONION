@@ -621,6 +621,8 @@ func _try_room_interaction() -> bool:
 			if pos.distance_to(Vector2(555, 260)) < 38.0:
 				if inventory_manager.relationship_level("rootling") < 2 or inventory_manager.relationship_level("hush_moth") < 2:
 					message_label.text = "The two companions must trust you before their song can join."
+				elif root_trial == 2:
+					message_label.text = "The Root Ward and Echo Chime remain in harmony."
 				elif root_trial == 1:
 					inventory_manager.puzzle_states["root_hollow_chorus"] = 2
 					inventory_manager.save_game()
@@ -650,7 +652,8 @@ func _try_interact() -> void:
 			inventory_manager.record_event("relic_" + item_id, "Recovered: " + inventory_manager.item_name(item_id) + ".")
 			message_label.text = "Added: " + inventory_manager.item_name(item_id)
 			if is_instance_valid(ambience_audio):
-				ambience_audio.call("play_sfx", "pickup")
+				var pickup_cue := "secret_chime" if item_id == "rootheart_lantern" or item_id == "mothsong_spindle" else "pickup"
+				ambience_audio.call("play_sfx", pickup_cue)
 			_update_inventory_ui()
 			queue_redraw()
 		else:
