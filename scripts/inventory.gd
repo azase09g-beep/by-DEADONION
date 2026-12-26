@@ -12,7 +12,9 @@ const ITEMS := {
 	"old_charm": {"name": "Old Charm", "description": "A cracked charm tied with burgundy thread.", "kind": "charm", "effect": "Passive: +5% movement. Active: Quiet Ward reveals runes."},
 	"ember_locket": {"name": "Ember Locket", "description": "A tiny furnace glows behind cloudy glass.", "kind": "charm", "effect": "Passive: +15% movement. Active: Ember Heart grants a speed surge."},
 	"dusk_focus": {"name": "Dusk Focus", "description": "A dark crystal that sharpens the mage's sense of direction.", "kind": "focus", "effect": "Passive: +8% movement. Active: Dusk Map outlines creature paths."},
-	"rootweave_cloak": {"name": "Rootweave Mantle", "description": "A mantle woven from silver roots. It moves when no wind blows.", "kind": "cloak", "effect": "Passive: +15% movement. Active: Mothstep grants a swift passage."}
+	"rootweave_cloak": {"name": "Rootweave Mantle", "description": "A mantle woven from silver roots. It moves when no wind blows.", "kind": "cloak", "effect": "Passive: +15% movement. Active: Mothstep grants a swift passage."},
+	"dewglass_seed": {"name": "Dewglass Seed", "description": "A translucent seed holding the green hush of the conservatory.", "kind": "quest", "effect": "Secret keepsake: its light records the Root Hollow's quiet growth."},
+	"echo_thimble": {"name": "Echo Thimble", "description": "A tiny silver cup that catches one forgotten note.", "kind": "quest", "effect": "Secret keepsake: it preserves a fragment of the Hush Moth's song."}
 }
 var items: Array[String] = []
 var equipped: Dictionary = {"charm": "", "focus": "", "cloak": ""}
@@ -100,6 +102,16 @@ func save_game() -> void:
 func switch_slot(slot: int) -> void:
 	save_game()
 	load_game(slot)
+
+func relationship_level(creature_id: String) -> int:
+	return clampi(int(puzzle_states.get("relationship_" + creature_id, 0)), 0, 3)
+
+func improve_relationship(creature_id: String, amount: int = 1) -> int:
+	var key := "relationship_" + creature_id
+	var next_level := clampi(int(puzzle_states.get(key, 0)) + amount, 0, 3)
+	puzzle_states[key] = next_level
+	save_game()
+	return next_level
 
 func has_quest_flag(flag: String) -> bool:
 	return quest_flags.has(flag)
