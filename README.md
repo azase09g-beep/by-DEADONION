@@ -83,3 +83,9 @@ Source files were read back from GitHub after editing and static consistency che
 - After completing the Root Ward and Echo Chime duet, play the three glass leaves in the order **right → left → centre**.
 - The sequence persists in the active save slot. Completing it reveals the Silver Fern Heart and Hush Bell Fragment, with separate journal entries.
 - Each of the six rooms now has its own four-note procedural motif layered over its existing root, fifth, third and ambient texture. The room crossfade and existing companion sound cues remain intact.
+
+
+## Fivefold Concordance
+- A third Root Hollow trial unlocks after the Glass Leaf Memory. It asks for three trusted companions, then a right → centre → left sequence across the three suspended sigils.
+- The Fivefold Seed and Concordance Compass appear only after the trial is complete. Both are stored as ordinary quest keepsakes and recorded in the field journal.
+- Completing the Concordance activates a subtle extra harmonic layer in the Silent Conservatory theme. The layer is restored from the active save slot when the game starts or a different slot is selected.
