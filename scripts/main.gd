@@ -13,7 +13,9 @@ const PICKUPS := [
 	{"id": "dewglass_seed", "room": 5, "position": Vector2(535, 185), "color": "#b8d9a4", "requires": "conservatory_secret_open", "requires_bloom": true},
 	{"id": "echo_thimble", "room": 5, "position": Vector2(565, 205), "color": "#a9c5d8", "requires": "conservatory_secret_open", "requires_bloom": true},
 	{"id": "rootheart_lantern", "room": 5, "position": Vector2(530, 230), "color": "#b6d58b", "requires": "root_hollow_chorus_solved", "requires_bloom": true},
-	{"id": "mothsong_spindle", "room": 5, "position": Vector2(610, 220), "color": "#c8b8dc", "requires": "root_hollow_chorus_solved", "requires_bloom": true}
+	{"id": "mothsong_spindle", "room": 5, "position": Vector2(610, 220), "color": "#c8b8dc", "requires": "root_hollow_chorus_solved", "requires_bloom": true},
+	{"id": "silver_fern_heart", "room": 5, "position": Vector2(505, 205), "color": "#a9d0b3", "requires": "root_hollow_memory_solved", "requires_bloom": true},
+	{"id": "hush_bell_fragment", "room": 5, "position": Vector2(590, 205), "color": "#d1c3e3", "requires": "root_hollow_memory_solved", "requires_bloom": true}
 ]
 var player: CharacterBody2D
 var room_index := 0
@@ -376,6 +378,9 @@ func _process(delta: float) -> void:
 	elif room_index == 5 and inventory_manager.has_quest_flag("conservatory_secret_open") and player.global_position.distance_to(Vector2(555, 260)) < 38.0:
 		message_label.text = "E / TAP — Call the Hush Moth · Echo Chime"
 		interact_button.visible = true
+	elif room_index == 5 and inventory_manager.has_quest_flag("root_hollow_chorus_solved") and _near_any_point([Vector2(500, 175), Vector2(540, 175), Vector2(580, 175)], 30.0):
+		message_label.text = "E / TAP — Play the three glass leaves"
+		interact_button.visible = true
 	elif gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
@@ -636,6 +641,32 @@ func _try_room_interaction() -> bool:
 					ambience_audio.call("play_sfx", "moth_echo")
 				queue_redraw()
 				return true
+		if inventory_manager.has_quest_flag("root_hollow_chorus_solved"):
+			var glass_points := [Vector2(500, 175), Vector2(540, 175), Vector2(580, 175)]
+			for glass_index in range(glass_points.size()):
+				if pos.distance_to(glass_points[glass_index]) < 30.0:
+					if inventory_manager.has_quest_flag("root_hollow_memory_solved"):
+						message_label.text = "The three glass leaves hold their final chord."
+						return true
+					var glass_sequence := [2, 0, 1]
+					var glass_progress := int(inventory_manager.puzzle_states.get("root_hollow_glass", 0))
+					if glass_index == glass_sequence[clampi(glass_progress, 0, 2)]:
+						glass_progress += 1
+						inventory_manager.puzzle_states["root_hollow_glass"] = glass_progress
+						inventory_manager.save_game()
+						message_label.text = "A glass leaf sings. %d / 3" % glass_progress
+						ambience_audio.call("play_sfx", "secret_chime")
+						if glass_progress >= 3:
+							inventory_manager.record_event("root_hollow_memory_solved", "The three glass leaves answered right, left, centre. The Silver Fern Heart and Hush Bell Fragment emerged from the final chord.")
+							message_label.text = "The final chord reveals two hidden keepsakes."
+							ambience_audio.call("play_sfx", "glass_chorus")
+					else:
+						inventory_manager.puzzle_states["root_hollow_glass"] = 0
+						inventory_manager.save_game()
+						message_label.text = "The glass leaves fall silent. The sequence begins again."
+						ambience_audio.call("play_sfx", "mirror")
+					queue_redraw()
+					return true
 	return false
 
 func _try_interact() -> void:
@@ -907,6 +938,9 @@ func _update_journal_ui() -> void:
 		["root_hollow_chorus_solved", "Complete the Root Ward and Echo Chime duet"],
 		["relic_rootheart_lantern", "Recover the Rootheart Lantern"],
 		["relic_mothsong_spindle", "Recover the Mothsong Spindle"],
+		["root_hollow_memory_solved", "Play the three glass leaves in the correct order"],
+		["relic_silver_fern_heart", "Recover the Silver Fern Heart"],
+		["relic_hush_bell_fragment", "Recover the Hush Bell Fragment"],
 		["creature_candle_wisp", "Observe the Candle Wisp"],
 		["creature_hush_moth", "Observe the Hush Moth"],
 		["creature_rootling", "Observe the Rootling"],
@@ -1242,6 +1276,16 @@ func _draw_silent_conservatory() -> void:
 			for i in range(5):
 				var chorus_angle := ambient_clock * 0.7 + float(i) * TAU / 5.0
 				draw_rect(Rect2(520 + cos(chorus_angle) * 30.0, 242 + sin(chorus_angle) * 8.0, 2, 2), Color("#e4d7a7"))
+		if inventory_manager.has_quest_flag("root_hollow_chorus_solved"):
+			var glass_progress := int(inventory_manager.puzzle_states.get("root_hollow_glass", 0))
+			for i in range(3):
+				var leaf_x := 492.0 + float(i) * 40.0
+				var leaf_color := Color("#d9e9c5") if inventory_manager.has_quest_flag("root_hollow_memory_solved") or i < glass_progress else Color("#687c67")
+				var leaf_sway := sin(ambient_clock * 1.4 + float(i)) * 2.0
+				draw_line(Vector2(leaf_x, 178), Vector2(leaf_x + leaf_sway, 160), leaf_color, 2.0)
+				draw_rect(Rect2(leaf_x - 2, 157, 5, 4), leaf_color)
+			if inventory_manager.has_quest_flag("root_hollow_memory_solved"):
+				draw_circle(Vector2(540, 172), 26.0 + sin(ambient_clock * 2.0) * 3.0, Color(0.76, 0.86, 0.72, 0.12))
 	draw_string(ThemeDB.fallback_font, Vector2(275, 218), "THE SILENT BLOOM", HORIZONTAL_ALIGNMENT_CENTER, 90.0, 8, Color("#c1d6ad"))
 
 func _draw_secret_room() -> void:
