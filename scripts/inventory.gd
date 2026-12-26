@@ -285,6 +285,7 @@ func grant_ngplus_companion_reward(companion_id: String) -> bool:
 	puzzle_states[reward_key] = true
 	puzzle_states["ngplus_meta_reward_" + companion_id] = true
 	puzzle_states["ngplus_reward_shards"] = int(puzzle_states.get("ngplus_reward_shards", 0)) + 1
+	puzzle_states["stat_companion_blessings"] = int(puzzle_states.get("stat_companion_blessings", 0)) + 1
 	var cycle := new_game_plus_cycle()
 	record_event("ngplus_reward_" + companion_id + "_cycle_" + str(cycle), "Companion reward earned: " + companion_id.replace("_", " ").capitalize() + ".")
 	save_game()
