@@ -767,6 +767,10 @@ func _process(delta: float) -> void:
 	if guardian_ascension_cinematic_time > 0.0:
 		guardian_ascension_cinematic_time = maxf(0.0, guardian_ascension_cinematic_time - delta)
 		queue_redraw()
+		if guardian_ascension_cinematic_time <= 0.0 and guardian_ascension_started:
+			guardian_ascension_started = false
+			if is_instance_valid(ambience_audio):
+				ambience_audio.call("set_guardian_ascension", false)
 	playtime_tick += delta
 	if playtime_tick >= 1.0:
 		var elapsed_seconds := int(playtime_tick)
@@ -1514,11 +1518,11 @@ func _try_room_interaction() -> bool:
 						inventory_manager.puzzle_states["ngplus_reward_shards"] = int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)) + 1
 						inventory_manager.save_game()
 						message_label.text = "THE AFTERGLOW SHEDS ITS OLD FORM. THE LAST LIGHT REMAINS — THE CROWN IS YOURS."
-			guardian_ascension_cinematic_time = 7.5
-			guardian_ascension_started = true
-			if is_instance_valid(ambience_audio):
-				ambience_audio.call("set_guardian_ascension", true)
-				ambience_audio.call("play_sfx", "guardian_ascension")
+						guardian_ascension_cinematic_time = 7.5
+						guardian_ascension_started = true
+						if is_instance_valid(ambience_audio):
+							ambience_audio.call("set_guardian_ascension", true)
+							ambience_audio.call("play_sfx", "guardian_ascension")
 						_try_unlock_cycle_secret_ending()
 				else:
 					inventory_manager.puzzle_states["ngplus_boss_sequence"] = 0
@@ -2472,7 +2476,7 @@ func _execute_companion_target_action() -> void:
 		companion_combat_effect_time = 1.1
 		companion_attack_anim = 0.62
 		if int(target.hp) <= 0:
-			target.alive = false
+			_begin_hostile_death(target)
 			_grant_combat_reward(target)
 			message_label.text = companion_id.replace("_", " ").to_upper() + " defeats " + str(target.name) + "."
 		else:
@@ -2632,7 +2636,7 @@ func _perform_combat_cast(relic_id: String) -> void:
 	companion_combat_effect_time = 0.85
 	companion_attack_anim = 0.5
 	if int(enemy.hp) <= 0:
-		enemy.alive = false
+		_begin_hostile_death(enemy)
 		_grant_combat_reward(enemy)
 		message_label.text = str(enemy.name) + " fades into quiet motes. " + message_label.text
 	else:
@@ -3834,7 +3838,7 @@ func _begin_hostile_death(enemy: Dictionary) -> void:
 	enemy.death_time = 0.0
 	enemy.windup = 0.0
 	enemy.recovery = 0.0
-	hostile_death_effects.append({"position": enemy.position, "kind": str(enemy.kind), "time": 0.0, "life": 0.9})
+	hostile_death_effects.append({"position": enemy.position, "kind": str(enemy.kind), "room": int(enemy.room), "time": 0.0, "life": 0.9})
 	queue_redraw()
 
 func _update_hostile_death_effects(delta: float) -> void:
