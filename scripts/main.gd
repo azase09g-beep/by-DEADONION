@@ -49,6 +49,9 @@ var ability_cycle_button: Button
 var ability_cycle_index := 0
 var creatures: Array[Dictionary] = []
 var companion_textures: Dictionary = {}
+var companion_combo_time := 0.0
+var companion_combo_kind := ""
+var companion_combo_count := 0
 var ability_cooldown := 0.0
 var ability_effect_time := 0.0
 var treasure_reveal_time := 0.0
@@ -726,6 +729,10 @@ func _process(delta: float) -> void:
 	ngplus_boss_animation += delta
 	ability_cooldown = maxf(0.0, ability_cooldown - delta)
 	ability_effect_time = maxf(0.0, ability_effect_time - delta)
+	companion_combo_time = maxf(0.0, companion_combo_time - delta)
+	if companion_combo_time <= 0.0:
+		companion_combo_kind = ""
+		companion_combo_count = 0
 	treasure_reveal_time = maxf(0.0, treasure_reveal_time - delta)
 	rune_reveal_time = maxf(0.0, rune_reveal_time - delta)
 	creature_reveal_time = maxf(0.0, creature_reveal_time - delta)
@@ -2183,6 +2190,8 @@ func _draw() -> void:
 	_draw_pickups()
 	_draw_chests()
 	_draw_creatures()
+	if companion_combo_time > 0.0:
+		_draw_companion_concordance_effect()
 	if bool(inventory_manager.puzzle_states.get("ngplus_crown_unlocked", false)):
 		_draw_ngplus_crown_reward()
 	if inventory_manager.new_game_plus_cycle() > 0:
@@ -2260,8 +2269,35 @@ func _activate_ability() -> void:
 			ability_effect_time = 2.2
 			message_label.text = "MOTHSTEP — slip swiftly between the old stones."
 			inventory_manager.record_event("ability_mothstep", "Rootweave Mantle awakened: Mothstep grants a brief swift passage.")
+	_trigger_companion_concordance(relic_id)
 	_update_journal_ui()
 	queue_redraw()
+
+func _trigger_companion_concordance(relic_id: String) -> void:
+	var bonded_ids: Array[String] = []
+	for creature in creatures:
+		var creature_id := str(creature.id)
+		if inventory_manager.relationship_level(creature_id) >= 2 or inventory_manager.has_quest_flag("bond_" + creature_id):
+			bonded_ids.append(creature_id)
+	companion_combo_count = bonded_ids.size()
+	if companion_combo_count < 2:
+		return
+	companion_combo_time = 3.2 if companion_combo_count < 5 else 5.0
+	concordance_pulse_time = maxf(concordance_pulse_time, companion_combo_time)
+	concordance_animation_time = 0.0
+	creature_reveal_time = maxf(creature_reveal_time, 2.8)
+	if companion_combo_count >= 5:
+		companion_combo_kind = "fivefold_chorus"
+		message_label.text = "FIVEFOLD CHORUS — all five bonds answer the relic."
+		inventory_manager.record_event("companion_combo_fivefold", "All five companions joined their light in a Fivefold Chorus.")
+	elif companion_combo_count >= 3:
+		companion_combo_kind = "rootstone_resonance"
+		message_label.text = "ROOTSTONE RESONANCE — three companion bonds strengthen the relic."
+		inventory_manager.record_event("companion_combo_triple", "Three companions combined their resonance with a relic ability.")
+	else:
+		companion_combo_kind = "ember_moon_echo"
+		message_label.text = "EMBER-MOON ECHO — two companion bonds echo the relic."
+		inventory_manager.record_event("companion_combo_pair", "Two companions combined their resonance with a relic ability.")
 
 func _toggle_journal() -> void:
 	journal_mode = "field"
@@ -2458,7 +2494,9 @@ func _update_creatures(delta: float) -> void:
 		if room_index == int(creature.room) and is_friendly:
 			pos = pos.move_toward(player.global_position + Vector2(0, -24), delta * (9.0 if is_bonded else 3.5))
 		creature.position = pos
-		creature.anim_frame = int(floor(float(creature.phase) * (9.0 if is_friendly else 7.0))) % 4
+		var animation_rate := 12.0 if companion_combo_time > 0.0 else (8.5 if is_friendly else 5.0)
+		creature.anim_frame = int(floor(float(creature.phase) * animation_rate)) % 4
+		creature.anim_state = "ability" if companion_combo_time > 0.0 else ("companion" if is_bonded else ("curious" if is_friendly else "idle"))
 		creature.mood = "companion" if is_bonded else ("friendly" if is_friendly else ("curious" if room_index == int(creature.room) and pos.distance_to(player.global_position) < 82.0 else "idle"))
 		if room_index == int(creature.room) and pos.distance_to(player.global_position) < 56.0 and not bool(creature.get("discovered", false)):
 			creature.discovered = true
@@ -2548,7 +2586,6 @@ func _draw_companion_sprite(companion_id: String, center: Vector2, frame: int) -
 	draw_texture_rect(texture, Rect2(-sprite_size * 0.5, sprite_size), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-func _draw_companion_animation(creature: Dictionary, p: Vector2, frame: int) -> void:
 	var pulse := sin(float(creature.phase) * 4.0)
 	match str(creature.id):
 		"candle_wisp":
@@ -2597,6 +2634,21 @@ func _draw_companion_animation(creature: Dictionary, p: Vector2, frame: int) -> 
 			"veil_watcher":
 				draw_rect(Rect2(p.x - 16, p.y - 8 - float(frame % 2) * 2.0, 3, 14), glow)
 				draw_rect(Rect2(p.x + 13, p.y - 8 + float(frame % 2) * 2.0, 3, 14), glow)
+
+func _draw_companion_concordance_effect() -> void:
+	if not is_instance_valid(player):
+		return
+	var center := player.global_position
+	var strength := clampf(companion_combo_time / 5.0, 0.0, 1.0)
+	var radius := 25.0 + sin(concordance_animation_time * 5.0) * 4.0
+	var ring_color := Color("#f0d59a") if companion_combo_kind == "fivefold_chorus" else Color("#bba5d7")
+	draw_arc(center, radius, 0.0, TAU, 36, Color(ring_color.r, ring_color.g, ring_color.b, 0.45 * strength), 2.0)
+	for ray in range(companion_combo_count):
+		var angle := concordance_animation_time * 1.8 + float(ray) * TAU / float(maxi(1, companion_combo_count))
+		var start := center + Vector2(cos(angle), sin(angle)) * 13.0
+		var finish := center + Vector2(cos(angle), sin(angle)) * (radius + 10.0)
+		draw_line(start, finish, Color(ring_color.r, ring_color.g, ring_color.b, 0.72 * strength), 2.0)
+		draw_rect(Rect2(finish - Vector2(2, 2), Vector2(4, 4)), Color("#fff0cf"))
 
 func _draw_ambient() -> void:
 	if room_index == 9:
