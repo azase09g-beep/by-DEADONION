@@ -4090,17 +4090,17 @@ func _resolve_guardian_attack() -> void:
 			var radius := 112.0 if boss_phase == 1 else (136.0 if boss_phase == 2 else 148.0)
 			hit = player.global_position.distance_to(center) <= radius
 		"root_lash":
-			var offset := player.global_position - center
-			hit = absf(offset.x) < 30.0 or absf(offset.y) < 30.0
+			var root_offset := player.global_position - center
+			hit = absf(root_offset.x) < 30.0 or absf(root_offset.y) < 30.0
 		"mirror_lance":
 			hit = player.global_position.distance_to(guardian_attack_target) <= 64.0
 		"mirror_split":
-			var offset := player.global_position - center
-			hit = absf(offset.x - offset.y) < 28.0 or absf(offset.x + offset.y) < 28.0
+			var mirror_offset := player.global_position - center
+			hit = absf(mirror_offset.x - mirror_offset.y) < 28.0 or absf(mirror_offset.x + mirror_offset.y) < 28.0
 		"cross":
-			var offset := player.global_position - center
+			var cross_offset := player.global_position - center
 			var lane_width := 23.0 if boss_phase < 3 else 30.0
-			hit = absf(offset.x) < lane_width or absf(offset.y) < lane_width
+			hit = absf(cross_offset.x) < lane_width or absf(cross_offset.y) < lane_width
 		"seeking":
 			var radius := 62.0 if boss_phase < 3 else 78.0
 			hit = player.global_position.distance_to(guardian_attack_target) <= radius
@@ -4236,7 +4236,10 @@ func _draw_afterglow_boss() -> void:
 		for heart in range(maximum):
 			draw_rect(Rect2(256 + heart * 19, 278, 15, 5), Color("#d78aa9") if heart < remaining else Color("#493342"))
 	draw_string(ThemeDB.fallback_font, Vector2(238, 312), "HEART OF AFTERGLOW · %s" % ["STORY", "STANDARD", "ECLIPSE"][inventory_manager.difficulty_level()], HORIZONTAL_ALIGNMENT_CENTER, 164.0, 10, Color("#e2cde9"))
-	draw_string(ThemeDB.fallback_font, Vector2(250, 334), "DODGE THE RED PULSE · STRIKE THE LIT RUNE", HORIZONTAL_ALIGNMENT_CENTER, 170.0, 8, Color("#b8a8c9"))
+	draw_string(ThemeDB.fallback_font, Vector2(250, 334), "DODGE THE PHASE ATTACK · STRIKE THE LIT RUNE", HORIZONTAL_ALIGNMENT_CENTER, 170.0, 8, Color("#b8a8c9"))
+	if inventory_manager.has_quest_flag("ending_cycle_secret"):
+		draw_arc(Vector2(580, 300), 22.0 + sin(ambient_clock * 3.0) * 4.0, 0.0, TAU, 32, Color("#d8d0ff"), 2.0)
+		draw_string(ThemeDB.fallback_font, Vector2(516, 266), "SIXTH LIGHT", HORIZONTAL_ALIGNMENT_CENTER, 128, 9, Color("#e8e2ff"))
 func _draw_afterglow_chamber() -> void:
 	draw_rect(Rect2(0, 48, 640, 312), Color("#100f1b"))
 	for x in range(24, 640, 32):
