@@ -2146,6 +2146,7 @@ func _notification(what: int) -> void:
 
 func _draw() -> void:
 	_draw_floor()
+	_draw_material_detail_pass()
 	if room_index == 2:
 		_draw_secret_room()
 	_draw_back_wall()
@@ -2190,7 +2191,6 @@ func _draw() -> void:
 		_draw_ending_cinematic()
 	if room_index == 1:
 		_draw_second_room()
-	_draw_material_detail_pass()
 
 
 func _equipped_ability_ids() -> Array[String]:
