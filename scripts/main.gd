@@ -2566,7 +2566,7 @@ func _build_companion_textures() -> void:
 			for state_index in range(4):
 				var atlas_texture := AtlasTexture.new()
 				atlas_texture.atlas = companion_animation_atlas
-				atlas_texture.region = Rect2(state_index * 32, index * 32, 32, 32)
+				atlas_texture.region = Rect2(state_index * 64, index * 64, 64, 64)
 				frames.append(atlas_texture)
 			companion_animation_frames[companion_ids[index]] = frames
 		var fallback := AtlasTexture.new()
