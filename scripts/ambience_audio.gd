@@ -1,9 +1,9 @@
 extends Node
 
 const MIX_RATE := 22050.0
-const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65, 46.25, 36.71]
-const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4, 69.3, 55.0]
-const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0, 55.0, 46.25]
+const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65, 46.25, 36.71, 58.27]
+const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4, 69.3, 55.0, 87.31]
+const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0, 55.0, 46.25, 69.3]
 const THEME_MOTIFS := [
 	[0, 7, 12, 7],
 	[0, 3, 7, 10],
@@ -14,7 +14,8 @@ const THEME_MOTIFS := [
 	[0, 4, 11, 7],
 	[0, 3, 10, 15],
 	[0, 7, 3, 10],
-	[0, 5, 2, 9]
+	[0, 5, 2, 9],
+	[0, 2, 5, 9]
 ]
 var player: AudioStreamPlayer
 var playback: AudioStreamGeneratorPlayback
@@ -31,6 +32,7 @@ var secret_harmony_enabled := false
 var final_harmony_enabled := false
 var ending_harmony_enabled := false
 var ending_variant := "dawn"
+var ending_scene_phase := 0
 
 func _ready() -> void:
 	var generator := AudioStreamGenerator.new()
@@ -62,9 +64,12 @@ func set_ending_harmony(enabled: bool) -> void:
 func set_ending_variant(variant: String) -> void:
 	ending_variant = variant if variant in ["dawn", "release", "secret"] else "dawn"
 
+func set_ending_scene_phase(phase_index: int) -> void:
+	ending_scene_phase = clampi(phase_index, 0, 6)
+
 func play_scene_transition(from_room: int, to_room: int) -> void:
 	if from_room >= 7 and to_room >= 7 and from_room != to_room:
-		play_sfx("memory_transition")
+		play_sfx("afterglow_transition" if to_room == 10 else "memory_transition")
 
 func play_sfx(kind: String) -> void:
 	match kind:
@@ -144,6 +149,10 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 261.63
 			cue_level = 0.12
 			cue_time = 1.1
+		"afterglow_transition":
+			cue_frequency = 349.23
+			cue_level = 0.15
+			cue_time = 1.7
 		_:
 			cue_frequency = 330.0
 			cue_level = 0.10
@@ -197,6 +206,8 @@ func _process(delta: float) -> void:
 				room_motif = (sin(note_phase * 0.31) + sin(note_phase * 0.47)) * 0.0035
 			9:
 				room_motif = (sin(note_phase * 0.2) + sin(note_phase * 0.3) + sin(note_phase * 0.5)) * 0.0038
+			10:
+				room_motif = (sin(note_phase * 0.22) + sin(note_phase * 0.34) + sin(note_phase * 0.56) + sin(note_phase * 0.82)) * 0.0041
 		var hollow_harmony := (sin(phase * 2.41) * 0.0025 + sin(phase * 3.17) * 0.0018) if secret_harmony_enabled and theme_room == 5 else 0.0
 		var final_harmony := (sin(phase * 1.37) * 0.0028 + sin(phase * 2.09) * 0.0022 + sin(phase * 3.71) * 0.0015) if final_harmony_enabled and theme_room == 7 else 0.0
 		var keeper_harmony := (sin(phase * 1.73) * 0.0026 + sin(phase * 2.67) * 0.0019) if final_harmony_enabled and theme_room == 8 else 0.0
@@ -209,7 +220,12 @@ func _process(delta: float) -> void:
 				"secret":
 					variant_harmony = sin(phase * 1.91) * 0.0030 + sin(phase * 2.87) * 0.0022 + sin(phase * 4.13) * 0.0012
 		var secret_vow_tone := sin(phase * 1.57) * 0.0017 if ending_variant == "secret" and theme_room == 8 else 0.0
-		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone, -0.3, 0.3)
+		var cinematic_harmony := 0.0
+		if ending_scene_phase > 0:
+			var scene_root := [1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0][ending_scene_phase]
+			cinematic_harmony = sin(phase * scene_root) * 0.0022 + sin(phase * scene_root * 1.5) * 0.0013
+		var afterglow_tone := (sin(note_phase * 0.18) + sin(note_phase * 0.27)) * 0.003 if theme_room == 10 else 0.0
+		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone + cinematic_harmony + afterglow_tone, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
 		note_phase += TAU * (fifth_hz if int(elapsed / 8.0) % 2 == 0 else root_hz * 1.5) / MIX_RATE
