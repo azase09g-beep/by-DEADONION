@@ -64,3 +64,9 @@ Source files were read back from GitHub after editing and static consistency che
 - Each conversation offers a trust-building choice or a request for a clue. Trust changes the creature's movement so it approaches rather than keeping its previous distance. Each creature shares a different clue.
 - After solving the Rain Archive mirrors and asking the Veil Watcher about the hidden room, seek a concealed seam at the far-right edge of the Archive. It leads to the Silent Conservatory and its journal-only Silent Bloom discovery.
 - Each room has its own generated musical root and ambient layer. Room changes switch the theme without restarting the audio player.
+
+
+## Living Conservatory secrets
+- Environmental pixel animation now changes by room: drifting embers, swaying roots, reliquary dust rings, bell echoes, archive rain and ripples, and orbiting conservatory petals.
+- Creature relationships have three persistent stages: Unknown, Familiar, Trusted and Devoted. Repeated trust choices advance the bond; familiar creatures approach gently, while trusted companions follow more closely.
+- In the Silent Conservatory, find the bloom and earn the Rootling's and Hush Moth's trust. Their combined help reveals the Root Hollow, where two secret keepsakes can be recovered: the Dewglass Seed and Echo Thimble.
