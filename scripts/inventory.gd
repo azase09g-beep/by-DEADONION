@@ -222,6 +222,11 @@ func _refresh_achievements() -> void:
 	var endings := stat_value("endings_unlocked")
 	var trials := stat_value("afterglow_trials")
 	var epilogues := stat_value("epilogue_interactions")
+	var all_ngplus_rooms := bool(puzzle_states.get("ngplus_meta_room_11", false)) and bool(puzzle_states.get("ngplus_meta_room_12", false)) and bool(puzzle_states.get("ngplus_meta_room_13", false))
+	var all_ngplus_companions := true
+	for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+		if not bool(puzzle_states.get("ngplus_meta_companion_" + companion_id, false)):
+			all_ngplus_companions = false
 	var achievements := [
 		["first_steps", has_quest_flag("room_seen_0"), "FIRST STEPS — Enter the Hollow Sanctum."],
 		["five_rooms", rooms >= 5, "ROOMKEEPER — Discover five rooms."],
@@ -237,10 +242,10 @@ func _refresh_achievements() -> void:
 		["five_devoted", devoted_count >= 5, "FIVE DEVOTED — Deepen every companion bond."],
 		["epilogue_circle", epilogues >= 5, "STILL TOGETHER — Share a post-finale moment with every companion."],
 		["first_cycle", int(puzzle_states.get("ngplus_cycle", 0)) >= 1, "SECOND STORY — Begin a New Game+ cycle."],
-		["five_companion_trials", stat_value("ngplus_companion_quests") >= 5, "FIVE PROMISES — Complete every companion trial."],
+		["five_companion_trials", all_ngplus_companions, "FIVE PROMISES — Complete every companion trial."],
 		["afterglow_boss", has_quest_flag("ngplus_boss_complete"), "THE LAST ECHO — Resolve the Afterglow guardian."],
 		["two_cycles", int(puzzle_states.get("ngplus_cycle", 0)) >= 2, "WORLDS WITHIN WORLDS — Begin a second New Game+ cycle."],
-		["three_secrets", stat_value("ngplus_secret_rooms") >= 3, "HIDDEN HORIZONS — Discover all three new chambers."]
+		["three_secrets", all_ngplus_rooms, "HIDDEN HORIZONS — Discover all three new chambers."]
 	]
 	for achievement in achievements:
 		var achievement_id := str(achievement[0])
@@ -249,6 +254,18 @@ func _refresh_achievements() -> void:
 			journal_entries.append("Achievement unlocked: " + str(achievement[2]))
 			if journal_entries.size() > 40:
 				journal_entries.pop_front()
+
+func mark_ngplus_room_found(room_id: int) -> void:
+	if room_id >= 11 and room_id <= 13:
+		puzzle_states["ngplus_meta_room_" + str(room_id)] = true
+		_refresh_achievements()
+		save_game()
+
+func mark_ngplus_companion_complete(companion_id: String) -> void:
+	if companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+		puzzle_states["ngplus_meta_companion_" + companion_id] = true
+		_refresh_achievements()
+		save_game()
 
 func new_game_plus_cycle() -> int:
 	return maxi(0, int(puzzle_states.get("ngplus_cycle", 0)))
