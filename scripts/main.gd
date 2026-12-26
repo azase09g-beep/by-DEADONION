@@ -445,6 +445,8 @@ func _try_interact() -> void:
 		if inventory_manager.add_item(item_id):
 			inventory_manager.record_event("relic_" + item_id, "Recovered: " + inventory_manager.item_name(item_id) + ".")
 			message_label.text = "Added: " + inventory_manager.item_name(item_id)
+			if is_instance_valid(ambience_audio):
+				ambience_audio.call("play_sfx", "pickup")
 			_update_inventory_ui()
 			queue_redraw()
 		else:
@@ -457,6 +459,8 @@ func _try_interact() -> void:
 			inventory_manager.mark_chest_opened(str(chest.id))
 			inventory_manager.record_event("chest_" + str(chest.id), "Opened " + str(chest.name) + " and recovered " + inventory_manager.item_name(reward) + ".")
 			message_label.text = "Found: " + inventory_manager.item_name(reward)
+			if is_instance_valid(ambience_audio):
+				ambience_audio.call("play_sfx", "pickup")
 			_update_inventory_ui()
 			queue_redraw()
 		else:
@@ -468,6 +472,8 @@ func _try_interact() -> void:
 		inventory_manager.save_game()
 		inventory_manager.record_event("altar_awakened", "The forgotten altar answered with a quiet pulse.")
 		message_label.text = "The runes awaken. A quiet pulse answers."
+		if is_instance_valid(ambience_audio):
+			ambience_audio.call("play_sfx", "bell")
 		queue_redraw()
 	elif room_index == 1 and player.global_position.distance_to(Vector2(580, 300)) < 48.0 and inventory_manager.secret_unlocked:
 		_change_room(2)
@@ -483,7 +489,7 @@ func _change_room(target_room: int) -> void:
 	elif room_index == 1:
 		player.global_position = Vector2(320, 300)
 	elif room_index == 3:
-		player.global_position = Vector2(90, 300)
+		player.global_position = Vector2(320, 300)
 	elif room_index == 4:
 		player.global_position = Vector2(320, 300)
 	else:
