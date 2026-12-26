@@ -447,13 +447,14 @@ func _open_creature_dialogue(creature: Dictionary) -> void:
 func _choose_dialogue(choice_index: int) -> void:
 	if active_dialogue_id.is_empty() or choice_index < 0 or choice_index > 1:
 		return
-	var creature_name := str({
+	var creature_names := {
 		"candle_wisp": "Candle Wisp",
 		"hush_moth": "Hush Moth",
 		"rootling": "Rootling",
 		"stone_listener": "Stone Listener",
 		"veil_watcher": "Veil Watcher"
-	}.get(active_dialogue_id, "Presence"))
+	}
+	var creature_name := str(creature_names.get(active_dialogue_id, "Presence"))
 	if choice_index == 0:
 		inventory_manager.record_event("bond_" + active_dialogue_id, creature_name + " now regards the wanderer with a little more trust.")
 		var bond_lines := {
