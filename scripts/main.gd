@@ -59,6 +59,11 @@ var companion_combo_stage := "idle"
 var companion_combo_stage_index := 0
 var companion_combo_participants: Array[String] = []
 var companion_combo_relic := ""
+var companion_combat_index := 0
+var companion_combat_effect_time := 0.0
+var companion_combat_effect_kind := ""
+var companion_combat_target_position := Vector2.ZERO
+var companion_combat_target_type := ""
 var ability_cooldown := 0.0
 var ability_effect_time := 0.0
 var treasure_reveal_time := 0.0
@@ -756,6 +761,10 @@ func _process(delta: float) -> void:
 			companion_combo_stage_index = -1
 			companion_combo_participants.clear()
 			companion_combo_relic = ""
+	companion_combat_effect_time = maxf(0.0, companion_combat_effect_time - delta)
+	if companion_combat_effect_time <= 0.0:
+		companion_combat_effect_kind = ""
+		companion_combat_target_type = ""
 	treasure_reveal_time = maxf(0.0, treasure_reveal_time - delta)
 	rune_reveal_time = maxf(0.0, rune_reveal_time - delta)
 	creature_reveal_time = maxf(0.0, creature_reveal_time - delta)
@@ -2213,6 +2222,7 @@ func _draw() -> void:
 	_draw_pickups()
 	_draw_chests()
 	_draw_creatures()
+	_draw_companion_target_effect()
 	if companion_combo_time > 0.0:
 		_draw_companion_concordance_effect()
 	if bool(inventory_manager.puzzle_states.get("ngplus_crown_unlocked", false)):
@@ -2293,6 +2303,7 @@ func _activate_ability() -> void:
 			message_label.text = "MOTHSTEP — slip swiftly between the old stones."
 			inventory_manager.record_event("ability_mothstep", "Rootweave Mantle awakened: Mothstep grants a brief swift passage.")
 	_trigger_companion_concordance(relic_id)
+	_execute_companion_target_action()
 	_update_journal_ui()
 	queue_redraw()
 
@@ -2326,6 +2337,127 @@ func _trigger_companion_concordance(relic_id: String) -> void:
 		companion_combo_kind = "ember_moon_echo"
 		message_label.text = "EMBER-MOON ECHO — two companion bonds echo the relic."
 		inventory_manager.record_event("companion_combo_pair", "Two companions combined their resonance with a relic ability.")
+
+func _get_bonded_companion_ids() -> Array[String]:
+	var result: Array[String] = []
+	for creature in creatures:
+		var creature_id := str(creature.id)
+		if inventory_manager.relationship_level(creature_id) >= 2 or inventory_manager.has_quest_flag("bond_" + creature_id):
+			result.append(creature_id)
+	return result
+
+func _execute_companion_target_action() -> void:
+	var bonded_ids := _get_bonded_companion_ids()
+	if bonded_ids.is_empty():
+		return
+	var companion_id := bonded_ids[posmod(companion_combat_index, bonded_ids.size())]
+	companion_combat_index = (companion_combat_index + 1) % bonded_ids.size()
+	if room_index == 13 and not inventory_manager.has_quest_flag("ngplus_boss_complete"):
+		var boss_points: Array[Vector2] = [Vector2(200, 220), Vector2(320, 220), Vector2(440, 220)]
+		var target_index := -1
+		var target_distance := 100000.0
+		for index in range(boss_points.size()):
+			var distance := player.global_position.distance_to(boss_points[index])
+			if distance < target_distance:
+				target_distance = distance
+				target_index = index
+		if target_index >= 0 and target_distance <= 150.0:
+			_apply_companion_guardian_strike(companion_id, target_index, boss_points[target_index])
+			return
+	var nearest: Dictionary = {}
+	var nearest_distance := 180.0
+	for creature in creatures:
+		var creature_id := str(creature.id)
+		if int(creature.room) != room_index or not bonded_ids.has(creature_id):
+			continue
+		var distance := player.global_position.distance_to(creature.position)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest = creature
+	if not nearest.is_empty():
+		var ally_id := str(nearest.id)
+		companion_combat_effect_kind = ally_id
+		companion_combat_target_type = "ally"
+		companion_combat_target_position = nearest.position
+		companion_combat_effect_time = 1.25
+		match ally_id:
+			"candle_wisp":
+				ability_effect_time = maxf(ability_effect_time, 1.4)
+				message_label.text = "CANDLE WISP — ember guard surrounds you."
+			"hush_moth":
+				creature_reveal_time = maxf(creature_reveal_time, 2.2)
+				message_label.text = "HUSH MOTH — its wingbeat reveals nearby presences."
+			"rootling":
+				if is_instance_valid(player):
+					player.ability_speed_bonus = maxf(player.ability_speed_bonus, 0.35)
+				ability_effect_time = maxf(ability_effect_time, 1.1)
+				message_label.text = "ROOTLING — living roots steady your steps."
+			"stone_listener":
+				concordance_pulse_time = maxf(concordance_pulse_time, 1.5)
+				message_label.text = "STONE LISTENER — a protective resonance answers."
+			"veil_watcher":
+				creature_reveal_time = maxf(creature_reveal_time, 2.8)
+				message_label.text = "VEIL WATCHER — afterimages expose hidden paths."
+		if is_instance_valid(ambience_audio):
+			ambience_audio.call("play_sfx", "fivefold")
+		queue_redraw()
+
+func _apply_companion_guardian_strike(companion_id: String, boss_index: int, target_position: Vector2) -> void:
+	companion_combat_effect_kind = companion_id
+	companion_combat_target_type = "guardian"
+	companion_combat_target_position = target_position
+	companion_combat_effect_time = 1.0
+	var sequence: Array = _ngplus_boss_sequence()
+	var progress := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0))
+	var expected_index := int(sequence[clampi(progress, 0, sequence.size() - 1)])
+	if boss_index == expected_index:
+		progress += 1
+		inventory_manager.puzzle_states["ngplus_boss_sequence"] = progress
+		message_label.text = str(companion_id.replace("_", " ").to_upper()) + " STRIKES THE GUARDIAN'S MEMORY. %d / %d" % [progress, sequence.size()]
+		if is_instance_valid(ambience_audio):
+			ambience_audio.call("play_sfx", "fivefold")
+		if progress >= sequence.size():
+			inventory_manager.record_event("ngplus_boss_complete", "The Afterglow guardian was resolved through companion combat abilities and the five companions shared memory.")
+			inventory_manager.record_event("ngplus_reward_cycle_" + str(inventory_manager.new_game_plus_cycle()), "New Game+ cycle reward: the Afterglow Crown was earned.")
+			inventory_manager.puzzle_states["ngplus_crown_unlocked"] = true
+			inventory_manager.puzzle_states["ngplus_reward_shards"] = int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)) + 1
+			message_label.text = "THE AFTERGLOW CROWN IS YOURS — the guardian's final ward breaks."
+			_try_unlock_cycle_secret_ending()
+	else:
+		inventory_manager.puzzle_states["ngplus_boss_sequence"] = 0
+		message_label.text = "The guardian deflects the strike. Its rune sequence begins again."
+		if is_instance_valid(ambience_audio):
+			ambience_audio.call("play_sfx", "mirror")
+	inventory_manager.save_game()
+	queue_redraw()
+
+func _draw_companion_target_effect() -> void:
+	if companion_combat_effect_time <= 0.0:
+		return
+	var strength := clampf(companion_combat_effect_time / 1.0, 0.0, 1.0)
+	var pulse := 0.5 + 0.5 * sin(ambient_clock * 17.0)
+	var center := companion_combat_target_position
+	var tint := Color("#f0bd79")
+	match companion_combat_effect_kind:
+		"candle_wisp":
+			tint = Color("#ffc477")
+		"hush_moth":
+			tint = Color("#d9c4ff")
+		"rootling":
+			tint = Color("#a6c985")
+		"stone_listener":
+			tint = Color("#a8d7e8")
+		"veil_watcher":
+			tint = Color("#c8b3e8")
+	var radius := 13.0 + pulse * (12.0 if companion_combat_target_type == "guardian" else 7.0)
+	draw_arc(center, radius, ambient_clock * 2.0, ambient_clock * 2.0 + TAU * 0.82, 28, Color(tint.r, tint.g, tint.b, 0.9 * strength), 3.0)
+	for shard in range(5):
+		var angle := ambient_clock * 2.8 + float(shard) * TAU / 5.0
+		var point := center + Vector2(cos(angle), sin(angle)) * (radius + 5.0)
+		draw_rect(Rect2(point, Vector2(3, 3)), Color(tint.r, tint.g, tint.b, strength))
+	if companion_combat_target_type == "guardian":
+		draw_line(center + Vector2(-18, -18), center + Vector2(18, 18), Color(tint.r, tint.g, tint.b, 0.75 * strength), 2.0)
+		draw_line(center + Vector2(18, -18), center + Vector2(-18, 18), Color(tint.r, tint.g, tint.b, 0.75 * strength), 2.0)
 
 func _toggle_journal() -> void:
 	journal_mode = "field"
