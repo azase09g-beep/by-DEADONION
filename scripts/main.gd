@@ -2586,6 +2586,7 @@ func _draw_companion_sprite(companion_id: String, center: Vector2, frame: int) -
 	draw_texture_rect(texture, Rect2(-sprite_size * 0.5, sprite_size), false)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
+func _draw_companion_animation(creature: Dictionary, p: Vector2, frame: int) -> void:
 	var pulse := sin(float(creature.phase) * 4.0)
 	match str(creature.id):
 		"candle_wisp":
