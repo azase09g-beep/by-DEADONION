@@ -23,7 +23,7 @@ func _ready() -> void:
 	sprite.name = "MageSprite"
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.position = Vector2(0, -5)
-	sprite.scale = Vector2(0.67, 0.67)
+	sprite.scale = Vector2(0.85, 0.85)
 	add_child(sprite)
 	_update_sprite()
 
