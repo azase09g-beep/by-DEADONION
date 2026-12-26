@@ -60,3 +60,8 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [x] Room-specific animated environmental layers across all six rooms
 - [x] Three-stage persistent creature relationship progression
 - [x] Root Hollow secret alcove and two new keepsake items in the Silent Conservatory
+
+- [x] Species-specific companion animation overlays for all five creatures
+- [x] Root Hollow cooperative Root Ward + Echo Chime puzzle with per-slot progress
+- [x] Rootheart Lantern and Mothsong Spindle secret keepsakes
+- [x] Expanded six-room procedural music harmonies and companion ability cues
