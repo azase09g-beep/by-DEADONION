@@ -781,6 +781,20 @@ func _update_ending_cinematic(delta: float) -> void:
 		"DEADONION — CREDITS\nWorld and characters: DEADONION\nThe five voices: Wisp · Moth · Rootling · Listener · Watcher\nThank you for remembering.",
 		"JOURNEY COMPLETE\nThe first story is written. The ten rooms remain open, and a new chamber waits beyond the last page."
 	]
+	if finale_cinematic_stage == 3:
+		if finale_emote_kind == "dawn":
+			captions[3] = "THE FIRST DAWN\nA warm horizon opens. The mage carries the companions into the next world."
+		elif finale_emote_kind == "release":
+			captions[3] = "THE RETURNING VOICES\nThe five companions become the living sounds and lights of every room."
+		else:
+			captions[3] = "THE UNWRITTEN KEEPER\nA sixth light appears beyond the map, and the Rootkeeper entrusts it to you."
+	elif finale_cinematic_stage == 4:
+		if finale_emote_kind == "dawn":
+			captions[4] = "A ROAD REMEMBERED\nThe first dawn travels with you. The five voices remain close."
+		elif finale_emote_kind == "release":
+			captions[4] = "THE WORLD REMEMBERS\nThe companions return to the rooms, and their kindness remains."
+		else:
+			captions[4] = "BEYOND THE LAST PAGE\nThe unwritten memory begins a story no room can contain."
 	dialogue_text.text = captions[finale_cinematic_stage]
 	dialogue_choice_buttons[2].text = "SKIP TO CREDITS" if finale_cinematic_stage < 5 else ("SKIP TO END" if finale_cinematic_stage == 5 else "RETURN TO WORLD")
 	queue_redraw()
