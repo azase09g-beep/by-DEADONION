@@ -2503,7 +2503,7 @@ func _build_companion_textures() -> void:
 	for index in range(companion_ids.size()):
 		var atlas_texture := AtlasTexture.new()
 		atlas_texture.atlas = CHARACTER_ATLAS
-		atlas_texture.region = Rect2(index * 48, 240, 48, 60)
+		atlas_texture.region = Rect2(index * 32, 160, 32, 40)
 		companion_textures[companion_ids[index]] = atlas_texture
 
 func _draw_companion_sprite(companion_id: String, center: Vector2, frame: int) -> void:
