@@ -4,6 +4,14 @@ const MIX_RATE := 22050.0
 const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0]
 const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8]
 const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5]
+const THEME_MOTIFS := [
+	[0, 7, 12, 7],
+	[0, 3, 7, 10],
+	[0, 5, 12, 5],
+	[0, 7, 10, 14],
+	[0, 2, 7, 9],
+	[0, 5, 9, 12]
+]
 var player: AudioStreamPlayer
 var playback: AudioStreamGeneratorPlayback
 var phase := 0.0
@@ -72,6 +80,10 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 1046.5
 			cue_level = 0.13
 			cue_time = 0.72
+		"glass_chorus":
+			cue_frequency = 1318.5
+			cue_level = 0.16
+			cue_time = 1.05
 		_:
 			cue_frequency = 330.0
 			cue_level = 0.10
@@ -93,6 +105,12 @@ func _process(delta: float) -> void:
 		var drone := sin(phase * root_hz / 55.0) * 0.032 + sin(phase * fifth_hz / 55.0) * 0.016
 		var slow_note := sin(note_phase) * 0.009 + sin(phase * melodic_hz / 55.0) * 0.006
 		var third_harmony := sin(phase * third_hz / 55.0 + sin(note_phase * 0.25)) * 0.004
+		var motif_step: int = int(elapsed * 0.24) % 4
+		var motif_steps: Array = THEME_MOTIFS[theme_room]
+		var motif_frequency: float = root_hz * pow(2.0, float(motif_steps[motif_step]) / 12.0)
+		var motif_phase: float = fposmod(elapsed * 0.24, 1.0)
+		var motif_envelope: float = sin(motif_phase * PI)
+		var motif_tone: float = sin(phase * motif_frequency / 55.0) * 0.003 * motif_envelope
 		var cue := sin(phase * cue_frequency / 110.0) * cue_level * minf(1.0, cue_time / 0.18)
 		var rain := sin(phase * 7.13 + sin(phase * 0.017)) * (0.006 if theme_room == 4 else 0.002)
 		var glass_tone := sin(phase * 2.73) * 0.004 if theme_room == 3 or theme_room == 5 else 0.0
@@ -111,7 +129,7 @@ func _process(delta: float) -> void:
 				room_motif = sin(phase * 0.73 + sin(phase * 0.011)) * 0.003
 			5:
 				room_motif = (sin(note_phase * 0.5) + sin(note_phase * 0.75)) * 0.0025
-		var sample := clampf(drone + slow_note + third_harmony + cue + rain + glass_tone + root_hum + room_motif, -0.3, 0.3)
+		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
 		note_phase += TAU * (fifth_hz if int(elapsed / 8.0) % 2 == 0 else root_hz * 1.5) / MIX_RATE
