@@ -77,6 +77,7 @@ func _ready() -> void:
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
 	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
 	ambience_audio.call("set_ending_harmony", inventory_manager.has_quest_flag("rootbound_ending_complete"))
+	ambience_audio.call("set_ending_variant", "secret" if inventory_manager.has_quest_flag("ending_secret") else ("release" if inventory_manager.has_quest_flag("ending_release") else "dawn"))
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
 	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 else Vector2(320, 300))
@@ -576,6 +577,9 @@ func _choose_dialogue(choice_index: int) -> void:
 		return
 	if active_dialogue_id == "ending_choice":
 		_choose_ending(choice_index)
+		return
+	if choice_index == 2:
+		_close_dialogue()
 		return
 	var creature_names := {
 		"candle_wisp": "Candle Wisp",
@@ -1144,6 +1148,7 @@ func _change_room(target_room: int) -> void:
 	player.velocity = Vector2.ZERO
 	_close_dialogue()
 	ambience_audio.call("set_room_theme", room_index)
+	ambience_audio.call("play_scene_transition", previous_room, room_index)
 	inventory_manager.room_index = room_index
 	inventory_manager.save_game()
 	queue_redraw()
@@ -1184,6 +1189,7 @@ func _switch_save_slot(slot_number: int) -> void:
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
 	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
 	ambience_audio.call("set_ending_harmony", inventory_manager.has_quest_flag("rootbound_ending_complete"))
+	ambience_audio.call("set_ending_variant", "secret" if inventory_manager.has_quest_flag("ending_secret") else ("release" if inventory_manager.has_quest_flag("ending_release") else "dawn"))
 	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
