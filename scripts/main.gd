@@ -2,7 +2,7 @@ extends Node2D
 
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
-const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow"]
+const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow", "The Sixth Light Sanctum"]
 const InventoryScript = preload("res://scripts/inventory.gd")
 const CHARACTER_ATLAS = preload("res://assets/sprites/deadonion_character_atlas.png")
 const PICKUPS := [
@@ -66,6 +66,7 @@ var companion_combat_target_position := Vector2.ZERO
 var companion_combat_target_type := ""
 var hostile_creatures: Array[Dictionary] = []
 var hostile_atlas: Texture2D
+var boss_atlas: Texture2D
 var hostile_death_effects: Array[Dictionary] = []
 var rare_reward_cinematic_time := 0.0
 var rare_reward_cinematic_name := ""
@@ -136,6 +137,7 @@ func _ready() -> void:
 	_build_companion_textures()
 	_init_hostile_creatures()
 	hostile_atlas = load("res://assets/sprites/deadonion_hostile_atlas.png") as Texture2D
+	boss_atlas = load("res://assets/sprites/deadonion_boss_atlas.svg") as Texture2D
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
 	ambience_audio.call("set_room_theme", room_index)
@@ -167,9 +169,11 @@ func _ready() -> void:
 		inventory_manager.record_event("first_dawn_vault_found", "The First Dawn Vault opened behind the Starroot Lens and the five companions' joined light.")
 	if room_index == 10:
 		inventory_manager.record_event("afterglow_room_found", "The Afterglow Chamber opened only after the first ending was written.")
-	if room_index >= 11:
+	if room_index >= 11 and room_index <= 13:
 		inventory_manager.mark_ngplus_room_found(room_index)
 		inventory_manager.record_event("ngplus_room_seen_" + str(room_index), "New Game+ secret chamber discovered: " + ROOM_NAMES[room_index] + ".")
+	elif room_index == 14:
+		inventory_manager.record_event("sixth_light_sanctum_found", "The Sixth Light Sanctum opened beyond the resolved Guardian.")
 	_update_inventory_ui()
 	_update_journal_ui()
 	_build_start_menu()
@@ -1489,9 +1493,24 @@ func _try_room_interaction() -> bool:
 				queue_redraw()
 				return true
 		return false
+	if room_index == 14:
+		if pos.distance_to(Vector2(60, 300)) < 48.0:
+			_change_room(13)
+			return true
+		if pos.distance_to(Vector2(320, 180)) < 56.0 and inventory_manager.has_quest_flag("ending_cycle_secret"):
+			postgame_panel.visible = false
+			finale_emote_kind = "cycle_secret"
+			_start_ending_cinematic("cycle_secret")
+		return true
 	if room_index == 13:
 		if pos.distance_to(Vector2(60, 300)) < 48.0:
 			_change_room(12)
+			return true
+		if pos.distance_to(Vector2(580, 300)) < 48.0:
+			if inventory_manager.has_quest_flag("ending_cycle_secret"):
+				_change_room(14)
+			else:
+				message_label.text = "A sixth doorway waits beyond three cycles, every companion vow and the Guardian’s final memory."
 			return true
 		var boss_points := [Vector2(200, 220), Vector2(320, 220), Vector2(440, 220)]
 		for boss_index in range(boss_points.size()):
@@ -2113,6 +2132,8 @@ func _change_room(target_room: int) -> void:
 		boss_attack_windup = 0.0
 		guardian_intro_time = 3.2
 		guardian_attack_pattern_index = 0
+	elif room_index == 14:
+		guardian_intro_time = 0.0
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index >= 11:
 		inventory_manager.mark_ngplus_room_found(room_index)
@@ -2149,6 +2170,8 @@ func _change_room(target_room: int) -> void:
 	elif room_index == 12:
 		player.global_position = Vector2(110, 300) if previous_room == 11 else Vector2(530, 300)
 	elif room_index == 13:
+		player.global_position = Vector2(110, 300) if previous_room == 12 else Vector2(530, 300)
+	elif room_index == 14:
 		player.global_position = Vector2(110, 300)
 	else:
 		player.global_position = Vector2(320, 82)
@@ -2286,6 +2309,8 @@ func _draw() -> void:
 		_draw_mirror_orchard()
 	elif room_index == 13:
 		_draw_afterglow_boss()
+	elif room_index == 14:
+		_draw_sixth_light_sanctum()
 	if room_index == 8 or room_index == 9 or room_index >= 11:
 		_draw_finale_companions()
 	if finale_emote_time > 0.0:
@@ -4041,7 +4066,7 @@ func _update_guardian_battle(_delta: float) -> void:
 	var progress := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0))
 	boss_phase = 1 + int(floor(float(progress) * 3.0 / float(maxi(1, sequence.size()))))
 	if boss_attack_timer <= 0.0 and boss_attack_windup <= 0.0:
-		var patterns := ["pulse", "pulse", "cross"] if boss_phase == 1 else (["cross", "seeking", "pulse"] if boss_phase == 2 else ["seeking", "cross", "pulse"])
+		var patterns := ["root_bloom", "root_lash", "root_bloom"] if boss_phase == 1 else (["mirror_lance", "mirror_split", "mirror_lance"] if boss_phase == 2 else ["eclipse_wave", "cross", "seeking"])
 		guardian_attack_kind = str(patterns[guardian_attack_pattern_index % patterns.size()])
 		guardian_attack_pattern_index += 1
 		guardian_attack_target = player.global_position
@@ -4055,9 +4080,17 @@ func _resolve_guardian_attack() -> void:
 	var center := Vector2(320, 150)
 	var hit := false
 	match guardian_attack_kind:
-		"pulse":
-			var radius := 112.0 if boss_phase == 1 else 136.0
+		"pulse", "root_bloom", "eclipse_wave":
+			var radius := 112.0 if boss_phase == 1 else (136.0 if boss_phase == 2 else 148.0)
 			hit = player.global_position.distance_to(center) <= radius
+		"root_lash":
+			var offset := player.global_position - center
+			hit = absf(offset.x) < 30.0 or absf(offset.y) < 30.0
+		"mirror_lance":
+			hit = player.global_position.distance_to(guardian_attack_target) <= 64.0
+		"mirror_split":
+			var offset := player.global_position - center
+			hit = absf(offset.x - offset.y) < 28.0 or absf(offset.x + offset.y) < 28.0
 		"cross":
 			var offset := player.global_position - center
 			var lane_width := 23.0 if boss_phase < 3 else 30.0
@@ -4079,8 +4112,24 @@ func _draw_guardian_attack() -> void:
 	var center := Vector2(320, 150)
 	if boss_attack_windup > 0.0:
 		var progress := 1.0 - boss_attack_windup / 1.25
-		if guardian_attack_kind == "pulse":
-			draw_arc(center,26.0+progress*112.0,0.0,TAU,48,Color(0.94,0.38,0.55,0.3+progress*0.5),3.0)
+		if guardian_attack_kind in ["pulse", "root_bloom", "eclipse_wave"]:
+			var radius := 112.0 if boss_phase == 1 else (136.0 if boss_phase == 2 else 148.0)
+			draw_arc(center,26.0+progress*radius,0.0,TAU,48,Color(0.94,0.38,0.55,0.3+progress*0.5),3.0)
+			if guardian_attack_kind == "root_bloom":
+				for lane in range(8):
+					var angle := TAU * float(lane) / 8.0
+					draw_line(center, center + Vector2(cos(angle), sin(angle)) * (30.0 + progress * 130.0), Color(0.63,0.78,0.48,0.25+progress*0.3), 3.0)
+		elif guardian_attack_kind == "root_lash":
+			var width := 5.0 + progress * 25.0
+			draw_rect(Rect2(center.x-width,48,width*2.0,312),Color(0.58,0.76,0.43,0.14+progress*0.25))
+			draw_rect(Rect2(0,center.y-width,640,width*2.0),Color(0.58,0.76,0.43,0.14+progress*0.25))
+		elif guardian_attack_kind == "mirror_lance":
+			draw_line(center, guardian_attack_target, Color(0.72,0.88,0.96,0.18+progress*0.65), 2.0+progress*4.0)
+			draw_arc(guardian_attack_target,18.0+progress*46.0,0.0,TAU,32,Color("#d9f3ff"),2.0)
+		elif guardian_attack_kind == "mirror_split":
+			var width := 8.0+progress*24.0
+			draw_line(Vector2(0,48),Vector2(640,360),Color(0.65,0.84,0.96,0.16+progress*0.3),width)
+			draw_line(Vector2(640,48),Vector2(0,360),Color(0.65,0.84,0.96,0.16+progress*0.3),width)
 		elif guardian_attack_kind == "cross":
 			var width := 10.0+progress*15.0
 			draw_rect(Rect2(0,center.y-width,640,width*2.0),Color(0.94,0.38,0.55,0.13+progress*0.2))
@@ -4090,6 +4139,25 @@ func _draw_guardian_attack() -> void:
 			draw_arc(guardian_attack_target,18.0+progress*44.0,0.0,TAU,32,Color("#f08a9c"),3.0)
 	elif boss_attack_flash > 0.0:
 		draw_arc(center,128.0,0.0,TAU,48,Color(1.0,0.55,0.68,boss_attack_flash),5.0)
+
+func _draw_sixth_light_sanctum() -> void:
+	var pulse := 0.5 + 0.5 * sin(ambient_clock * 1.4)
+	draw_rect(Rect2(0, 48, 640, 312), Color("#0c1020"))
+	for layer in range(6):
+		var radius := 42.0 + float(layer) * 24.0 + pulse * 5.0
+		draw_arc(Vector2(320, 170), radius, 0.0, TAU, 64, Color(0.55 + float(layer) * 0.035, 0.62, 0.88, 0.12 + pulse * 0.08), 2.0)
+	for ray in range(18):
+		var angle := TAU * float(ray) / 18.0 + ambient_clock * 0.035
+		draw_line(Vector2(320,170)+Vector2(cos(angle),sin(angle))*30.0, Vector2(320,170)+Vector2(cos(angle),sin(angle))*(150.0+pulse*20.0), Color(0.66,0.75,1.0,0.12+pulse*0.08), 1.0)
+	for light_index in range(6):
+		var angle := ambient_clock * 0.18 + TAU * float(light_index) / 6.0
+		var point := Vector2(320,170)+Vector2(cos(angle),sin(angle))*76.0
+		draw_colored_polygon(PackedVector2Array([point+Vector2(0,-9),point+Vector2(6,0),point+Vector2(0,9),point+Vector2(-6,0)]), Color("#e8e2ff") if light_index == 5 else Color("#a6c4df"))
+	draw_circle(Vector2(320,170),22.0+pulse*4.0,Color(0.78,0.83,1.0,0.16))
+	draw_rect(Rect2(310,160,20,20),Color("#f6edc9"))
+	draw_string(ThemeDB.fallback_font,Vector2(190,280),"THE SIXTH LIGHT SANCTUM",HORIZONTAL_ALIGNMENT_CENTER,260,15,Color("#e9e3ff"))
+	draw_string(ThemeDB.fallback_font,Vector2(204,306),"THE LAST PAGE IS ONLY A DOOR",HORIZONTAL_ALIGNMENT_CENTER,232,9,Color("#aebbdc"))
+	draw_rect(Rect2(20,274,40,52),Color("#39384e"))
 
 func _draw_afterglow_boss() -> void:
 	var sequence: Array = _ngplus_boss_sequence()
@@ -4128,6 +4196,16 @@ func _draw_afterglow_boss() -> void:
 			var orbit := Vector2(320,116+bob)+Vector2(cos(angle),sin(angle))* (54.0+reveal*16.0)
 			draw_colored_polygon(PackedVector2Array([orbit+Vector2(0,-6),orbit+Vector2(5,0),orbit+Vector2(0,6),orbit+Vector2(-5,0)]),Color("#ffe9b6"))
 	draw_rect(Rect2(278, 90 + bob, 84, 62), body)
+	if boss_atlas != null:
+		var animation_row := 0
+		if boss_attack_windup > 0.0:
+			animation_row = 1
+		elif boss_attack_flash > 0.0:
+			animation_row = 2
+		var boss_frame := posmod(int(ngplus_boss_animation * (8.0 if animation_row == 1 else 5.0)), 4)
+		var boss_column := (clampi(boss_phase, 1, 3) - 1) * 4 + boss_frame
+		var source := Rect2(boss_column * 48, animation_row * 48, 48, 48)
+		draw_texture_rect_region(boss_atlas, Rect2(272, 70 + bob, 96, 96), source)
 	if completed:
 		draw_colored_polygon(PackedVector2Array([Vector2(292,86+bob),Vector2(302,61+bob),Vector2(312,78+bob),Vector2(320,52+bob),Vector2(328,78+bob),Vector2(338,61+bob),Vector2(348,86+bob)]),Color("#e7d5ff"))
 		draw_line(Vector2(296,106+bob),Vector2(344,106+bob),Color("#fff0c8"),3.0)
