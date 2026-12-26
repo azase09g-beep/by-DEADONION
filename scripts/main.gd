@@ -2227,7 +2227,7 @@ func _change_room(target_room: int) -> void:
 	elif room_index == 13:
 		player.global_position = Vector2(110, 300) if previous_room == 12 else Vector2(530, 300)
 	elif room_index == 14:
-		player.global_position = Vector2(110, 300) if previous_room != 15 else Vector2(530, 300)
+		player.global_position = Vector2(530, 300) if previous_room >= 15 else Vector2(110, 300)
 	elif room_index >= 15 and room_index <= 17:
 		player.global_position = Vector2(110, 300) if previous_room < room_index else Vector2(530, 300)
 	else:
