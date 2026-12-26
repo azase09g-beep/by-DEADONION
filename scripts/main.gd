@@ -10,8 +10,8 @@ const PICKUPS := [
 	{"id": "moon_shard", "room": 1, "position": Vector2(470, 220), "color": "#9cc9df"},
 	{"id": "root_key", "room": 1, "position": Vector2(170, 150), "color": "#8c9a62"},
 	{"id": "old_charm", "room": 1, "position": Vector2(500, 290), "color": "#b77b91"},
-	{"id": "dewglass_seed", "room": 5, "position": Vector2(505, 236), "color": "#b8d9a4", "requires": "conservatory_secret_open", "requires_bloom": true},
-	{"id": "echo_thimble", "room": 5, "position": Vector2(145, 218), "color": "#a9c5d8", "requires": "conservatory_secret_open", "requires_bloom": true}
+	{"id": "dewglass_seed", "room": 5, "position": Vector2(535, 185), "color": "#b8d9a4", "requires": "conservatory_secret_open", "requires_bloom": true},
+	{"id": "echo_thimble", "room": 5, "position": Vector2(565, 205), "color": "#a9c5d8", "requires": "conservatory_secret_open", "requires_bloom": true}
 ]
 var player: CharacterBody2D
 var room_index := 0
@@ -365,6 +365,9 @@ func _process(delta: float) -> void:
 	elif room_index == 5 and player.global_position.distance_to(Vector2(320, 180)) < 45.0 and not inventory_manager.has_quest_flag("silent_bloom_found"):
 		message_label.text = "E / TAP — Examine the silent bloom"
 		interact_button.visible = true
+	elif room_index == 5 and player.global_position.distance_to(Vector2(580, 140)) < 36.0:
+		message_label.text = "E / TAP — Listen to the living wall"
+		interact_button.visible = true
 	elif gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
@@ -583,7 +586,7 @@ func _try_room_interaction() -> bool:
 				message_label.text = "The bloom holds a little light for the next wanderer."
 			queue_redraw()
 			return true
-		if pos.distance_to(Vector2(548, 180)) < 48.0:
+		if pos.distance_to(Vector2(580, 140)) < 36.0:
 			var bonds_ready := inventory_manager.relationship_level("rootling") >= 2 and inventory_manager.relationship_level("hush_moth") >= 2
 			if inventory_manager.has_quest_flag("silent_bloom_found") and bonds_ready:
 				inventory_manager.record_event("conservatory_secret_open", "The Rootling steadied the old roots while the Hush Moth found the quiet hinge. A hidden alcove opened in the Silent Conservatory.")
