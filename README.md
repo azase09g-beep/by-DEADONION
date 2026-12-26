@@ -105,3 +105,11 @@ Source files were read back from GitHub after editing and static consistency che
 - The First Dawn Vault has its own low, slow procedural composition, layered final harmony and a dedicated final-chord cue. Its room, puzzle and keepsakes are saved per slot.
 
 - The First Dawn theme’s companion harmony is restored from the active save slot when the game starts or the player switches slots.
+
+
+## The Rootkeeper and the first journey's ending
+- The First Dawn Vault's far arch opens only after the three memory stones are restored. It leads to **The Keeper’s Wake**, a secret chamber with the Rootkeeper, a new hand-drawn pixel guardian.
+- The Rootkeeper's Fivefold Trial requires all five companions to be Trusted. Their five seals answer **Wisp → Rootling → Watcher → Moth → Listener**; progress is stored in the active save slot.
+- Once the trial is complete, speak to the Rootkeeper to learn that the companions are the world's first memories. This opens **The Unwritten Room**, a quiet epilogue chamber.
+- Complete the final remembrance there to close the first journey. The ending is persistent but does not lock exploration: all ten rooms remain revisitable.
+- Two optional keepsakes, Keeper Thread and Dawn Remnant, mark the new discoveries. The Keeper’s Wake and Unwritten Room each have their own procedural theme; the finale gains a save-aware harmony after the ending.
