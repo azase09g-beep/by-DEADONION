@@ -24,7 +24,9 @@ const ITEMS := {
 	"starroot_lens": {"name": "Starroot Lens", "description": "A violet lens grown around a seed of night sky.", "kind": "quest", "effect": "Secret keepsake: it reveals the quiet geometry of the Rootbound Observatory."},
 	"nightroot_crown": {"name": "Nightroot Crown", "description": "A circlet of dark roots holding five dim points of starlight.", "kind": "quest", "effect": "Secret keepsake: it remembers the five companions’ vigil."},
 	"first_dawn_seed": {"name": "First Dawn Seed", "description": "A pale seed warmed by the first light to reach the buried vault.", "kind": "quest", "effect": "Secret keepsake: it carries the opening note of the final theme."},
-	"last_star_fragment": {"name": "Last Star Fragment", "description": "A small piece of the sky that existed before the observatory.", "kind": "quest", "effect": "Secret keepsake: it completes the First Dawn Vault’s memory chord."}
+	"last_star_fragment": {"name": "Last Star Fragment", "description": "A small piece of the sky that existed before the observatory.", "kind": "quest", "effect": "Secret keepsake: it completes the First Dawn Vault’s memory chord."},
+	"keeper_thread": {"name": "Keeper Thread", "description": "A strand from the Rootkeeper’s mantle, still warm with five remembered voices.", "kind": "quest", "effect": "Secret keepsake: it binds the five companion seals into one memory."},
+	"dawn_remnant": {"name": "Dawn Remnant", "description": "A quiet fleck of light left after the last remembrance.", "kind": "quest", "effect": "Secret keepsake: proof that the first journey reached its ending."}
 }
 var items: Array[String] = []
 var equipped: Dictionary = {"charm": "", "focus": "", "cloak": ""}
@@ -67,7 +69,7 @@ func load_game(slot: int = 1) -> void:
 	opened_chests.clear()
 	for chest_id in config.get_value("world", "opened_chests", PackedStringArray()):
 		opened_chests.append(str(chest_id))
-	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 7)
+	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 9)
 	puzzle_states = config.get_value("world", "puzzle_states", {"echo_gallery": 0, "rain_archive": 0})
 	altar_used = bool(config.get_value("world", "altar_used", false))
 	secret_unlocked = bool(config.get_value("world", "secret_unlocked", false)) or items.has("root_key")
