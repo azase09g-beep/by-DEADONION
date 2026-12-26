@@ -183,6 +183,12 @@ func _track_event_stat(flag: String) -> void:
 		puzzle_states["stat_afterglow_trials"] = int(puzzle_states.get("stat_afterglow_trials", 0)) + 1
 	elif flag.begins_with("epilogue_companion_"):
 		puzzle_states["stat_epilogue_interactions"] = int(puzzle_states.get("stat_epilogue_interactions", 0)) + 1
+	elif flag.begins_with("ngplus_companion_"):
+		puzzle_states["stat_ngplus_companion_quests"] = int(puzzle_states.get("stat_ngplus_companion_quests", 0)) + 1
+	elif flag == "ngplus_boss_complete":
+		puzzle_states["stat_ngplus_bosses"] = int(puzzle_states.get("stat_ngplus_bosses", 0)) + 1
+	elif flag.begins_with("ngplus_room_seen_"):
+		puzzle_states["stat_ngplus_secret_rooms"] = int(puzzle_states.get("stat_ngplus_secret_rooms", 0)) + 1
 
 func stat_value(stat_id: String) -> int:
 	return maxi(0, int(puzzle_states.get("stat_" + stat_id, 0)))
@@ -217,7 +223,12 @@ func _refresh_achievements() -> void:
 		["afterglow_found", has_quest_flag("room_seen_10"), "BEYOND THE PAGE — Discover the Afterglow Chamber."],
 		["afterglow_trials", trials >= 3, "AFTERGLOW TESTED — Complete all secret trials."],
 		["five_devoted", devoted_count >= 5, "FIVE DEVOTED — Deepen every companion bond."],
-		["epilogue_circle", epilogues >= 5, "STILL TOGETHER — Share a post-finale moment with every companion."]
+		["epilogue_circle", epilogues >= 5, "STILL TOGETHER — Share a post-finale moment with every companion."],
+		["first_cycle", int(puzzle_states.get("ngplus_cycle", 0)) >= 1, "SECOND STORY — Begin a New Game+ cycle."],
+		["five_companion_trials", stat_value("ngplus_companion_quests") >= 5, "FIVE PROMISES — Complete every companion trial."],
+		["afterglow_boss", has_quest_flag("ngplus_boss_complete"), "THE LAST ECHO — Resolve the Afterglow guardian."],
+		["two_cycles", int(puzzle_states.get("ngplus_cycle", 0)) >= 2, "WORLDS WITHIN WORLDS — Begin a second New Game+ cycle."],
+		["three_secrets", stat_value("ngplus_secret_rooms") >= 3, "HIDDEN HORIZONS — Discover all three new chambers."]
 	]
 	for achievement in achievements:
 		var achievement_id := str(achievement[0])
@@ -226,6 +237,31 @@ func _refresh_achievements() -> void:
 			journal_entries.append("Achievement unlocked: " + str(achievement[2]))
 			if journal_entries.size() > 40:
 				journal_entries.pop_front()
+
+func new_game_plus_cycle() -> int:
+	return maxi(0, int(puzzle_states.get("ngplus_cycle", 0)))
+
+func difficulty_level() -> int:
+	return clampi(int(puzzle_states.get("ngplus_difficulty", 1)), 0, 2)
+
+func set_difficulty(level: int) -> void:
+	puzzle_states["ngplus_difficulty"] = clampi(level, 0, 2)
+	save_game()
+
+func begin_new_game_plus() -> int:
+	var next_cycle := new_game_plus_cycle() + 1
+	puzzle_states["ngplus_cycle"] = next_cycle
+	puzzle_states["ngplus_active"] = true
+	puzzle_states["ngplus_room_visits"] = 0
+	puzzle_states["ngplus_boss_sequence"] = 0
+	puzzle_states["ngplus_mirror_sequence"] = 0
+	puzzle_states["ngplus_crown_unlocked"] = has_quest_flag("ngplus_boss_complete")
+	for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+		puzzle_states["ngplus_quest_" + companion_id] = 0
+	room_index = 0
+	record_event("ngplus_cycle_" + str(next_cycle), "New Game+ cycle %d began. The old memories and keepsakes remain, but three new chambers have appeared beyond the Afterglow." % next_cycle)
+	save_game()
+	return next_cycle
 
 func add_item(item_id: String) -> bool:
 	if not ITEMS.has(item_id) or items.has(item_id) or items.size() >= MAX_SLOTS:
