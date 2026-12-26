@@ -156,3 +156,10 @@ Source files were read back from GitHub after editing and static consistency che
 - A new secret ending, **The Sixth Light**, becomes available from the third New Game+ cycle after the current cycle's five companion trials, all three secret chambers, Mirror Orchard, the guardian, all three original endings, all hidden memories and the final Afterglow page are complete. It is replayable from the Ending Gallery.
 - New Game+ and New Game remain isolated to the selected save slot. The existing three slots, six inventory cells, original relic IDs and old room indices remain compatible.
 - Verification in this environment is source-level only. Godot Editor parsing, runtime transitions, save migration and Android device checks remain pending.
+
+
+## Art direction — detailed gothic Pixel Art
+- The visual target is richly detailed, high-quality dark-fantasy Pixel Art: layered hand-built textures, expressive silhouettes, crisp outlines, nuanced multi-tone palettes and dramatic localized lighting.
+- Rooms use deterministic material detail: chipped tile edges, mineral flecks, fine cracks, reflected glints and biome-specific accents. Details remain pixel-sharp and do not use blur or vector-like smoothing.
+- Creatures, companions and bosses should gain distinctive readable silhouettes, layered sprite shading and frame-by-frame animation rather than being reduced to tiny flat blocks.
+- This is not restricted to an 8-bit palette or simplistic 8-bit sprite density. Preserve crisp pixel-art rendering while allowing richer palettes and more intricate textures.
