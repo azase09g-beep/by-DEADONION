@@ -80,9 +80,9 @@ func load_game(slot: int = 1) -> void:
 	journal_entries.clear()
 	for entry in config.get_value("journal", "entries", PackedStringArray()):
 		journal_entries.append(str(entry))
+	_rebuild_stats_from_flags()
 	_refresh_achievements()
-	if migrated_legacy:
-		save_game()
+	save_game()
 
 func _reset_run_state() -> void:
 	items.clear()
@@ -142,6 +142,33 @@ func record_event(flag: String, entry: String) -> void:
 	_track_event_stat(flag)
 	_refresh_achievements()
 	save_game()
+
+func _rebuild_stats_from_flags() -> void:
+	var rooms := 0
+	var relics := 0
+	var memories := 0
+	var endings := 0
+	var trials := 0
+	var epilogues := 0
+	for flag in quest_flags:
+		if flag.begins_with("room_seen_"):
+			rooms += 1
+		elif flag.begins_with("relic_"):
+			relics += 1
+		elif flag.begins_with("hidden_memory_"):
+			memories += 1
+		elif flag in ["ending_memory", "ending_release", "ending_secret"]:
+			endings += 1
+		elif flag in ["afterglow_trial_echo", "afterglow_trial_bonds", "afterglow_trial_final"]:
+			trials += 1
+		elif flag.begins_with("epilogue_companion_"):
+			epilogues += 1
+	puzzle_states["stat_rooms_discovered"] = maxi(int(puzzle_states.get("stat_rooms_discovered", 0)), rooms)
+	puzzle_states["stat_relics_found"] = maxi(int(puzzle_states.get("stat_relics_found", 0)), relics)
+	puzzle_states["stat_memories_found"] = maxi(int(puzzle_states.get("stat_memories_found", 0)), memories)
+	puzzle_states["stat_endings_unlocked"] = maxi(int(puzzle_states.get("stat_endings_unlocked", 0)), endings)
+	puzzle_states["stat_afterglow_trials"] = maxi(int(puzzle_states.get("stat_afterglow_trials", 0)), trials)
+	puzzle_states["stat_epilogue_interactions"] = maxi(int(puzzle_states.get("stat_epilogue_interactions", 0)), epilogues)
 
 func _track_event_stat(flag: String) -> void:
 	if flag.begins_with("room_seen_"):
