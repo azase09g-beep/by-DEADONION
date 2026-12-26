@@ -14,7 +14,9 @@ const ITEMS := {
 	"dusk_focus": {"name": "Dusk Focus", "description": "A dark crystal that sharpens the mage's sense of direction.", "kind": "focus", "effect": "Passive: +8% movement. Active: Dusk Map outlines creature paths."},
 	"rootweave_cloak": {"name": "Rootweave Mantle", "description": "A mantle woven from silver roots. It moves when no wind blows.", "kind": "cloak", "effect": "Passive: +15% movement. Active: Mothstep grants a swift passage."},
 	"dewglass_seed": {"name": "Dewglass Seed", "description": "A translucent seed holding the green hush of the conservatory.", "kind": "quest", "effect": "Secret keepsake: its light records the Root Hollow's quiet growth."},
-	"echo_thimble": {"name": "Echo Thimble", "description": "A tiny silver cup that catches one forgotten note.", "kind": "quest", "effect": "Secret keepsake: it preserves a fragment of the Hush Moth's song."}
+	"echo_thimble": {"name": "Echo Thimble", "description": "A tiny silver cup that catches one forgotten note.", "kind": "quest", "effect": "Secret keepsake: it preserves a fragment of the Hush Moth's song."},
+	"rootheart_lantern": {"name": "Rootheart Lantern", "description": "A seed lantern lit by the Rootling's oldest memory.", "kind": "quest", "effect": "Secret keepsake: its glow remembers paths through living stone."},
+	"mothsong_spindle": {"name": "Mothsong Spindle", "description": "A silver spindle wound with a single unbroken note.", "kind": "quest", "effect": "Secret keepsake: it holds the Hush Moth's hidden lullaby."}
 }
 var items: Array[String] = []
 var equipped: Dictionary = {"charm": "", "focus": "", "cloak": ""}
