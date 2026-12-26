@@ -92,7 +92,7 @@ func _ready() -> void:
 	ambience_audio.call("set_ending_variant", "secret" if inventory_manager.has_quest_flag("ending_secret") else ("release" if inventory_manager.has_quest_flag("ending_release") else "dawn"))
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 or room_index == 10 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 or room_index == 10 or room_index == 11 or room_index == 12 else (Vector2(80, 300) if room_index == 13 else Vector2(320, 300)))
 	_build_camera()
 	_build_hud()
 	_init_creatures()
@@ -114,6 +114,8 @@ func _ready() -> void:
 		inventory_manager.record_event("first_dawn_vault_found", "The First Dawn Vault opened behind the Starroot Lens and the five companions' joined light.")
 	if room_index == 10:
 		inventory_manager.record_event("afterglow_room_found", "The Afterglow Chamber opened only after the first ending was written.")
+	if room_index >= 11:
+		inventory_manager.record_event("ngplus_room_seen_" + str(room_index), "New Game+ secret chamber discovered: " + ROOM_NAMES[room_index] + ".")
 	_update_inventory_ui()
 	_update_journal_ui()
 	queue_redraw()
@@ -715,7 +717,7 @@ func _process(delta: float) -> void:
 	elif room_index == 10 and player.global_position.distance_to(Vector2(580, 300)) < 48.0 and bool(inventory_manager.puzzle_states.get("ngplus_active", false)):
 		message_label.text = "E / TAP — Enter the Fivefold Crossing · Cycle %d" % inventory_manager.new_game_plus_cycle()
 		interact_button.visible = true
-	elif room_index == 11 and _near_any_point([Vector2(120, 180), Vector2(208, 180), Vector2(220, 180), Vector2(232, 180), Vector2(320, 180), Vector2(420, 180), Vector2(520, 180)], 32.0):
+	elif room_index == 11 and _near_any_point([Vector2(120, 180), Vector2(190, 180), Vector2(220, 180), Vector2(250, 180), Vector2(320, 180), Vector2(420, 180), Vector2(520, 180)], 32.0):
 		message_label.text = "E / TAP — Begin a companion memory trial"
 		interact_button.visible = true
 	elif room_index == 11 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
@@ -1160,7 +1162,7 @@ func _try_room_interaction() -> bool:
 			else:
 				message_label.text = "Five companion trials remain. The orchard is still folded."
 			return true
-		var moth_runes := [Vector2(208, 180), Vector2(220, 180), Vector2(232, 180)]
+		var moth_runes := [Vector2(190, 180), Vector2(220, 180), Vector2(250, 180)]
 		for rune_index in range(moth_runes.size()):
 			if pos.distance_to(moth_runes[rune_index]) < 19.0:
 				_advance_ngplus_moth_trial(rune_index)
@@ -1818,11 +1820,11 @@ func _change_room(target_room: int) -> void:
 		inventory_manager.record_event("afterglow_room_found", "The Afterglow Chamber opened only after the first ending was written.")
 		player.global_position = Vector2(560, 300)
 	elif room_index == 11:
-		player.global_position = Vector2(80, 300) if previous_room == 10 else Vector2(110, 300)
+		player.global_position = Vector2(110, 300) if previous_room == 10 else Vector2(530, 300)
 	elif room_index == 12:
-		player.global_position = Vector2(80, 300) if previous_room == 11 else Vector2(110, 300)
+		player.global_position = Vector2(110, 300) if previous_room == 11 else Vector2(530, 300)
 	elif room_index == 13:
-		player.global_position = Vector2(80, 300)
+		player.global_position = Vector2(110, 300)
 	else:
 		player.global_position = Vector2(320, 82)
 	player.velocity = Vector2.ZERO
@@ -1961,6 +1963,8 @@ func _draw() -> void:
 	_draw_pickups()
 	_draw_chests()
 	_draw_creatures()
+	if bool(inventory_manager.puzzle_states.get("ngplus_crown_unlocked", false)):
+		_draw_ngplus_crown_reward()
 	_draw_ambient()
 	_draw_puzzles()
 	_draw_hidden_memories()
@@ -2863,6 +2867,18 @@ func _draw_ending_cinematic() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(176, 154), "DEADONION", HORIZONTAL_ALIGNMENT_CENTER, 288.0, 24, Color("#f0dcb9"))
 		draw_string(ThemeDB.fallback_font, Vector2(182, 190), "JOURNEY COMPLETE", HORIZONTAL_ALIGNMENT_CENTER, 276.0, 13, Color("#d3c0e1"))
 		draw_string(ThemeDB.fallback_font, Vector2(148, 244), "THE AFTERGLOW CHAMBER IS OPEN", HORIZONTAL_ALIGNMENT_CENTER, 344.0, 10, Color("#b8a8c9"))
+
+func _draw_ngplus_crown_reward() -> void:
+	if not is_instance_valid(player):
+		return
+	var crown_position := player.global_position + Vector2(0, -22)
+	var shimmer := int(ambient_clock * 5.0) % 2
+	draw_rect(Rect2(crown_position + Vector2(-7, 0), Vector2(14, 3)), Color("#d5ad70"))
+	draw_rect(Rect2(crown_position + Vector2(-6, -4), Vector2(3, 5)), Color("#f1d69a"))
+	draw_rect(Rect2(crown_position + Vector2(-1, -6), Vector2(3, 7)), Color("#f1d69a"))
+	draw_rect(Rect2(crown_position + Vector2(4, -4), Vector2(3, 5)), Color("#f1d69a"))
+	if shimmer == 0:
+		draw_rect(Rect2(crown_position + Vector2(-1, -9), Vector2(3, 2)), Color("#fff0c9"))
 
 func _draw_fivefold_crossing() -> void:
 	draw_rect(Rect2(0, 48, 640, 312), Color("#171322"))
