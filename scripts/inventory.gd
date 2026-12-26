@@ -24,6 +24,7 @@ var selected_slot := 0
 var save_slot := 1
 var quest_flags: Array[String] = []
 var journal_entries: Array[String] = []
+var puzzle_states: Dictionary = {"echo_gallery": 0, "rain_archive": 0}
 
 func save_path(slot: int = -1) -> String:
 	var target := save_slot if slot < 0 else clampi(slot, 1, SAVE_SLOT_COUNT)
@@ -54,7 +55,8 @@ func load_game(slot: int = 1) -> void:
 	opened_chests.clear()
 	for chest_id in config.get_value("world", "opened_chests", PackedStringArray()):
 		opened_chests.append(str(chest_id))
-	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 2)
+	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 4)
+	puzzle_states = config.get_value("world", "puzzle_states", {"echo_gallery": 0, "rain_archive": 0})
 	altar_used = bool(config.get_value("world", "altar_used", false))
 	secret_unlocked = bool(config.get_value("world", "secret_unlocked", false)) or items.has("root_key")
 	selected_slot = clampi(int(config.get_value("inventory", "selected_slot", 0)), 0, MAX_SLOTS - 1)
@@ -77,6 +79,7 @@ func _reset_run_state() -> void:
 	selected_slot = 0
 	quest_flags.clear()
 	journal_entries.clear()
+	puzzle_states = {"echo_gallery": 0, "rain_archive": 0}
 
 func save_game() -> void:
 	var config := ConfigFile.new()
@@ -87,6 +90,7 @@ func save_game() -> void:
 	config.set_value("world", "altar_used", altar_used)
 	config.set_value("world", "secret_unlocked", secret_unlocked)
 	config.set_value("world", "opened_chests", PackedStringArray(opened_chests))
+	config.set_value("world", "puzzle_states", puzzle_states)
 	config.set_value("journal", "flags", PackedStringArray(quest_flags))
 	config.set_value("journal", "entries", PackedStringArray(journal_entries))
 	var error := config.save(save_path())
