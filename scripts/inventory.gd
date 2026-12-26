@@ -69,7 +69,7 @@ func load_game(slot: int = 1) -> void:
 	opened_chests.clear()
 	for chest_id in config.get_value("world", "opened_chests", PackedStringArray()):
 		opened_chests.append(str(chest_id))
-	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 10)
+	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 13)
 	puzzle_states = config.get_value("world", "puzzle_states", {"echo_gallery": 0, "rain_archive": 0})
 	altar_used = bool(config.get_value("world", "altar_used", false))
 	secret_unlocked = bool(config.get_value("world", "secret_unlocked", false)) or items.has("root_key")
@@ -250,6 +250,11 @@ func set_difficulty(level: int) -> void:
 
 func begin_new_game_plus() -> int:
 	var next_cycle := new_game_plus_cycle() + 1
+	var preserved_flags: Array[String] = []
+	for flag in quest_flags:
+		if flag.begins_with("ngplus_cycle_") or flag.begins_with("ngplus_reward_cycle_") or flag.begins_with("achievement_"):
+			preserved_flags.append(flag)
+	quest_flags = preserved_flags
 	puzzle_states["ngplus_cycle"] = next_cycle
 	puzzle_states["ngplus_active"] = true
 	puzzle_states["ngplus_room_visits"] = 0
