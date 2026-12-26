@@ -1,9 +1,9 @@
 extends Node
 
 const MIX_RATE := 22050.0
-const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65, 46.25, 36.71, 58.27, 82.41, 92.5, 41.2]
-const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4, 69.3, 55.0, 87.31, 123.47, 138.59, 61.74]
-const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0, 55.0, 46.25, 69.3, 98.0, 110.0, 49.0]
+const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65, 46.25, 36.71, 58.27, 82.41, 92.5, 41.2, 130.81]
+const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4, 69.3, 55.0, 87.31, 123.47, 138.59, 61.74, 196.0]
+const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0, 55.0, 46.25, 69.3, 98.0, 110.0, 49.0, 164.81]
 const THEME_MOTIFS := [
 	[0, 7, 12, 7],
 	[0, 3, 7, 10],
@@ -18,7 +18,8 @@ const THEME_MOTIFS := [
 	[0, 2, 5, 9],
 	[0, 7, 12, 5],
 	[0, 3, 8, 10],
-	[0, 5, 11, 14]
+	[0, 5, 11, 14],
+	[0, 7, 12, 19]
 ]
 var player: AudioStreamPlayer
 var playback: AudioStreamGeneratorPlayback
@@ -69,9 +70,13 @@ func set_ending_variant(variant: String) -> void:
 
 
 var guardian_ascension_enabled := false
+var sixth_light_enabled := false
 
 func set_guardian_ascension(enabled: bool) -> void:
 	guardian_ascension_enabled = enabled
+
+func set_sixth_light(enabled: bool) -> void:
+	sixth_light_enabled = enabled
 
 func set_ending_scene_phase(phase_index: int) -> void:
 	ending_scene_phase = clampi(phase_index, 0, 6)
@@ -86,6 +91,10 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 174.61
 			cue_level = 0.24
 			cue_time = 5.8
+		"sixth_light":
+			cue_frequency = 1567.98
+			cue_level = 0.22
+			cue_time = 4.2
 		"rare_relic":
 			cue_frequency = 1174.7
 			cue_level = 0.20
@@ -244,7 +253,8 @@ func _process(delta: float) -> void:
 			cinematic_harmony = sin(phase * scene_root * ending_scale) * 0.0022 + sin(phase * scene_root * ending_scale * 1.5) * 0.0013
 		var afterglow_tone := (sin(note_phase * 0.18) + sin(note_phase * 0.27)) * 0.003 if theme_room == 10 else 0.0
 		var guardian_ascension_tone := (sin(phase * 0.37) * 0.009 + sin(phase * 0.56) * 0.006 + sin(phase * 0.83) * 0.003) if guardian_ascension_enabled else 0.0
-		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone + cinematic_harmony + afterglow_tone + guardian_ascension_tone, -0.3, 0.3)
+		var sixth_light_chord := (sin(note_phase * 0.5) * 0.005 + sin(note_phase * 0.75) * 0.0035 + sin(note_phase * 1.25) * 0.0025) if sixth_light_enabled and theme_room == 14 else 0.0
+		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone + cinematic_harmony + afterglow_tone + guardian_ascension_tone + sixth_light_chord, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
 		note_phase += TAU * (fifth_hz if int(elapsed / 8.0) % 2 == 0 else root_hz * 1.5) / MIX_RATE
