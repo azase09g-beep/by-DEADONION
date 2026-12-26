@@ -1,16 +1,17 @@
 extends Node
 
 const MIX_RATE := 22050.0
-const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0]
-const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8]
-const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5]
+const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4]
+const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0]
+const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8]
 const THEME_MOTIFS := [
 	[0, 7, 12, 7],
 	[0, 3, 7, 10],
 	[0, 5, 12, 5],
 	[0, 7, 10, 14],
 	[0, 2, 7, 9],
-	[0, 5, 9, 12]
+	[0, 5, 9, 12],
+	[0, 4, 11, 7]
 ]
 var player: AudioStreamPlayer
 var playback: AudioStreamGeneratorPlayback
@@ -92,6 +93,10 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 659.3
 			cue_level = 0.14
 			cue_time = 0.82
+		"star_echo":
+			cue_frequency = 987.8
+			cue_level = 0.13
+			cue_time = 0.92
 		_:
 			cue_frequency = 330.0
 			cue_level = 0.10
@@ -137,6 +142,8 @@ func _process(delta: float) -> void:
 				room_motif = sin(phase * 0.73 + sin(phase * 0.011)) * 0.003
 			5:
 				room_motif = (sin(note_phase * 0.5) + sin(note_phase * 0.75)) * 0.0025
+			6:
+				room_motif = (sin(note_phase * 0.375) + sin(note_phase * 0.625)) * 0.0028
 		var hollow_harmony := (sin(phase * 2.41) * 0.0025 + sin(phase * 3.17) * 0.0018) if secret_harmony_enabled and theme_room == 5 else 0.0
 		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
