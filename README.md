@@ -128,6 +128,9 @@ Source files were read back from GitHub after editing and static consistency che
 ## Cinematic endings and Afterglow Chamber
 - Each of the three endings now plays a multi-stage pixel-art cutscene: the five companions gather, Rootkeeper returns the first promise, the mage answers, and the ending's visual resolution appears. Mage, Rootkeeper and all five companions use frame-stepped pixel poses.
 - The First Dawn, Returning Voices and Unwritten Keeper each have a distinct resolution animation and a separate evolving procedural music arc. Scene captions progress through five story beats, credits, and a persistent Journey Complete screen. The sequence can be skipped and resumed to normal play.
-- The Field Journal now exposes replay buttons for each of the three recovered hidden memories. Unfound memories remain unavailable.
-- A new eleventh location, **The Afterglow Chamber**, opens from the Unwritten Room only after any ending is completed. It contains a final page that can be read and logged in the journal. The original ten rooms remain intact.
-- The new room uses the existing save system and adds no inventory item or slot. Existing three save slots and six-slot inventory remain unchanged; saved room indices are now allowed through 10, while older values remain valid.
+- The Field Journal exposes replay buttons for each of the three recovered hidden memories. Unfound memories remain unavailable.
+- The Afterglow Chamber opens from the Unwritten Room after the first ending. It contains a final page and now includes three persistent secret trials: the three-light sequence, the Devoted-companion dais, and the final page challenge gated by all endings and hidden memories.
+- The ending altar remains available after the first ending so the other two endings can also be recorded. The gallery replays only endings already unlocked in the current save slot.
+- A post-finale main menu provides Continue, Ending Gallery, Memory Archive, Afterglow Trials, Statistics and Achievements. Five companions gain new post-ending dialogue and individual memory interactions.
+- Statistics, achievements, ending unlocks, memory discoveries and trial progress are stored in the existing per-slot save data. Missing statistics are reconstructed from old journal flags during loading.
+- The original eleven rooms, three save slots, six inventory cells and existing relic definitions remain unchanged; legacy save fields continue to load with defaults for newly added data.
