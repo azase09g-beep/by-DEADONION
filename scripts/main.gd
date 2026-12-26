@@ -800,7 +800,10 @@ func _update_ending_cinematic(delta: float) -> void:
 	queue_redraw()
 
 func _skip_ending_cinematic() -> void:
-	if finale_cinematic_stage < 6:
+	if finale_cinematic_stage < 5:
+		finale_cinematic_time = 20.0
+		_update_ending_cinematic(0.0)
+	elif finale_cinematic_stage == 5:
 		finale_cinematic_time = 24.0
 		_update_ending_cinematic(0.0)
 	else:
