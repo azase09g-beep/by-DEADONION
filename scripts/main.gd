@@ -434,7 +434,7 @@ func _show_postgame_section(section: String) -> void:
 			labels = ["BEGIN NEW CYCLE", "BACK", "", "", "", "", "", ""]
 		"stats":
 			var seconds := inventory_manager.stat_value("playtime_seconds")
-			body = "JOURNEY STATISTICS\nRooms discovered: %d / 14\nKeepsakes recorded: %d\nHidden memories: %d / 3\nEndings unlocked: %d / 3\nAfterglow trials: %d / 3\nPost-finale companion moments: %d / 5\nNew Game+ chambers: %d / 3\nCompanion trials: %d / 5\nAfterglow guardians resolved: %d\nNew Game+ cycles: %d\nPlay time: %02d:%02d:%02d" % [inventory_manager.stat_value("rooms_discovered"), inventory_manager.stat_value("relics_found"), inventory_manager.stat_value("memories_found"), inventory_manager.stat_value("endings_unlocked"), inventory_manager.stat_value("afterglow_trials"), inventory_manager.stat_value("epilogue_interactions"), inventory_manager.stat_value("ngplus_secret_rooms"), inventory_manager.stat_value("ngplus_companion_quests"), inventory_manager.stat_value("ngplus_bosses"), inventory_manager.new_game_plus_cycle(), int(seconds / 3600), int(seconds / 60) % 60, seconds % 60]
+			body = "JOURNEY STATISTICS\nRooms discovered: %d / 14\nKeepsakes recorded: %d\nHidden memories: %d / 3\nEndings unlocked: %d / 3\nAfterglow trials: %d / 3\nPost-finale companion moments: %d / 5\nNew Game+ chambers: %d / 3\nCompanion trials: %d / 5\nAfterglow guardians resolved: %d\nNew Game+ cycles: %d\nCycle rewards: %d\nDifficulty: %s\nPlay time: %02d:%02d:%02d" % [inventory_manager.stat_value("rooms_discovered"), inventory_manager.stat_value("relics_found"), inventory_manager.stat_value("memories_found"), inventory_manager.stat_value("endings_unlocked"), inventory_manager.stat_value("afterglow_trials"), inventory_manager.stat_value("epilogue_interactions"), inventory_manager.stat_value("ngplus_secret_rooms"), inventory_manager.stat_value("ngplus_companion_quests"), inventory_manager.stat_value("ngplus_bosses"), inventory_manager.new_game_plus_cycle(), int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)), ["STORY", "STANDARD", "ECLIPSE"][inventory_manager.difficulty_level()], int(seconds / 3600), int(seconds / 60) % 60, seconds % 60]
 			labels = ["BACK", "", "", "", "", ""]
 
 		"achievements":
@@ -2881,7 +2881,9 @@ func _draw_ngplus_crown_reward() -> void:
 		draw_rect(Rect2(crown_position + Vector2(-1, -9), Vector2(3, 2)), Color("#fff0c9"))
 
 func _draw_fivefold_crossing() -> void:
-	draw_rect(Rect2(0, 48, 640, 312), Color("#171322"))
+	var cycle_variant := inventory_manager.new_game_plus_cycle() % 3
+	var cycle_floors := [Color("#171322"), Color("#1d1728"), Color("#131c25")]
+	draw_rect(Rect2(0, 48, 640, 312), cycle_floors[cycle_variant])
 	for x in range(32, 624, 32):
 		draw_rect(Rect2(x, 76, 2, 250), Color("#3a3049"))
 	for i in range(5):
@@ -2895,11 +2897,13 @@ func _draw_fivefold_crossing() -> void:
 		draw_string(ThemeDB.fallback_font, center + Vector2(-30, 34), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 60.0, 9, Color("#e4d2ec"))
 	draw_rect(Rect2(20, 274, 40, 52), Color("#3d344b"))
 	draw_rect(Rect2(580, 274, 40, 52), Color("#51415e"))
-	draw_string(ThemeDB.fallback_font, Vector2(230, 292), "FIVEFOLD CROSSING", HORIZONTAL_ALIGNMENT_CENTER, 180.0, 11, Color("#e2d1e9"))
+	draw_string(ThemeDB.fallback_font, Vector2(230, 292), "FIVEFOLD CROSSING · CYCLE %d" % inventory_manager.new_game_plus_cycle(), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 11, Color("#e2d1e9"))
 	draw_string(ThemeDB.fallback_font, Vector2(250, 318), "FIVE MEMORIES · FIVE TRIALS", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 8, Color("#b8a8c9"))
 
 func _draw_mirror_orchard() -> void:
-	draw_rect(Rect2(0, 48, 640, 312), Color("#17202b"))
+	var cycle_variant := inventory_manager.new_game_plus_cycle() % 3
+	var orchard_floors := [Color("#17202b"), Color("#1d1c2d"), Color("#18252a")]
+	draw_rect(Rect2(0, 48, 640, 312), orchard_floors[cycle_variant])
 	for i in range(11):
 		var x := 44 + i * 55
 		draw_rect(Rect2(x, 92, 4, 176), Color("#3e5660"))
@@ -2913,22 +2917,25 @@ func _draw_mirror_orchard() -> void:
 		draw_rect(Rect2(points[i] - Vector2(5, 12), Vector2(10, 24)), Color("#e3edf0") if aligned else Color("#34434e"))
 	draw_rect(Rect2(20, 274, 40, 52), Color("#3d344b"))
 	draw_rect(Rect2(580, 274, 40, 52), Color("#51415e"))
-	draw_string(ThemeDB.fallback_font, Vector2(242, 292), "MIRROR ORCHARD", HORIZONTAL_ALIGNMENT_CENTER, 156.0, 11, Color("#d3e1e8"))
+	draw_string(ThemeDB.fallback_font, Vector2(242, 292), "MIRROR ORCHARD · CYCLE %d" % inventory_manager.new_game_plus_cycle(), HORIZONTAL_ALIGNMENT_CENTER, 156.0, 11, Color("#d3e1e8"))
 	draw_string(ThemeDB.fallback_font, Vector2(252, 318), "RIGHT · LEFT · CENTRE", HORIZONTAL_ALIGNMENT_CENTER, 136.0, 8, Color("#9db5c0"))
 
 func _draw_afterglow_boss() -> void:
-	draw_rect(Rect2(0, 48, 640, 312), Color("#100e1b"))
+	var cycle_variant := inventory_manager.new_game_plus_cycle() % 3
+	var boss_floors := [Color("#100e1b"), Color("#171122"), Color("#101a22")]
+	draw_rect(Rect2(0, 48, 640, 312), boss_floors[cycle_variant])
 	var pulse := sin(ngplus_boss_animation * 2.2)
+	var boss_float := sin(ngplus_boss_animation * 1.3) * 3.0
 	for ring in range(4):
 		var radius := 44.0 + float(ring) * 16.0 + pulse * 3.0
 		draw_arc(Vector2(320, 128), radius, 0.0, TAU, 32, Color(0.72, 0.59, 0.88, 0.32), 2.0)
 	var body_color := Color("#57466a") if not inventory_manager.has_quest_flag("ngplus_boss_complete") else Color("#8d789e")
-	draw_rect(Rect2(278, 90, 84, 62), body_color)
-	draw_rect(Rect2(290, 74, 60, 28), Color("#89739b"))
-	draw_rect(Rect2(300, 86, 8, 6), Color("#f0d4a2"))
-	draw_rect(Rect2(332, 86, 8, 6), Color("#f0d4a2"))
-	draw_rect(Rect2(292, 150, 14, 28), body_color.darkened(0.2))
-	draw_rect(Rect2(334, 150, 14, 28), body_color.darkened(0.2))
+	draw_rect(Rect2(278, 90 + boss_float, 84, 62), body_color)
+	draw_rect(Rect2(290, 74 + boss_float, 60, 28), Color("#89739b"))
+	draw_rect(Rect2(300, 86 + boss_float, 8, 6), Color("#f0d4a2"))
+	draw_rect(Rect2(332, 86 + boss_float, 8, 6), Color("#f0d4a2"))
+	draw_rect(Rect2(292, 150 + boss_float, 14, 28), body_color.darkened(0.2))
+	draw_rect(Rect2(334, 150 + boss_float, 14, 28), body_color.darkened(0.2))
 	if inventory_manager.has_quest_flag("ngplus_boss_complete"):
 		draw_rect(Rect2(304, 64, 32, 6), Color("#f1d6a4"))
 		draw_rect(Rect2(314, 54, 12, 10), Color("#f1d6a4"))
@@ -2939,7 +2946,7 @@ func _draw_afterglow_boss() -> void:
 		var lit := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0)) > i
 		draw_rect(Rect2(points[i] - Vector2(12, 12), Vector2(24, 24)), Color("#bca2d2") if lit else Color("#493b58"))
 		draw_rect(Rect2(points[i] - Vector2(4, 4), Vector2(8, 8)), Color("#fff0ca"))
-	draw_string(ThemeDB.fallback_font, Vector2(238, 292), "HEART OF AFTERGLOW", HORIZONTAL_ALIGNMENT_CENTER, 164.0, 11, Color("#e2cde9"))
+	draw_string(ThemeDB.fallback_font, Vector2(238, 292), "HEART OF AFTERGLOW · %s" % ["STORY", "STANDARD", "ECLIPSE"][inventory_manager.difficulty_level()], HORIZONTAL_ALIGNMENT_CENTER, 164.0, 11, Color("#e2cde9"))
 	draw_string(ThemeDB.fallback_font, Vector2(250, 318), "THE LAST MEMORY KEEPS WATCH", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 8, Color("#b8a8c9"))
 
 func _draw_afterglow_chamber() -> void:
@@ -2962,6 +2969,10 @@ func _draw_afterglow_chamber() -> void:
 	draw_rect(Rect2(20, 274, 40, 52), Color("#3d344b"))
 	draw_rect(Rect2(26, 280, 28, 46), Color("#191622"))
 	draw_rect(Rect2(32, 296, 4, 4), Color("#d8c3e7"))
+	if bool(inventory_manager.puzzle_states.get("ngplus_active", false)):
+		draw_rect(Rect2(580, 274, 40, 52), Color("#51415e"))
+		draw_rect(Rect2(588, 280, 24, 46), Color("#1c1726"))
+		draw_rect(Rect2(596, 294, 4, 4), Color("#e9d6b9"))
 	var trial_points := [Vector2(180, 145), Vector2(320, 145), Vector2(460, 145)]
 	var trial_order := [2, 0, 1]
 	var trial_progress := int(inventory_manager.puzzle_states.get("afterglow_trial_sequence", 0))
