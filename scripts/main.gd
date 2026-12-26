@@ -62,6 +62,8 @@ var dialogue_panel: PanelContainer
 var dialogue_text: Label
 var dialogue_choice_buttons: Array[Button] = []
 var active_dialogue_id := ""
+var finale_emote_time := 0.0
+var finale_emote_kind := ""
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
@@ -296,7 +298,7 @@ func _build_hud() -> void:
 		if choice_index < 2:
 			choice_button.pressed.connect(_choose_dialogue.bind(choice_index))
 		else:
-			choice_button.pressed.connect(_close_dialogue)
+			choice_button.pressed.connect(_choose_dialogue.bind(2))
 		choice_row.add_child(choice_button)
 		dialogue_choice_buttons.append(choice_button)
 
@@ -316,8 +318,11 @@ func _process(delta: float) -> void:
 	rune_reveal_time = maxf(0.0, rune_reveal_time - delta)
 	creature_reveal_time = maxf(0.0, creature_reveal_time - delta)
 	concordance_pulse_time = maxf(0.0, concordance_pulse_time - delta)
+	finale_emote_time = maxf(0.0, finale_emote_time - delta)
 	if concordance_pulse_time > 0.0:
 		concordance_animation_time += delta
+	if finale_emote_time > 0.0 or room_index == 8 or room_index == 9:
+		queue_redraw()
 	if is_instance_valid(player):
 		player.ability_speed_bonus = 0.65 if ability_effect_time > 0.0 else (0.25 if concordance_pulse_time > 0.0 else 0.0)
 	_update_creatures(delta)
@@ -533,7 +538,44 @@ func _open_creature_dialogue(creature: Dictionary) -> void:
 		ambience_audio.call("play_sfx", "whisper")
 
 func _choose_dialogue(choice_index: int) -> void:
-	if active_dialogue_id.is_empty() or choice_index < 0 or choice_index > 1:
+	if active_dialogue_id.is_empty() or choice_index < 0 or choice_index > 2:
+		return
+	if active_dialogue_id == "rootkeeper":
+		if choice_index == 0:
+			inventory_manager.record_event("rootkeeper_companion_refrain", "The Rootkeeper gave each companion one last voice: the Wisp kept warmth, the Moth kept silence, the Rootling kept growth, the Listener kept the first sound, and the Watcher kept the reflection.")
+			dialogue_text.text = "CANDLE WISP: “I kept the warmth.”\nHUSH MOTH: “I kept the quiet.”\nROOTLING: “I kept the growing.”\nSTONE LISTENER: “I kept the first sound.”\nVEIL WATCHER: “I kept the reflection.”"
+			active_dialogue_id = "rootkeeper_refrain"
+			dialogue_choice_buttons[0].visible = false
+			dialogue_choice_buttons[1].visible = false
+			dialogue_choice_buttons[2].text = "CLOSE"
+			return
+		if choice_index == 1:
+			inventory_manager.record_event("rootkeeper_words", "The Rootkeeper revealed that the five companions were the world's first memories, not its guardians. Their voices shaped the rooms and the wanderer carried the first dawn.")
+			dialogue_text.text = "ROOTKEEPER: “The world did not lose its dawn. It forgot how to remember. Five small voices kept it alive until you arrived.”\n\nThe far passage begins to glow."
+			active_dialogue_id = "rootkeeper_words_scene"
+			dialogue_choice_buttons[0].visible = false
+			dialogue_choice_buttons[1].visible = false
+			dialogue_choice_buttons[2].text = "CONTINUE"
+			ambience_audio.call("play_sfx", "keeper_wake")
+			return
+		if choice_index == 2:
+			if _has_all_hidden_memories():
+				inventory_manager.record_event("rootkeeper_secret_vow", "After recovering the three hidden memories, the wanderer promised to carry one unwritten memory beyond the known rooms.")
+				dialogue_text.text = "ROOTKEEPER: “You found what even I had hidden. Then take the unwritten memory. It belongs to no room, and to every road still waiting.”"
+				active_dialogue_id = "rootkeeper_vow_scene"
+				dialogue_choice_buttons[0].visible = false
+				dialogue_choice_buttons[1].visible = false
+				dialogue_choice_buttons[2].text = "CLOSE"
+				ambience_audio.call("play_sfx", "memory_reveal")
+				return
+			_close_dialogue()
+			return
+	if active_dialogue_id == "rootkeeper_refrain" or active_dialogue_id == "rootkeeper_words_scene" or active_dialogue_id == "rootkeeper_vow_scene":
+		if choice_index == 2:
+			_close_dialogue()
+		return
+	if active_dialogue_id == "ending_choice":
+		_choose_ending(choice_index)
 		return
 	var creature_names := {
 		"candle_wisp": "Candle Wisp",
@@ -571,6 +613,90 @@ func _choose_dialogue(choice_index: int) -> void:
 	dialogue_choice_buttons[0].visible = false
 	dialogue_choice_buttons[1].visible = false
 	dialogue_choice_buttons[2].text = "CLOSE"
+
+func _hidden_memory_count() -> int:
+	var count := 0
+	for flag in ["hidden_memory_wisp", "hidden_memory_moth", "hidden_memory_rootkeeper"]:
+		if inventory_manager.has_quest_flag(flag):
+			count += 1
+	return count
+
+func _has_all_hidden_memories() -> bool:
+	return _hidden_memory_count() == 3
+
+func _open_rootkeeper_dialogue() -> void:
+	active_dialogue_id = "rootkeeper"
+	finale_emote_kind = "vow"
+	finale_emote_time = 4.0
+	dialogue_text.text = "ROOTKEEPER: “Five voices brought you here. Now let them speak once more. What do you wish to remember?”"
+	dialogue_choice_buttons[0].text = "HEAR THE FIVE VOICES"
+	dialogue_choice_buttons[1].text = "ASK WHY THE WORLD FORGOT"
+	dialogue_choice_buttons[2].text = "THE UNWRITTEN VOW" if _has_all_hidden_memories() else "CLOSE"
+	for button in dialogue_choice_buttons:
+		button.visible = true
+	dialogue_panel.visible = true
+	interact_button.visible = false
+	player.velocity = Vector2.ZERO
+	player.set_physics_process(false)
+	ambience_audio.call("play_sfx", "keeper_wake")
+
+func _open_ending_dialogue() -> void:
+	active_dialogue_id = "ending_choice"
+	finale_emote_kind = "ending"
+	finale_emote_time = 5.0
+	if inventory_manager.has_quest_flag("rootbound_ending_complete"):
+		dialogue_text.text = "The first journey has an ending now. The five lights remain, and every room can still be revisited."
+		dialogue_choice_buttons[0].visible = false
+		dialogue_choice_buttons[1].visible = false
+		dialogue_choice_buttons[2].text = "CLOSE"
+	else:
+		dialogue_text.text = "The five memories gather at the last altar. Choose what the first dawn will become."
+		dialogue_choice_buttons[0].text = "CARRY THE DAWN FORWARD"
+		dialogue_choice_buttons[1].text = "RETURN THE VOICES TO THE WORLD"
+		dialogue_choice_buttons[2].text = "THE SECRET KEEPER’S ENDING" if _has_all_hidden_memories() and inventory_manager.has_quest_flag("rootkeeper_secret_vow") else "CLOSE"
+		dialogue_choice_buttons[0].visible = true
+		dialogue_choice_buttons[1].visible = true
+		dialogue_choice_buttons[2].visible = true
+	dialogue_panel.visible = true
+	interact_button.visible = false
+	player.velocity = Vector2.ZERO
+	player.set_physics_process(false)
+
+func _choose_ending(choice_index: int) -> void:
+	if inventory_manager.has_quest_flag("rootbound_ending_complete"):
+		_close_dialogue()
+		return
+	if choice_index == 0:
+		inventory_manager.record_event("rootbound_ending_complete", "The wanderer carried the first dawn forward, keeping the five companions' memories alive for the next world yet to be found.")
+		inventory_manager.record_event("ending_memory", "Ending: The First Dawn — memory is carried forward.")
+		finale_emote_kind = "dawn"
+		ambience_audio.call("set_ending_variant", "dawn")
+		ambience_audio.call("play_sfx", "ending")
+		dialogue_text.text = "THE FIRST DAWN\nThe Wisp becomes a lantern in the distance. The Moth carries the quiet between stars. The roots begin to grow beyond the walls. You leave with the five voices still beside you."
+	elif choice_index == 1:
+		inventory_manager.record_event("rootbound_ending_complete", "The wanderer returned the five memories to the world. Their companions became the sounds, roots, lights, and reflections of every room.")
+		inventory_manager.record_event("ending_release", "Ending: The Returning Voices — the companions become part of the world again.")
+		finale_emote_kind = "release"
+		ambience_audio.call("set_ending_variant", "release")
+		ambience_audio.call("play_sfx", "ending_release")
+		dialogue_text.text = "THE RETURNING VOICES\nThe five companions dissolve into the rooms they once protected. Nothing is lost: the flame warms the dark, the moth hushes the rain, and the roots remember every footstep."
+	elif choice_index == 2 and _has_all_hidden_memories() and inventory_manager.has_quest_flag("rootkeeper_secret_vow"):
+		inventory_manager.record_event("rootbound_ending_complete", "The wanderer accepted the Rootkeeper's unwritten vow and carried the hidden memory beyond the ten known rooms.")
+		inventory_manager.record_event("ending_secret", "Secret ending: The Unwritten Keeper — a new memory travels beyond the known rooms.")
+		finale_emote_kind = "secret"
+		ambience_audio.call("set_ending_variant", "secret")
+		ambience_audio.call("play_sfx", "ending_secret")
+		dialogue_text.text = "THE UNWRITTEN KEEPER\nA sixth light appears where no room is drawn. The Rootkeeper gives you the last blank page. Somewhere beyond the map, a new world has begun to remember."
+	else:
+		_close_dialogue()
+		return
+	finale_emote_time = 8.0
+	ambience_audio.call("set_ending_harmony", true)
+	dialogue_choice_buttons[0].visible = false
+	dialogue_choice_buttons[1].visible = false
+	dialogue_choice_buttons[2].text = "CLOSE"
+	inventory_manager.save_game()
+	queue_redraw()
 
 func _close_dialogue() -> void:
 	if is_instance_valid(dialogue_panel):
@@ -857,7 +983,29 @@ func _try_room_interaction() -> bool:
 					ambience_audio.call("play_sfx", "mirror")
 				queue_redraw()
 				return true
+	if room_index == 7:
+		var vault_memories := [Vector2(130, 125), Vector2(510, 125)]
+		var vault_flags := ["hidden_memory_wisp", "hidden_memory_moth"]
+		for memory_index in range(vault_memories.size()):
+			if pos.distance_to(vault_memories[memory_index]) < 28.0:
+				if inventory_manager.has_quest_flag("rootbound_final_chord") and not inventory_manager.has_quest_flag(vault_flags[memory_index]):
+					inventory_manager.record_event(vault_flags[memory_index], "Recovered a hidden memory in the First Dawn Vault: " + ("the Candle Wisp's first warmth." if memory_index == 0 else "the Hush Moth's first silence."))
+					message_label.text = "A hidden memory answers. %d / 3" % _hidden_memory_count()
+					ambience_audio.call("play_sfx", "memory_reveal")
+				else:
+					message_label.text = "The memory is still sealed behind the final chord."
+				queue_redraw()
+				return true
 	if room_index == 8:
+		if pos.distance_to(Vector2(320, 285)) < 28.0:
+			if inventory_manager.has_quest_flag("rootkeeper_trial_solved") and not inventory_manager.has_quest_flag("hidden_memory_rootkeeper"):
+				inventory_manager.record_event("hidden_memory_rootkeeper", "Recovered the Rootkeeper's hidden memory: the first promise made before the rooms existed.")
+				message_label.text = "The Rootkeeper’s oldest promise returns. %d / 3" % _hidden_memory_count()
+				ambience_audio.call("play_sfx", "memory_reveal")
+			else:
+				message_label.text = "The hidden promise waits for the five seals."
+			queue_redraw()
+			return true
 		if pos.distance_to(Vector2(60, 300)) < 48.0:
 			_change_room(7)
 			return true
@@ -869,9 +1017,7 @@ func _try_room_interaction() -> bool:
 			return true
 		if pos.distance_to(Vector2(320, 126)) < 42.0:
 			if inventory_manager.has_quest_flag("rootkeeper_trial_solved"):
-				inventory_manager.record_event("rootkeeper_words", "The Rootkeeper revealed that the five companions were not guardians of the world, but its first memories. The wanderer may now enter the Unwritten Room.")
-				message_label.text = "ROOTKEEPER — You were never searching for the first dawn. You were carrying it."
-				ambience_audio.call("play_sfx", "keeper_wake")
+				_open_rootkeeper_dialogue()
 			else:
 				message_label.text = "ROOTKEEPER — Let each remembered voice answer in its own time."
 			return true
@@ -912,13 +1058,7 @@ func _try_room_interaction() -> bool:
 			_change_room(8)
 			return true
 		if pos.distance_to(Vector2(320, 220)) < 48.0:
-			if not inventory_manager.has_quest_flag("rootbound_ending_complete"):
-				inventory_manager.record_event("rootbound_ending_complete", "The wanderer placed the last memory beside the five companions. The first dawn was not a sunrise, but the choice to remember one another. DEADONION’s first journey ends; the rooms remain open to revisit.")
-				message_label.text = "THE END — The first dawn was carried, not found."
-				ambience_audio.call("play_sfx", "ending")
-				ambience_audio.call("set_ending_harmony", true)
-			else:
-				message_label.text = "The five lights remain. The journey can still be revisited."
+			_open_ending_dialogue()
 			return true
 	return false
 
@@ -1112,11 +1252,16 @@ func _draw() -> void:
 		_draw_keeper_wake()
 	elif room_index == 9:
 		_draw_unwritten_room()
+	if room_index == 8 or room_index == 9:
+		_draw_finale_companions()
+	if finale_emote_time > 0.0:
+		_draw_finale_mage_emote()
 	_draw_pickups()
 	_draw_chests()
 	_draw_creatures()
 	_draw_ambient()
 	_draw_puzzles()
+	_draw_hidden_memories()
 	if room_index == 1:
 		_draw_second_room()
 
@@ -1240,6 +1385,14 @@ func _update_journal_ui() -> void:
 		["unwritten_room_found", "Enter the Unwritten Room"],
 		["rootbound_ending_complete", "Complete the first dawn remembrance"],
 		["relic_dawn_remnant", "Recover the Dawn Remnant"],
+		["rootkeeper_companion_refrain", "Hear the five companions speak through the Rootkeeper"],
+		["hidden_memory_wisp", "Find the Candle Wisp’s hidden memory"],
+		["hidden_memory_moth", "Find the Hush Moth’s hidden memory"],
+		["hidden_memory_rootkeeper", "Find the Rootkeeper’s oldest promise"],
+		["rootkeeper_secret_vow", "Accept the unwritten vow"],
+		["ending_memory", "Complete The First Dawn ending"],
+		["ending_release", "Complete The Returning Voices ending"],
+		["ending_secret", "Complete The Unwritten Keeper secret ending"],
 		["creature_candle_wisp", "Observe the Candle Wisp"],
 		["creature_hush_moth", "Observe the Hush Moth"],
 		["creature_rootling", "Observe the Rootling"],
@@ -1745,6 +1898,80 @@ func _draw_first_dawn_vault() -> void:
 	draw_rect(Rect2(280, 234, 80, 8), Color("#b5a88e"))
 	draw_circle(Vector2(320, 230), 26.0 + sin(ambient_clock * 1.5) * 2.0, Color(0.86, 0.78, 0.6, 0.12))
 	draw_string(ThemeDB.fallback_font, Vector2(250, 316), "THE FIRST DAWN", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 9, Color("#d8d2c2"))
+
+func _draw_hidden_memories() -> void:
+	var memory_points := []
+	if room_index == 7:
+		memory_points = [{"id": "hidden_memory_wisp", "position": Vector2(130, 125), "color": Color("#f2d49a")}, {"id": "hidden_memory_moth", "position": Vector2(510, 125), "color": Color("#c9b8df")}]
+	elif room_index == 8:
+		memory_points = [{"id": "hidden_memory_rootkeeper", "position": Vector2(320, 285), "color": Color("#b7c6d9")}]
+	for memory in memory_points:
+		if inventory_manager.has_quest_flag(str(memory.id)):
+			continue
+		var p: Vector2 = memory.position
+		var bob := sin(ambient_clock * 2.2 + p.x * 0.01) * 2.0
+		draw_rect(Rect2(p.x - 7, p.y - 7 + bob, 14, 14), Color("#292638"))
+		draw_rect(Rect2(p.x - 4, p.y - 10 + bob, 8, 20), memory.color)
+		draw_rect(Rect2(p.x - 2, p.y - 13 + bob, 4, 4), Color("#fff0c2"))
+		draw_rect(Rect2(p.x - 10, p.y + 8 + bob, 20, 2), Color(0.82, 0.78, 0.68, 0.35))
+
+func _draw_finale_companions() -> void:
+	var ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
+	var centers := [Vector2(192, 260), Vector2(256, 270), Vector2(320, 264), Vector2(384, 270), Vector2(448, 260)]
+	if room_index == 9:
+		centers = [Vector2(220, 150), Vector2(270, 112), Vector2(320, 100), Vector2(370, 112), Vector2(420, 150)]
+	for i in range(ids.size()):
+		var p: Vector2 = centers[i]
+		var phase := ambient_clock * (2.0 + float(i) * 0.13) + float(i) * 1.1
+		var bob := sin(phase) * 2.0
+		draw_rect(Rect2(p.x - 9, p.y + 9 + bob, 18, 2), Color(0.02, 0.02, 0.04, 0.45))
+		match ids[i]:
+			"candle_wisp":
+				draw_rect(Rect2(p.x - 4, p.y - 3 + bob, 8, 10), Color("#779eb4"))
+				draw_rect(Rect2(p.x - 3, p.y - 11 + bob + float(int(phase * 3.0) % 2), 6, 9), Color("#f0d79a"))
+				draw_rect(Rect2(p.x - 1, p.y - 15 + bob, 3, 4), Color("#fff1c2"))
+				for spark in range(3):
+					var a := phase + float(spark) * TAU / 3.0
+					draw_rect(Rect2(p + Vector2(cos(a) * 12.0, sin(a) * 9.0), Vector2(2, 2)), Color("#f5dca4"))
+			"hush_moth":
+				var flap := 6.0 + absf(sin(phase * 2.0)) * 8.0
+				draw_rect(Rect2(p.x - flap - 3, p.y - 5 + bob, flap, 9), Color("#8c769e"))
+				draw_rect(Rect2(p.x + 3, p.y - 5 + bob, flap, 9), Color("#aa94b9"))
+				draw_rect(Rect2(p.x - 2, p.y - 4 + bob, 4, 11), Color("#d8c19a"))
+			"rootling":
+				draw_rect(Rect2(p.x - 7, p.y - 5 + bob, 14, 13), Color("#59694c"))
+				for root_arm in range(4):
+					var root_x := p.x - 7.0 + float(root_arm) * 5.0
+					draw_line(Vector2(root_x, p.y + 5 + bob), Vector2(root_x + sin(phase + float(root_arm)) * 4.0, p.y + 14 + bob), Color("#91a879"), 2.0)
+				draw_rect(Rect2(p.x - 4, p.y - 1 + bob, 3, 3), Color("#e8d69d"))
+				draw_rect(Rect2(p.x + 2, p.y - 1 + bob, 3, 3), Color("#e8d69d"))
+			"stone_listener":
+				draw_rect(Rect2(p.x - 7, p.y - 7 + bob, 14, 17), Color("#555064"))
+				draw_rect(Rect2(p.x - 5, p.y - 12 + bob, 4, 6), Color("#817990"))
+				draw_rect(Rect2(p.x + 1, p.y - 12 + bob, 4, 6), Color("#817990"))
+				draw_arc(p + Vector2(0, -2 + bob), 11.0 + fposmod(phase * 3.0, 7.0), PI, TAU, 12, Color("#c5d0e0"), 1.0)
+			"veil_watcher":
+				draw_rect(Rect2(p.x - 7, p.y - 8 + bob, 14, 17), Color("#675875"))
+				draw_rect(Rect2(p.x - 4, p.y - 4 + bob, 3, 3), Color("#eee0b8"))
+				draw_rect(Rect2(p.x + 2, p.y - 4 + bob, 3, 3), Color("#eee0b8"))
+				var veil := 4.0 + sin(phase) * 3.0
+				draw_line(p + Vector2(-8, 3 + bob), p + Vector2(-10 - veil, 14 + bob), Color("#b8a7c9"), 2.0)
+				draw_line(p + Vector2(8, 3 + bob), p + Vector2(10 + veil, 14 + bob), Color("#b8a7c9"), 2.0)
+
+func _draw_finale_mage_emote() -> void:
+	if not is_instance_valid(player):
+		return
+	var p: Vector2 = player.global_position + Vector2(0, -22)
+	var pulse := 1.0 + sin(ambient_clock * 8.0) * 0.25
+	var color := Color("#f1d9a1") if finale_emote_kind == "dawn" else (Color("#b9d1e5") if finale_emote_kind == "release" else Color("#d7b9ed"))
+	for i in range(8):
+		var angle := ambient_clock * 1.8 + float(i) * TAU / 8.0
+		var radius := 15.0 + float(i % 3) * 5.0 + pulse
+		var spark := p + Vector2(cos(angle), sin(angle)) * radius
+		draw_rect(Rect2(spark, Vector2(2, 2)), color)
+	draw_rect(Rect2(p.x - 3, p.y - 17, 6, 2), color)
+	draw_rect(Rect2(p.x - 6, p.y - 14, 12, 2), color)
+	draw_rect(Rect2(p.x - 2, p.y - 23, 4, 4), Color("#fff0c2"))
 
 func _draw_keeper_wake() -> void:
 	draw_rect(Rect2(0, 48, 640, 312), Color("#171522"))
