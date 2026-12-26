@@ -348,7 +348,7 @@ func _build_hud() -> void:
 	hud.add_child(postgame_button)
 	postgame_panel = PanelContainer.new()
 	postgame_panel.position = Vector2(26, 10)
-	postgame_panel.size = Vector2(428, 286)
+	postgame_panel.size = Vector2(428, 340)
 	postgame_panel.visible = false
 	postgame_panel.z_index = 30
 	postgame_panel.add_theme_stylebox_override("panel", _button_style(Color("#15111f")))
@@ -365,7 +365,7 @@ func _build_hud() -> void:
 	postgame_text.custom_minimum_size = Vector2(390, 126)
 	postgame_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	postgame_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	postgame_text.add_theme_font_size_override("font_size", 10)
+	postgame_text.add_theme_font_size_override("font_size", 9)
 	postgame_text.add_theme_color_override("font_color", Color("#d9cde0"))
 	postgame_box.add_child(postgame_text)
 	var postgame_grid := GridContainer.new()
