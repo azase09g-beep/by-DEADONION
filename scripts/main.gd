@@ -624,6 +624,9 @@ func _choose_dialogue(choice_index: int) -> void:
 	if active_dialogue_id == "ending_choice":
 		_choose_ending(choice_index)
 		return
+	if active_dialogue_id == "ending_cinematic":
+		_skip_ending_cinematic()
+		return
 	if choice_index == 2:
 		_close_dialogue()
 		return
@@ -719,37 +722,102 @@ func _choose_ending(choice_index: int) -> void:
 	if _has_named_ending():
 		_close_dialogue()
 		return
+	var variant := ""
 	if choice_index == 0:
 		inventory_manager.record_event("rootbound_ending_complete", "The wanderer carried the first dawn forward, keeping the five companions' memories alive for the next world yet to be found.")
 		inventory_manager.record_event("ending_memory", "Ending: The First Dawn — memory is carried forward.")
-		finale_emote_kind = "dawn"
-		ambience_audio.call("set_ending_variant", "dawn")
-		ambience_audio.call("play_sfx", "ending")
-		dialogue_text.text = "THE FIRST DAWN\nThe Wisp becomes a lantern in the distance. The Moth carries the quiet between stars. The roots begin to grow beyond the walls. You leave with the five voices still beside you."
+		variant = "dawn"
 	elif choice_index == 1:
 		inventory_manager.record_event("rootbound_ending_complete", "The wanderer returned the five memories to the world. Their companions became the sounds, roots, lights, and reflections of every room.")
 		inventory_manager.record_event("ending_release", "Ending: The Returning Voices — the companions become part of the world again.")
-		finale_emote_kind = "release"
-		ambience_audio.call("set_ending_variant", "release")
-		ambience_audio.call("play_sfx", "ending_release")
-		dialogue_text.text = "THE RETURNING VOICES\nThe five companions dissolve into the rooms they once protected. Nothing is lost: the flame warms the dark, the moth hushes the rain, and the roots remember every footstep."
+		variant = "release"
 	elif choice_index == 2 and _has_all_hidden_memories() and inventory_manager.has_quest_flag("rootkeeper_secret_vow"):
 		inventory_manager.record_event("rootbound_ending_complete", "The wanderer accepted the Rootkeeper's unwritten vow and carried the hidden memory beyond the ten known rooms.")
 		inventory_manager.record_event("ending_secret", "Secret ending: The Unwritten Keeper — a new memory travels beyond the known rooms.")
-		finale_emote_kind = "secret"
-		ambience_audio.call("set_ending_variant", "secret")
-		ambience_audio.call("play_sfx", "ending_secret")
-		dialogue_text.text = "THE UNWRITTEN KEEPER\nA sixth light appears where no room is drawn. The Rootkeeper gives you the last blank page. Somewhere beyond the map, a new world has begun to remember."
+		variant = "secret"
 	else:
 		_close_dialogue()
 		return
-	finale_emote_time = 8.0
+	finale_emote_kind = variant
+	ambience_audio.call("set_ending_variant", variant)
 	ambience_audio.call("set_ending_harmony", true)
+	_start_ending_cinematic(variant)
+
+func _start_ending_cinematic(variant: String) -> void:
+	finale_cinematic_active = true
+	finale_cinematic_time = 0.0
+	finale_cinematic_stage = -1
+	finale_emote_kind = variant
+	active_dialogue_id = "ending_cinematic"
+	dialogue_panel.visible = true
+	dialogue_text.text = "THE FIVE LIGHTS\nThe companions gather around the last page."
 	dialogue_choice_buttons[0].visible = false
 	dialogue_choice_buttons[1].visible = false
-	dialogue_choice_buttons[2].text = "CLOSE"
+	dialogue_choice_buttons[2].visible = true
+	dialogue_choice_buttons[2].text = "SKIP SCENE"
+	player.velocity = Vector2.ZERO
+	player.set_physics_process(false)
+	ambience_audio.call("set_ending_scene_phase", 0)
+	ambience_audio.call("play_sfx", "ending")
 	inventory_manager.save_game()
 	queue_redraw()
+
+func _update_ending_cinematic(delta: float) -> void:
+	if not finale_cinematic_active or finale_cinematic_stage >= 6:
+		return
+	finale_cinematic_time = minf(24.0, finale_cinematic_time + delta)
+	var next_stage := mini(6, int(finale_cinematic_time / 4.0))
+	if next_stage == finale_cinematic_stage:
+		queue_redraw()
+		return
+	finale_cinematic_stage = next_stage
+	ambience_audio.call("set_ending_scene_phase", finale_cinematic_stage)
+	var captions := [
+		"THE FIVE LIGHTS\nThe companions gather around the last page.",
+		"THE ROOTKEEPER\nThe old guardian rises and returns the first promise.",
+		"THE WANDERER\nThe mage answers with a light carried through every room.",
+		"THE LAST CHOICE\nThe world takes the shape of the ending you chose.",
+		"BEYOND THE ROOMS\nThe five voices become a path, not a wall.",
+		"DEADONION — CREDITS\nWorld and characters: DEADONION\nThe five voices: Wisp · Moth · Rootling · Listener · Watcher\nThank you for remembering.",
+		"JOURNEY COMPLETE\nThe first story is written. The ten rooms remain open, and a new chamber waits beyond the last page."
+	]
+	dialogue_text.text = captions[finale_cinematic_stage]
+	dialogue_choice_buttons[2].text = "SKIP TO CREDITS" if finale_cinematic_stage < 5 else ("SKIP TO END" if finale_cinematic_stage == 5 else "RETURN TO WORLD")
+	queue_redraw()
+
+func _skip_ending_cinematic() -> void:
+	if finale_cinematic_stage < 6:
+		finale_cinematic_time = 24.0
+		_update_ending_cinematic(0.0)
+	else:
+		_finish_ending_cinematic()
+
+func _finish_ending_cinematic() -> void:
+	finale_cinematic_active = false
+	inventory_manager.record_event("ending_credits_seen", "Watched or skipped the ending credits and reached the completion screen.")
+	inventory_manager.save_game()
+	ambience_audio.call("set_ending_scene_phase", 0)
+	_close_dialogue()
+	message_label.text = "JOURNEY COMPLETE — the Afterglow Chamber is now open."
+	queue_redraw()
+
+func _replay_memory(memory_id: String) -> void:
+	if not inventory_manager.has_quest_flag(memory_id):
+		return
+	var memory_lines := {
+		"hidden_memory_wisp": "CANDLE WISP — FIRST WARMTH\nA tiny flame remembers the first dark. It did not promise to defeat the night; it promised to stay beside someone in it.",
+		"hidden_memory_moth": "HUSH MOTH — FIRST SILENCE\nBefore the bells, there was a quiet gentle enough for every lost voice to rest inside it.",
+		"hidden_memory_rootkeeper": "ROOTKEEPER — FIRST PROMISE\nBefore the rooms existed, the Rootkeeper promised that no memory would have to remain alone."
+	}
+	active_dialogue_id = "memory_replay"
+	dialogue_text.text = str(memory_lines.get(memory_id, "This memory is not yet recorded."))
+	dialogue_choice_buttons[0].visible = false
+	dialogue_choice_buttons[1].visible = false
+	dialogue_choice_buttons[2].visible = true
+	dialogue_choice_buttons[2].text = "CLOSE"
+	dialogue_panel.visible = true
+	player.set_physics_process(false)
+	ambience_audio.call("play_sfx", "memory_reveal")
 
 func _close_dialogue() -> void:
 	if is_instance_valid(dialogue_panel):
@@ -1400,6 +1468,9 @@ func _toggle_journal() -> void:
 func _update_journal_ui() -> void:
 	if not is_instance_valid(journal_text):
 		return
+	var memory_flags := ["hidden_memory_wisp", "hidden_memory_moth", "hidden_memory_rootkeeper"]
+	for index in range(journal_memory_buttons.size()):
+		journal_memory_buttons[index].visible = inventory_manager.has_quest_flag(memory_flags[index])
 	var lines := PackedStringArray()
 	lines.append("FIELD JOURNAL")
 	lines.append("OBJECTIVES")
