@@ -115,3 +115,16 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [x] Three persistent Afterglow secret trials with sequence, companion-bond and all-endings gates
 - [x] Five post-finale companion dialogue paths with unique shared memories
 - [x] Per-slot statistics and achievement unlocks, including reconstruction from legacy journal flags
+
+
+## Milestone 6 — New Game+ and Afterglow
+- [x] New Game+ unlock after all three named endings, with per-slot cycle count and preservation of existing keepsakes, bonds, endings and achievements
+- [x] Three additional secret rooms: Fivefold Crossing, Mirror Orchard and Heart of Afterglow
+- [x] Five distinct companion memory trials, including the Hush Moth's three-part echo sequence
+- [x] Persistent difficulty selection: Story, Standard and Eclipse, each with a different guardian pattern
+- [x] Symbolic Afterglow guardian encounter with persistent sequence progress and cycle-specific reward
+- [x] Afterglow Crown cosmetic and repeat-cycle reward shards
+- [x] Expanded companion pixel animation overlays and cycle-specific room palettes / procedural themes
+- [x] Save migration and room-index compatibility extended to fourteen rooms without changing the three-slot / six-cell limits
+- [ ] Verify all New Game+ routes, companion trials, difficulty patterns and reward persistence in Godot Editor
+- [ ] Test old save migration and all three save slots on Android
