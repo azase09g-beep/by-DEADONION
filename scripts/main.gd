@@ -758,13 +758,13 @@ func _draw() -> void:
 	_draw_pillars_and_roots()
 	_draw_props()
 	_draw_runes()
+	if room_index == 5:
+		_draw_silent_conservatory()
 	_draw_pickups()
 	_draw_chests()
 	_draw_creatures()
 	_draw_ambient()
 	_draw_puzzles()
-	if room_index == 5:
-		_draw_silent_conservatory()
 	if room_index == 1:
 		_draw_second_room()
 
