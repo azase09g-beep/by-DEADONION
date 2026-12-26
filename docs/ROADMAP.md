@@ -143,3 +143,13 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [ ] Test old-save migration and all three save slots in Godot Editor
 - [ ] Test title-screen scaling, journal scrolling and touch input on Android
 - [ ] Run Godot parser/runtime and Android export checks
+
+
+## Milestone 8 — Detailed gothic Pixel Art pass
+- [x] Establish the new art direction: rich multi-tone palettes, crisp outlined silhouettes and high-detail dark-fantasy pixel textures.
+- [x] Add deterministic room-aware surface detail: chipped tile edges, mineral flecks, hairline cracks, inlaid glints and biome accents.
+- [ ] Replace remaining primitive-only room props with dedicated layered pixel-art assets.
+- [ ] Upgrade the mage and five companion sprites to detailed directional animation sets.
+- [ ] Redesign the Afterglow guardian as a multi-layer boss sprite with distinct animation states.
+- [ ] Add room-specific texture atlases and verify nearest-neighbour import settings in Godot.
+- [ ] Capture and review actual Godot screenshots on desktop and Android.
