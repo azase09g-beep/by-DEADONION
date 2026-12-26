@@ -250,6 +250,7 @@ func set_difficulty(level: int) -> void:
 
 func begin_new_game_plus() -> int:
 	var next_cycle := new_game_plus_cycle() + 1
+	var crown_already_unlocked := bool(puzzle_states.get("ngplus_crown_unlocked", false)) or has_quest_flag("ngplus_boss_complete")
 	var preserved_flags: Array[String] = []
 	for flag in quest_flags:
 		if flag.begins_with("ngplus_cycle_") or flag.begins_with("ngplus_reward_cycle_") or flag.begins_with("achievement_"):
@@ -260,7 +261,7 @@ func begin_new_game_plus() -> int:
 	puzzle_states["ngplus_room_visits"] = 0
 	puzzle_states["ngplus_boss_sequence"] = 0
 	puzzle_states["ngplus_mirror_sequence"] = 0
-	puzzle_states["ngplus_crown_unlocked"] = has_quest_flag("ngplus_boss_complete")
+	puzzle_states["ngplus_crown_unlocked"] = crown_already_unlocked
 	for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
 		puzzle_states["ngplus_quest_" + companion_id] = 0
 	room_index = 0
