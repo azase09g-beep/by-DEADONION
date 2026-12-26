@@ -89,3 +89,10 @@ Source files were read back from GitHub after editing and static consistency che
 - A third Root Hollow trial unlocks after the Glass Leaf Memory. It asks for three trusted companions, then a right → centre → left sequence across the three suspended sigils.
 - The Fivefold Seed and Concordance Compass appear only after the trial is complete. Both are stored as ordinary quest keepsakes and recorded in the field journal.
 - Completing the Concordance activates a subtle extra harmonic layer in the Silent Conservatory theme. The layer is restored from the active save slot when the game starts or a different slot is selected.
+
+
+## The Rootbound Observatory
+- The Fivefold Concordance now opens a seventh, hidden room: the Rootbound Observatory.
+- Three star-root pillars answer in the sequence left → right → centre. Progress is saved in the active slot.
+- Completing the resonance reveals the Starroot Lens and records a new journal objective.
+- The Observatory has its own pixel environment, orbiting star motes and crossfaded procedural theme; all six earlier rooms and their themes remain intact.
