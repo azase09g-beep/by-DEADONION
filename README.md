@@ -4,7 +4,7 @@ Android-first gothic fantasy pixel adventure made with Godot 4.
 
 ## Current prototype
 - 480×270 logical canvas, nearest-neighbour pixel rendering and landscape layout.
-- Five main rooms: Hollow Sanctum, Rootbound Vestibule, Veiled Reliquary, Echo Gallery and Rain Archive, plus the secret Silent Conservatory.
+- Ten handcrafted rooms: Hollow Sanctum, Rootbound Vestibule, Veiled Reliquary, Echo Gallery, Rain Archive, Silent Conservatory, Rootbound Observatory, First Dawn Vault, Keeper’s Wake and the Unwritten Room.
 - 16 separate mage PNG frames (four directions × four animation frames).
 - Six-slot satchel, item descriptions, charm/focus/cloak equipment and three independent save slots.
 - Passive equipment bonuses and unique active relic abilities, selected with **NEXT RELIC** and activated with **Q · RELIC**.
