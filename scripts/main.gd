@@ -995,7 +995,9 @@ func _try_room_interaction() -> bool:
 		var vault_flags := ["hidden_memory_wisp", "hidden_memory_moth"]
 		for memory_index in range(vault_memories.size()):
 			if pos.distance_to(vault_memories[memory_index]) < 28.0:
-				if inventory_manager.has_quest_flag("rootbound_final_chord") and not inventory_manager.has_quest_flag(vault_flags[memory_index]):
+				if inventory_manager.has_quest_flag(vault_flags[memory_index]):
+					message_label.text = "This memory has already been recovered."
+				elif inventory_manager.has_quest_flag("rootbound_final_chord"):
 					inventory_manager.record_event(vault_flags[memory_index], "Recovered a hidden memory in the First Dawn Vault: " + ("the Candle Wisp's first warmth." if memory_index == 0 else "the Hush Moth's first silence."))
 					message_label.text = "A hidden memory answers. %d / 3" % _hidden_memory_count()
 					ambience_audio.call("play_sfx", "memory_reveal")
@@ -1005,7 +1007,9 @@ func _try_room_interaction() -> bool:
 				return true
 	if room_index == 8:
 		if pos.distance_to(Vector2(320, 285)) < 28.0:
-			if inventory_manager.has_quest_flag("rootkeeper_trial_solved") and not inventory_manager.has_quest_flag("hidden_memory_rootkeeper"):
+			if inventory_manager.has_quest_flag("hidden_memory_rootkeeper"):
+				message_label.text = "The Rootkeeper’s oldest promise has already returned."
+			elif inventory_manager.has_quest_flag("rootkeeper_trial_solved"):
 				inventory_manager.record_event("hidden_memory_rootkeeper", "Recovered the Rootkeeper's hidden memory: the first promise made before the rooms existed.")
 				message_label.text = "The Rootkeeper’s oldest promise returns. %d / 3" % _hidden_memory_count()
 				ambience_audio.call("play_sfx", "memory_reveal")
@@ -1200,6 +1204,8 @@ func _switch_save_slot(slot_number: int) -> void:
 	ability_effect_time = 0.0
 	concordance_pulse_time = 0.0
 	concordance_animation_time = 0.0
+	finale_emote_time = 0.0
+	finale_emote_kind = ""
 	ability_cycle_index = 0
 	_init_creatures()
 	_update_inventory_ui()
