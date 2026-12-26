@@ -20,7 +20,8 @@ const ITEMS := {
 	"silver_fern_heart": {"name": "Silver Fern Heart", "description": "A pale heart-shaped fern pressed between two layers of glass.", "kind": "quest", "effect": "Secret keepsake: it preserves the final chord of the Conservatory."},
 	"hush_bell_fragment": {"name": "Hush Bell Fragment", "description": "A broken bell shard that rings only when the room is empty.", "kind": "quest", "effect": "Secret keepsake: it remembers the companions' joined call."},
 	"fivefold_seed": {"name": "Fivefold Seed", "description": "A seed with five tiny chambers, each holding a different companion's warmth.", "kind": "quest", "effect": "Secret keepsake: it carries the shared rhythm of five trusted presences."},
-	"concordance_compass": {"name": "Concordance Compass", "description": "A small compass whose needle points toward the nearest remembered voice.", "kind": "quest", "effect": "Secret keepsake: it remembers the path made by companions acting together."}
+	"concordance_compass": {"name": "Concordance Compass", "description": "A small compass whose needle points toward the nearest remembered voice.", "kind": "quest", "effect": "Secret keepsake: it remembers the path made by companions acting together."},
+	"starroot_lens": {"name": "Starroot Lens", "description": "A violet lens grown around a seed of night sky.", "kind": "quest", "effect": "Secret keepsake: it reveals the quiet geometry of the Rootbound Observatory."}
 }
 var items: Array[String] = []
 var equipped: Dictionary = {"charm": "", "focus": "", "cloak": ""}
@@ -63,7 +64,7 @@ func load_game(slot: int = 1) -> void:
 	opened_chests.clear()
 	for chest_id in config.get_value("world", "opened_chests", PackedStringArray()):
 		opened_chests.append(str(chest_id))
-	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 5)
+	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 6)
 	puzzle_states = config.get_value("world", "puzzle_states", {"echo_gallery": 0, "rain_archive": 0})
 	altar_used = bool(config.get_value("world", "altar_used", false))
 	secret_unlocked = bool(config.get_value("world", "secret_unlocked", false)) or items.has("root_key")
