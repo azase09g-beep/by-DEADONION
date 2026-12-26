@@ -11,7 +11,9 @@ const PICKUPS := [
 	{"id": "root_key", "room": 1, "position": Vector2(170, 150), "color": "#8c9a62"},
 	{"id": "old_charm", "room": 1, "position": Vector2(500, 290), "color": "#b77b91"},
 	{"id": "dewglass_seed", "room": 5, "position": Vector2(535, 185), "color": "#b8d9a4", "requires": "conservatory_secret_open", "requires_bloom": true},
-	{"id": "echo_thimble", "room": 5, "position": Vector2(565, 205), "color": "#a9c5d8", "requires": "conservatory_secret_open", "requires_bloom": true}
+	{"id": "echo_thimble", "room": 5, "position": Vector2(565, 205), "color": "#a9c5d8", "requires": "conservatory_secret_open", "requires_bloom": true},
+	{"id": "rootheart_lantern", "room": 5, "position": Vector2(530, 230), "color": "#b6d58b", "requires": "root_hollow_chorus_solved", "requires_bloom": true},
+	{"id": "mothsong_spindle", "room": 5, "position": Vector2(575, 230), "color": "#c8b8dc", "requires": "root_hollow_chorus_solved", "requires_bloom": true}
 ]
 var player: CharacterBody2D
 var room_index := 0
@@ -368,6 +370,12 @@ func _process(delta: float) -> void:
 	elif room_index == 5 and player.global_position.distance_to(Vector2(580, 140)) < 36.0:
 		message_label.text = "E / TAP — Listen to the living wall"
 		interact_button.visible = true
+	elif room_index == 5 and inventory_manager.has_quest_flag("conservatory_secret_open") and player.global_position.distance_to(Vector2(485, 260)) < 38.0:
+		message_label.text = "E / TAP — Call the Rootling · Root Ward"
+		interact_button.visible = true
+	elif room_index == 5 and inventory_manager.has_quest_flag("conservatory_secret_open") and player.global_position.distance_to(Vector2(555, 260)) < 38.0:
+		message_label.text = "E / TAP — Call the Hush Moth · Echo Chime"
+		interact_button.visible = true
 	elif gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
@@ -596,6 +604,36 @@ func _try_room_interaction() -> bool:
 				message_label.text = "The living wall waits for the Rootling and Hush Moth to trust you."
 			queue_redraw()
 			return true
+		if inventory_manager.has_quest_flag("conservatory_secret_open"):
+			var root_trial := int(inventory_manager.puzzle_states.get("root_hollow_chorus", 0))
+			if pos.distance_to(Vector2(485, 260)) < 38.0:
+				if inventory_manager.relationship_level("rootling") < 2 or inventory_manager.relationship_level("hush_moth") < 2:
+					message_label.text = "The two companions must trust you before their song can join."
+				elif root_trial == 0:
+					inventory_manager.puzzle_states["root_hollow_chorus"] = 1
+					inventory_manager.save_game()
+					message_label.text = "Rootling answers. Living roots form the first half of a bridge."
+					ambience_audio.call("play_sfx", "root_ward")
+				else:
+					message_label.text = "The Root Ward is already holding the first note."
+				queue_redraw()
+				return true
+			if pos.distance_to(Vector2(555, 260)) < 38.0:
+				if inventory_manager.relationship_level("rootling") < 2 or inventory_manager.relationship_level("hush_moth") < 2:
+					message_label.text = "The two companions must trust you before their song can join."
+				elif root_trial == 1:
+					inventory_manager.puzzle_states["root_hollow_chorus"] = 2
+					inventory_manager.save_game()
+					inventory_manager.record_event("root_hollow_chorus_solved", "The Rootling raised a living bridge and the Hush Moth completed its shape with a note of silver silence.")
+					message_label.text = "The Root Ward and Echo Chime join. Two keepsakes awaken."
+					ambience_audio.call("play_sfx", "chorus")
+				else:
+					inventory_manager.puzzle_states["root_hollow_chorus"] = 0
+					inventory_manager.save_game()
+					message_label.text = "The Hush Moth's note needs the Rootling's ward first."
+					ambience_audio.call("play_sfx", "moth_echo")
+				queue_redraw()
+				return true
 	return false
 
 func _try_interact() -> void:
@@ -863,6 +901,9 @@ func _update_journal_ui() -> void:
 		["relic_echo_thimble", "Recover the Echo Thimble"],
 		["bond_rootling", "Earn the Rootling's trust"],
 		["bond_hush_moth", "Earn the Hush Moth's trust"],
+		["root_hollow_chorus_solved", "Complete the Root Ward and Echo Chime duet"],
+		["relic_rootheart_lantern", "Recover the Rootheart Lantern"],
+		["relic_mothsong_spindle", "Recover the Mothsong Spindle"],
 		["creature_candle_wisp", "Observe the Candle Wisp"],
 		["creature_hush_moth", "Observe the Hush Moth"],
 		["creature_rootling", "Observe the Rootling"],
@@ -1012,9 +1053,41 @@ func _draw_creatures() -> void:
 					draw_rect(Rect2(p.x - 13, p.y + 1 + bob, 2, 5), Color("#6c5d7a"))
 		if companion:
 			draw_arc(p + Vector2(0, -2), 16.0, 0.0, TAU, 18, Color(0.73, 0.84, 0.63, 0.65), 1.0)
+			_draw_companion_animation(creature, p, frame)
 		if creature_reveal_time > 0.0:
 			draw_arc(p, 17.0, 0.0, TAU, 20, Color("#a8d6e5"), 1.0)
 			draw_string(ThemeDB.fallback_font, p + Vector2(-30, -21), str(creature.name), HORIZONTAL_ALIGNMENT_LEFT, 90.0, 8, Color("#d7e6ec"))
+
+func _draw_companion_animation(creature: Dictionary, p: Vector2, frame: int) -> void:
+	var pulse := sin(float(creature.phase) * 4.0)
+	match str(creature.id):
+		"candle_wisp":
+			for spark in range(4):
+				var angle := float(spark) * TAU / 4.0 + float(creature.phase) * 1.7
+				var offset := Vector2(cos(angle) * 15.0, sin(angle) * 9.0)
+				draw_rect(Rect2(p + offset, Vector2(2, 2)), Color("#ffe0a0"))
+			draw_rect(Rect2(p.x - 2, p.y + 11 + float(frame % 2), 4, 2), Color("#d98d62"))
+		"hush_moth":
+			var wing := 7.0 + float(frame % 2) * 4.0
+			draw_line(p + Vector2(-3, -1), p + Vector2(-wing - 5, -wing * 0.45), Color("#c8b8dc"), 2.0)
+			draw_line(p + Vector2(3, -1), p + Vector2(wing + 5, -wing * 0.45), Color("#c8b8dc"), 2.0)
+			draw_rect(Rect2(p.x - 1, p.y + 12, 2, 4), Color("#b9a3cf"))
+		"rootling":
+			for root_index in range(3):
+				var root_x := p.x - 8.0 + float(root_index) * 8.0
+				var root_sway := sin(float(creature.phase) * 2.0 + float(root_index)) * 5.0
+				draw_line(Vector2(root_x, p.y + 8), Vector2(root_x + root_sway, p.y + 16), Color("#8ca879"), 2.0)
+			draw_rect(Rect2(p.x - 3, p.y - 14 - pulse * 2.0, 6, 2), Color("#c3d49a"))
+		"stone_listener":
+			for ring in range(2):
+				var radius := 17.0 + float(ring) * 5.0 + fposmod(float(creature.phase) * 8.0, 5.0)
+				draw_arc(p + Vector2(0, -4), radius, 3.7, 5.7, 12, Color(0.72, 0.68, 0.84, 0.45), 1.0)
+			draw_rect(Rect2(p.x - 11, p.y + 10, 22, 2), Color("#9c91ac"))
+		"veil_watcher":
+			var echo_shift := 5.0 + pulse * 2.0
+			draw_rect(Rect2(p.x - 13 - echo_shift, p.y - 2, 3, 12), Color(0.57, 0.47, 0.68, 0.55))
+			draw_rect(Rect2(p.x + 10 + echo_shift, p.y - 2, 3, 12), Color(0.57, 0.47, 0.68, 0.55))
+			draw_line(p + Vector2(-8, 13), p + Vector2(0, 18 + pulse * 2.0), Color("#a18bad"), 1.0)
 
 func _draw_ambient() -> void:
 	if room_index == 0:
@@ -1154,6 +1227,18 @@ func _draw_silent_conservatory() -> void:
 	else:
 		draw_rect(Rect2(538, 154, 20, 50), Color("#304331"))
 		draw_line(Vector2(548, 158), Vector2(542 + sin(ambient_clock) * 3.0, 190), Color("#78936b"), 2.0)
+	if inventory_manager.has_quest_flag("conservatory_secret_open"):
+		var trial := int(inventory_manager.puzzle_states.get("root_hollow_chorus", 0))
+		draw_rect(Rect2(474, 250, 22, 22), Color("#263d30"))
+		draw_rect(Rect2(480, 256, 10, 10), Color("#8ca879") if trial >= 1 else Color("#52614b"))
+		draw_rect(Rect2(544, 250, 22, 22), Color("#30263d"))
+		draw_rect(Rect2(550, 256, 10, 10), Color("#c8b8dc") if trial >= 2 else Color("#665975"))
+		draw_string(ThemeDB.fallback_font, Vector2(466, 290), "ROOT WARD", HORIZONTAL_ALIGNMENT_LEFT, 70.0, 7, Color("#a9c99a"))
+		draw_string(ThemeDB.fallback_font, Vector2(535, 290), "ECHO CHIME", HORIZONTAL_ALIGNMENT_LEFT, 70.0, 7, Color("#c8b8dc"))
+		if trial >= 2:
+			for i in range(5):
+				var chorus_angle := ambient_clock * 0.7 + float(i) * TAU / 5.0
+				draw_rect(Rect2(520 + cos(chorus_angle) * 30.0, 242 + sin(chorus_angle) * 8.0, 2, 2), Color("#e4d7a7"))
 	draw_string(ThemeDB.fallback_font, Vector2(275, 218), "THE SILENT BLOOM", HORIZONTAL_ALIGNMENT_CENTER, 90.0, 8, Color("#c1d6ad"))
 
 func _draw_secret_room() -> void:
