@@ -71,6 +71,7 @@ var rare_reward_cinematic_time := 0.0
 var rare_reward_cinematic_name := ""
 var guardian_ascension_cinematic_time := 0.0
 var guardian_ascension_started := false
+var guardian_intro_time := 0.0
 var guardian_transformation_time := 0.0
 var hostile_projectiles: Array[Dictionary] = []
 var guardian_attack_kind := "pulse"
@@ -209,12 +210,6 @@ func _build_hud() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(hud)
-	combat_health_label = Label.new()
-	combat_health_label.position = Vector2(12, 70)
-	combat_health_label.size = Vector2(180, 20)
-	combat_health_label.add_theme_font_size_override("font_size", 10)
-	combat_health_label.add_theme_color_override("font_color", Color("#e8b6c8"))
-	hud.add_child(combat_health_label)
 	combat_health_label = Label.new()
 	combat_health_label.position = Vector2(12, 70)
 	combat_health_label.size = Vector2(180, 20)
@@ -763,7 +758,9 @@ func _process(delta: float) -> void:
 		return
 	ambient_clock += delta
 	_update_hostile_death_effects(delta)
+	_process_pending_rare_rewards()
 	rare_reward_cinematic_time = maxf(0.0, rare_reward_cinematic_time - delta)
+	guardian_intro_time = maxf(0.0, guardian_intro_time - delta)
 	if guardian_ascension_cinematic_time > 0.0:
 		guardian_ascension_cinematic_time = maxf(0.0, guardian_ascension_cinematic_time - delta)
 		queue_redraw()
@@ -2112,8 +2109,10 @@ func _change_room(target_room: int) -> void:
 	var previous_room := room_index
 	room_index = clampi(target_room, 0, ROOM_NAMES.size() - 1)
 	if room_index == 13:
-		boss_attack_timer = 3.2
+		boss_attack_timer = 5.2
 		boss_attack_windup = 0.0
+		guardian_intro_time = 3.2
+		guardian_attack_pattern_index = 0
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index >= 11:
 		inventory_manager.mark_ngplus_room_found(room_index)
@@ -2296,6 +2295,7 @@ func _draw() -> void:
 	_draw_creatures()
 	_draw_hostile_creatures()
 	_draw_rare_reward_cinematic()
+	_draw_guardian_intro()
 	_draw_guardian_ascension_cinematic()
 	_draw_guardian_attack()
 	_draw_companion_target_effect()
@@ -3210,6 +3210,35 @@ func _draw_rare_reward_cinematic() -> void:
 		draw_rect(Rect2(point.x-2,point.y-2,4,4),Color("#f5dfb2"))
 	draw_string(ThemeDB.fallback_font, Vector2(210,260), "RARE RELIC  ·  " + rare_reward_cinematic_name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 220, 10, Color(0.95,0.86,1.0,alpha))
 
+func _process_pending_rare_rewards() -> void:
+	var pending: Array = inventory_manager.puzzle_states.get("pending_rare_rewards", [])
+	if pending.is_empty() or inventory_manager.items.size() >= InventoryScript.MAX_SLOTS:
+		return
+	var item_id := str(pending[0])
+	if inventory_manager.has_item(item_id):
+		pending.pop_front()
+	elif inventory_manager.add_item(item_id):
+		pending.pop_front()
+		rare_reward_cinematic_name = inventory_manager.item_name(item_id)
+		rare_reward_cinematic_time = 2.4
+		message_label.text = "RECOVERED FROM THE JOURNAL · " + rare_reward_cinematic_name.to_upper()
+		if is_instance_valid(ambience_audio):
+			ambience_audio.call("play_sfx", "rare_relic")
+	inventory_manager.puzzle_states["pending_rare_rewards"] = pending
+	inventory_manager.save_game()
+
+func _draw_guardian_intro() -> void:
+	if guardian_intro_time <= 0.0 or room_index != 13 or inventory_manager.has_quest_flag("ngplus_boss_complete"):
+		return
+	var progress := 1.0 - guardian_intro_time / 3.2
+	var alpha := minf(0.82, guardian_intro_time * 0.42)
+	draw_rect(Rect2(0, 48, 640, 312), Color(0.025, 0.015, 0.045, alpha))
+	var tremor := sin(ambient_clock * 19.0) * progress * 3.0
+	for ray in range(7):
+		var x := 80.0 + float(ray) * 80.0
+		draw_line(Vector2(x, 58), Vector2(320.0 + tremor, 150.0), Color(0.73, 0.56, 0.88, 0.22 * progress), 1.0)
+	draw_string(ThemeDB.fallback_font, Vector2(155, 306), "THE KEEPER OF THE LAST LIGHT", HORIZONTAL_ALIGNMENT_CENTER, 330, 13, Color(0.94, 0.83, 1.0, alpha))
+
 func _draw_guardian_ascension_cinematic() -> void:
 	if guardian_ascension_cinematic_time <= 0.0 or room_index != 13:
 		return
@@ -3823,13 +3852,19 @@ func _grant_combat_reward(enemy: Dictionary) -> void:
 	inventory_manager.puzzle_states["combat_shards"] = int(inventory_manager.puzzle_states.get("combat_shards", 0)) + reward
 	var rare_item := "ashglass_heart" if str(enemy.kind) == "hollowling" else ("thornbound_sigil" if str(enemy.kind) == "thorn" else "wraithveil_cloak")
 	var item_added := inventory_manager.add_item(rare_item)
+	if not item_added and not inventory_manager.has_item(rare_item):
+		var pending: Array = inventory_manager.puzzle_states.get("pending_rare_rewards", [])
+		if not pending.has(rare_item):
+			pending.append(rare_item)
+		inventory_manager.puzzle_states["pending_rare_rewards"] = pending
 	if item_added:
 		rare_reward_cinematic_name = inventory_manager.item_name(rare_item)
 		rare_reward_cinematic_time = 2.4
 		if is_instance_valid(ambience_audio):
 			ambience_audio.call("play_sfx", "rare_relic")
-	inventory_manager.record_event(flag, str(enemy.name) + " defeated. Earned %d Ash Shards%s." % [reward, " and " + inventory_manager.item_name(rare_item) if item_added else ""])
-	message_label.text = "VICTORY · +%d ASH SHARDS%s" % [reward, " · " + inventory_manager.item_name(rare_item) if item_added else ""]
+	inventory_manager.record_event(flag, str(enemy.name) + " defeated. Earned %d Ash Shards%s." % [reward, " and " + inventory_manager.item_name(rare_item) if item_added else " · relic waiting in journal"])
+	inventory_manager.save_game()
+	message_label.text = "VICTORY · +%d ASH SHARDS%s" % [reward, " · " + inventory_manager.item_name(rare_item) if item_added else " · RARE RELIC STORED"]
 
 
 func _begin_hostile_death(enemy: Dictionary) -> void:
@@ -4063,14 +4098,25 @@ func _draw_afterglow_boss() -> void:
 	var remaining := maxi(0, maximum - progress)
 	var floors := [Color("#100e1b"), Color("#171122"), Color("#101a22")]
 	draw_rect(Rect2(0, 48, 640, 312), floors[inventory_manager.new_game_plus_cycle() % 3])
-	var pulse := sin(ngplus_boss_animation * 2.2)
+	var pulse := sin(ngplus_boss_animation * (2.2 + float(boss_phase) * 0.65))
 	for ring in range(4):
-		draw_arc(Vector2(320, 128), 44.0 + ring * 16.0 + pulse * 3.0, 0.0, TAU, 32, Color(0.72, 0.59, 0.88, 0.32), 2.0)
+		var ring_radius := 44.0 + ring * 16.0 + pulse * (3.0 + float(boss_phase))
+		var ring_color := Color(0.72, 0.59, 0.88, 0.32) if boss_phase == 1 else (Color(0.78, 0.47, 0.72, 0.38) if boss_phase == 2 else Color(0.95, 0.46, 0.59, 0.44))
+		draw_arc(Vector2(320, 128), ring_radius, 0.0, TAU, 32, ring_color, 2.0)
 	var completed := inventory_manager.has_quest_flag("ngplus_boss_complete")
 	var body := Color("#a65d79") if boss_attack_windup > 0.0 else Color("#57466a")
 	if completed:
 		body = Color("#d5c4ee").lerp(Color("#fff0c8"), guardian_transformation_time)
-	var bob := sin(ngplus_boss_animation * 1.3) * 3.0
+	var bob := sin(ngplus_boss_animation * (1.3 + float(boss_phase) * 0.18)) * (3.0 + float(boss_phase))
+	if not completed:
+		var mantle_spread := 26.0 + float(boss_phase) * 9.0 + absf(pulse) * 8.0
+		for side_index in range(2):
+			var side := -1.0 if side_index == 0 else 1.0
+			draw_colored_polygon(PackedVector2Array([Vector2(320, 112 + bob), Vector2(320 + side * mantle_spread, 92 + bob), Vector2(320 + side * (mantle_spread + 24.0), 148 + bob), Vector2(320 + side * 16.0, 151 + bob)]), Color(0.35 + float(boss_phase) * 0.08, 0.23, 0.42, 0.52))
+		if boss_phase >= 2:
+			for mark in range(3):
+				var mx := 300.0 + float(mark) * 20.0
+				draw_rect(Rect2(mx, 64 + bob + sin(ngplus_boss_animation * 3.0 + mark) * 3.0, 5, 5), Color("#f08a9c"))
 	if completed:
 		var reveal := guardian_transformation_time
 		for wing in range(2):
