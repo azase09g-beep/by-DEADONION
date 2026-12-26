@@ -277,7 +277,7 @@ func mark_ngplus_companion_complete(companion_id: String) -> void:
 		save_game()
 
 func grant_ngplus_companion_reward(companion_id: String) -> bool:
-	if companion_id not in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+	if not (companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]):
 		return false
 	var reward_key := "ngplus_reward_" + companion_id
 	if bool(puzzle_states.get(reward_key, false)):
