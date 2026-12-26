@@ -66,6 +66,11 @@ var companion_combat_target_position := Vector2.ZERO
 var companion_combat_target_type := ""
 var hostile_creatures: Array[Dictionary] = []
 var hostile_atlas: Texture2D
+var hostile_death_effects: Array[Dictionary] = []
+var rare_reward_cinematic_time := 0.0
+var rare_reward_cinematic_name := ""
+var guardian_ascension_cinematic_time := 0.0
+var guardian_ascension_started := false
 var guardian_transformation_time := 0.0
 var hostile_projectiles: Array[Dictionary] = []
 var guardian_attack_kind := "pulse"
@@ -757,6 +762,11 @@ func _process(delta: float) -> void:
 	if is_instance_valid(startup_layer) and startup_layer.visible:
 		return
 	ambient_clock += delta
+	_update_hostile_death_effects(delta)
+	rare_reward_cinematic_time = maxf(0.0, rare_reward_cinematic_time - delta)
+	if guardian_ascension_cinematic_time > 0.0:
+		guardian_ascension_cinematic_time = maxf(0.0, guardian_ascension_cinematic_time - delta)
+		queue_redraw()
 	playtime_tick += delta
 	if playtime_tick >= 1.0:
 		var elapsed_seconds := int(playtime_tick)
@@ -1504,6 +1514,11 @@ func _try_room_interaction() -> bool:
 						inventory_manager.puzzle_states["ngplus_reward_shards"] = int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)) + 1
 						inventory_manager.save_game()
 						message_label.text = "THE AFTERGLOW SHEDS ITS OLD FORM. THE LAST LIGHT REMAINS — THE CROWN IS YOURS."
+			guardian_ascension_cinematic_time = 7.5
+			guardian_ascension_started = true
+			if is_instance_valid(ambience_audio):
+				ambience_audio.call("set_guardian_ascension", true)
+				ambience_audio.call("play_sfx", "guardian_ascension")
 						_try_unlock_cycle_secret_ending()
 				else:
 					inventory_manager.puzzle_states["ngplus_boss_sequence"] = 0
@@ -2276,6 +2291,8 @@ func _draw() -> void:
 	_draw_chests()
 	_draw_creatures()
 	_draw_hostile_creatures()
+	_draw_rare_reward_cinematic()
+	_draw_guardian_ascension_cinematic()
 	_draw_guardian_attack()
 	_draw_companion_target_effect()
 	if companion_combo_time > 0.0:
@@ -3174,6 +3191,34 @@ func _draw_ambient() -> void:
 		for point in [Vector2(128, 218), Vector2(512, 226), Vector2(320, 220)]:
 			draw_arc(point, 10.0 + sin(ambient_clock * 5.0) * 2.0, 0.0, TAU, 20, Color("#d4a7ec"), 2.0)
 
+
+func _draw_rare_reward_cinematic() -> void:
+	if rare_reward_cinematic_time <= 0.0:
+		return
+	var progress := 1.0 - rare_reward_cinematic_time / 2.4
+	var alpha := minf(1.0, progress * 5.0, rare_reward_cinematic_time * 2.0)
+	var center := Vector2(320, 190)
+	draw_circle(center, 20.0 + progress * 42.0, Color(0.88,0.72,1.0,0.08*alpha))
+	draw_arc(center, 16.0 + progress * 40.0, 0.0, TAU, 40, Color(0.92,0.78,1.0,alpha), 2.0)
+	for shard in range(8):
+		var angle := TAU * float(shard) / 8.0 + ambient_clock
+		var point := center + Vector2(cos(angle),sin(angle)) * (30.0 + progress * 18.0)
+		draw_rect(Rect2(point.x-2,point.y-2,4,4),Color("#f5dfb2"))
+	draw_string(ThemeDB.fallback_font, Vector2(210,260), "RARE RELIC  ·  " + rare_reward_cinematic_name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 220, 10, Color(0.95,0.86,1.0,alpha))
+
+func _draw_guardian_ascension_cinematic() -> void:
+	if guardian_ascension_cinematic_time <= 0.0 or room_index != 13:
+		return
+	var progress := 1.0 - guardian_ascension_cinematic_time / 7.5
+	var fade := sin(progress * PI)
+	draw_rect(Rect2(0,48,640,312),Color(0.025,0.018,0.05,0.58*fade))
+	for ray in range(12):
+		var angle := TAU * float(ray) / 12.0 + progress * 0.18
+		var end := Vector2(320,135) + Vector2(cos(angle),sin(angle)) * (40.0 + progress*250.0)
+		draw_line(Vector2(320,135),end,Color(0.88,0.76,1.0,0.24*fade),1.0)
+	var title := "THE LAST LIGHT REMAINS" if progress > 0.55 else ("THE OLD FORM FALLS AWAY" if progress > 0.2 else "THE AFTERGLOW AWAKENS")
+	draw_string(ThemeDB.fallback_font,Vector2(120,318),title,HORIZONTAL_ALIGNMENT_CENTER,400,15,Color(0.96,0.88,1.0,fade))
+
 func _draw_pickups() -> void:
 	for pickup in PICKUPS:
 		if int(pickup.room) != room_index or inventory_manager.has_item(str(pickup.id)):
@@ -3774,13 +3819,46 @@ func _grant_combat_reward(enemy: Dictionary) -> void:
 	inventory_manager.puzzle_states["combat_shards"] = int(inventory_manager.puzzle_states.get("combat_shards", 0)) + reward
 	var rare_item := "ashglass_heart" if str(enemy.kind) == "hollowling" else ("thornbound_sigil" if str(enemy.kind) == "thorn" else "wraithveil_cloak")
 	var item_added := inventory_manager.add_item(rare_item)
+	if item_added:
+		rare_reward_cinematic_name = inventory_manager.item_name(rare_item)
+		rare_reward_cinematic_time = 2.4
+		if is_instance_valid(ambience_audio):
+			ambience_audio.call("play_sfx", "rare_relic")
 	inventory_manager.record_event(flag, str(enemy.name) + " defeated. Earned %d Ash Shards%s." % [reward, " and " + inventory_manager.item_name(rare_item) if item_added else ""])
 	message_label.text = "VICTORY · +%d ASH SHARDS%s" % [reward, " · " + inventory_manager.item_name(rare_item) if item_added else ""]
+
+
+func _begin_hostile_death(enemy: Dictionary) -> void:
+	enemy.alive = false
+	enemy.dying = true
+	enemy.death_time = 0.0
+	enemy.windup = 0.0
+	enemy.recovery = 0.0
+	hostile_death_effects.append({"position": enemy.position, "kind": str(enemy.kind), "time": 0.0, "life": 0.9})
+	queue_redraw()
+
+func _update_hostile_death_effects(delta: float) -> void:
+	for enemy in hostile_creatures:
+		if bool(enemy.get("dying", false)):
+			enemy.death_time = float(enemy.get("death_time", 0.0)) + delta
+			if float(enemy.death_time) >= 0.9:
+				enemy.dying = false
+	for i in range(hostile_death_effects.size() - 1, -1, -1):
+		var effect: Dictionary = hostile_death_effects[i]
+		effect.time = float(effect.time) + delta
+		effect.life = maxf(0.0, float(effect.life) - delta)
+		if float(effect.life) <= 0.0:
+			hostile_death_effects.remove_at(i)
+		else:
+			hostile_death_effects[i] = effect
+
 
 func _update_hostile_creatures(delta: float) -> void:
 	for index in range(hostile_creatures.size()):
 		var enemy: Dictionary = hostile_creatures[index]
-		if not bool(enemy.alive) or int(enemy.room) != room_index:
+		if (not bool(enemy.alive) and not bool(enemy.get("dying", false))) or int(enemy.room) != room_index:
+			continue
+		if bool(enemy.get("dying", false)):
 			continue
 		enemy.phase = float(enemy.phase) + delta
 		enemy.cooldown = maxf(0.0, float(enemy.cooldown) - delta)
@@ -3837,28 +3915,47 @@ func _update_hostile_projectiles(delta: float) -> void:
 			hostile_projectiles[index] = shot
 
 func _draw_hostile_creatures() -> void:
+	for effect in hostile_death_effects:
+		if int(effect.get("room", room_index)) != room_index:
+			continue
+		var ep: Vector2 = effect.position
+		var t := float(effect.time)
+		for mote in range(8):
+			var angle := TAU * float(mote) / 8.0 + t * 2.2
+			var radius := 8.0 + t * 34.0
+			var mote_pos := ep + Vector2(cos(angle), sin(angle)) * radius
+			draw_rect(Rect2(mote_pos.x-1.5,mote_pos.y-1.5,3,3),Color(0.82,0.72,0.94,1.0-t/0.9))
 	for shot in hostile_projectiles:
 		if int(shot.room) == room_index:
 			var q: Vector2 = shot.position
 			draw_colored_polygon(PackedVector2Array([q+Vector2(0,-7),q+Vector2(7,0),q+Vector2(0,7),q+Vector2(-7,0)]),Color("#c2d58a"))
 	for enemy in hostile_creatures:
-		if int(enemy.room) != room_index or not bool(enemy.alive):
+		if int(enemy.room) != room_index or (not bool(enemy.alive) and not bool(enemy.get("dying", false))):
 			continue
 		var p: Vector2 = enemy.position
 		var kind := str(enemy.kind)
 		var species_index := 0 if kind == "hollowling" else (1 if kind == "thorn" else 2)
 		var anim_row := 0
-		if float(enemy.windup) > 0.0:
+		if bool(enemy.get("dying", false)):
+			anim_row = 3
+		elif float(enemy.windup) > 0.0:
 			anim_row = 1
 		elif float(enemy.get("recovery", 0.0)) > 0.0:
 			anim_row = 2
 		var frame := posmod(int(float(enemy.get("anim_time", 0.0)) * (8.0 if anim_row == 1 else 4.0)), 3)
 		var bob := sin(float(enemy.phase) * 5.0) * 1.5
-		if hostile_atlas != null:
+		if hostile_atlas != null and anim_row < 3:
 			var source := Rect2((species_index * 3 + frame) * 48, anim_row * 48, 48, 48)
 			draw_texture_rect_region(hostile_atlas, Rect2(p.x - 24.0, p.y - 30.0 + bob, 48.0, 48.0), source, Color.WHITE)
+		elif bool(enemy.get("dying", false)):
+			var fade := 1.0 - clampf(float(enemy.get("death_time", 0.0)) / 0.9, 0.0, 1.0)
+			draw_set_transform(Vector2(p.x, p.y - 20.0), 0.0, Vector2(fade, fade))
+			draw_circle(Vector2.ZERO, 15.0, Color(0.72,0.58,0.82,fade))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			draw_circle(p, 12.0, Color("#69536f"))
+		if bool(enemy.get("dying", false)):
+			continue
 		var ratio := float(enemy.hp) / float(enemy.max_hp)
 		draw_rect(Rect2(p.x-14,p.y-34,28,4),Color("#302431"))
 		draw_rect(Rect2(p.x-14,p.y-34,28.0*ratio,4),Color("#cf8295"))
