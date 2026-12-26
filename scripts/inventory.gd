@@ -96,6 +96,14 @@ func _reset_run_state() -> void:
 	journal_entries.clear()
 	puzzle_states = {"echo_gallery": 0, "rain_archive": 0}
 
+func start_new_game(slot: int) -> void:
+	save_slot = clampi(slot, 1, SAVE_SLOT_COUNT)
+	_reset_run_state()
+	save_game()
+
+func can_begin_new_game_plus() -> bool:
+	return has_quest_flag("ending_memory") and has_quest_flag("ending_release") and has_quest_flag("ending_secret")
+
 func save_game() -> void:
 	var config := ConfigFile.new()
 	config.set_value("inventory", "items", PackedStringArray(items))
@@ -245,7 +253,8 @@ func _refresh_achievements() -> void:
 		["five_companion_trials", all_ngplus_companions, "FIVE PROMISES — Complete every companion trial."],
 		["afterglow_boss", has_quest_flag("ngplus_boss_complete"), "THE LAST ECHO — Resolve the Afterglow guardian."],
 		["two_cycles", int(puzzle_states.get("ngplus_cycle", 0)) >= 2, "WORLDS WITHIN WORLDS — Begin a second New Game+ cycle."],
-		["three_secrets", all_ngplus_rooms, "HIDDEN HORIZONS — Discover all three new chambers."]
+		["three_secrets", all_ngplus_rooms, "HIDDEN HORIZONS — Discover all three new chambers."],
+		["cycle_secret", has_quest_flag("ending_cycle_secret"), "THE SIXTH LIGHT — Complete the secret ending beyond three cycles."]
 	]
 	for achievement in achievements:
 		var achievement_id := str(achievement[0])
@@ -267,6 +276,20 @@ func mark_ngplus_companion_complete(companion_id: String) -> void:
 		_refresh_achievements()
 		save_game()
 
+func grant_ngplus_companion_reward(companion_id: String) -> bool:
+	if companion_id not in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+		return false
+	var reward_key := "ngplus_reward_" + companion_id
+	if bool(puzzle_states.get(reward_key, false)):
+		return false
+	puzzle_states[reward_key] = true
+	puzzle_states["ngplus_meta_reward_" + companion_id] = true
+	puzzle_states["ngplus_reward_shards"] = int(puzzle_states.get("ngplus_reward_shards", 0)) + 1
+	var cycle := new_game_plus_cycle()
+	record_event("ngplus_reward_" + companion_id + "_cycle_" + str(cycle), "Companion reward earned: " + companion_id.replace("_", " ").capitalize() + ".")
+	save_game()
+	return true
+
 func new_game_plus_cycle() -> int:
 	return maxi(0, int(puzzle_states.get("ngplus_cycle", 0)))
 
@@ -279,12 +302,15 @@ func set_difficulty(level: int) -> void:
 	save_game()
 
 func begin_new_game_plus() -> int:
+	if not can_begin_new_game_plus():
+		return 0
 	var next_cycle := new_game_plus_cycle() + 1
 	var crown_already_unlocked := bool(puzzle_states.get("ngplus_crown_unlocked", false)) or has_quest_flag("ngplus_boss_complete")
 	var preserved_flags: Array[String] = []
 	for flag in quest_flags:
-		if flag.begins_with("ngplus_cycle_") or flag.begins_with("ngplus_reward_cycle_") or flag.begins_with("achievement_"):
-			preserved_flags.append(flag)
+		if flag.begins_with("ngplus_companion_") or flag == "ngplus_boss_complete" or flag == "ngplus_mirror_gate":
+			continue
+		preserved_flags.append(flag)
 	quest_flags = preserved_flags
 	puzzle_states["ngplus_cycle"] = next_cycle
 	puzzle_states["ngplus_active"] = true
@@ -294,8 +320,9 @@ func begin_new_game_plus() -> int:
 	puzzle_states["ngplus_crown_unlocked"] = crown_already_unlocked
 	for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
 		puzzle_states["ngplus_quest_" + companion_id] = 0
+		puzzle_states["ngplus_reward_" + companion_id] = false
 	room_index = 0
-	record_event("ngplus_cycle_" + str(next_cycle), "New Game+ cycle %d began. The old memories and keepsakes remain, but three new chambers have appeared beyond the Afterglow." % next_cycle)
+	record_event("ngplus_cycle_" + str(next_cycle), "New Game+ cycle %d began. Story endings, memories, keepsakes, relationships and achievements remain recorded." % next_cycle)
 	save_game()
 	return next_cycle
 
