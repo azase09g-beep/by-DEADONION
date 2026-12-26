@@ -150,6 +150,9 @@ func _rebuild_stats_from_flags() -> void:
 	var endings := 0
 	var trials := 0
 	var epilogues := 0
+	var ngplus_rooms := 0
+	var ngplus_companion_quests := 0
+	var ngplus_bosses := 0
 	for flag in quest_flags:
 		if flag.begins_with("room_seen_"):
 			rooms += 1
@@ -163,12 +166,21 @@ func _rebuild_stats_from_flags() -> void:
 			trials += 1
 		elif flag.begins_with("epilogue_companion_"):
 			epilogues += 1
+		elif flag.begins_with("ngplus_room_seen_"):
+			ngplus_rooms += 1
+		elif flag.begins_with("ngplus_companion_"):
+			ngplus_companion_quests += 1
+		elif flag == "ngplus_boss_complete":
+			ngplus_bosses += 1
 	puzzle_states["stat_rooms_discovered"] = maxi(int(puzzle_states.get("stat_rooms_discovered", 0)), rooms)
 	puzzle_states["stat_relics_found"] = maxi(int(puzzle_states.get("stat_relics_found", 0)), relics)
 	puzzle_states["stat_memories_found"] = maxi(int(puzzle_states.get("stat_memories_found", 0)), memories)
 	puzzle_states["stat_endings_unlocked"] = maxi(int(puzzle_states.get("stat_endings_unlocked", 0)), endings)
 	puzzle_states["stat_afterglow_trials"] = maxi(int(puzzle_states.get("stat_afterglow_trials", 0)), trials)
 	puzzle_states["stat_epilogue_interactions"] = maxi(int(puzzle_states.get("stat_epilogue_interactions", 0)), epilogues)
+	puzzle_states["stat_ngplus_secret_rooms"] = maxi(int(puzzle_states.get("stat_ngplus_secret_rooms", 0)), ngplus_rooms)
+	puzzle_states["stat_ngplus_companion_quests"] = maxi(int(puzzle_states.get("stat_ngplus_companion_quests", 0)), ngplus_companion_quests)
+	puzzle_states["stat_ngplus_bosses"] = maxi(int(puzzle_states.get("stat_ngplus_bosses", 0)), ngplus_bosses)
 
 func _track_event_stat(flag: String) -> void:
 	if flag.begins_with("room_seen_"):
@@ -246,6 +258,7 @@ func difficulty_level() -> int:
 
 func set_difficulty(level: int) -> void:
 	puzzle_states["ngplus_difficulty"] = clampi(level, 0, 2)
+	puzzle_states["ngplus_boss_sequence"] = 0
 	save_game()
 
 func begin_new_game_plus() -> int:
