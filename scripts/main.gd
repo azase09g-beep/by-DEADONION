@@ -346,7 +346,7 @@ func _process(delta: float) -> void:
 	finale_emote_time = maxf(0.0, finale_emote_time - delta)
 	if concordance_pulse_time > 0.0:
 		concordance_animation_time += delta
-	if finale_emote_time > 0.0 or room_index == 8 or room_index == 9:
+	if finale_emote_time > 0.0 or finale_cinematic_active or room_index == 8 or room_index == 9 or room_index == 10:
 		queue_redraw()
 	if is_instance_valid(player):
 		player.ability_speed_bonus = 0.65 if ability_effect_time > 0.0 else (0.25 if concordance_pulse_time > 0.0 else 0.0)
@@ -1344,6 +1344,10 @@ func _switch_save_slot(slot_number: int) -> void:
 	concordance_animation_time = 0.0
 	finale_emote_time = 0.0
 	finale_emote_kind = ""
+	finale_cinematic_active = false
+	finale_cinematic_time = 0.0
+	finale_cinematic_stage = -1
+	ambience_audio.call("set_ending_scene_phase", 0)
 	ability_cycle_index = 0
 	_init_creatures()
 	_update_inventory_ui()
