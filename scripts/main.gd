@@ -72,6 +72,7 @@ var combat_health_label: Label
 var boss_attack_timer := 3.2
 var boss_attack_windup := 0.0
 var boss_attack_flash := 0.0
+var boss_phase := 1
 var companion_attack_anim := 0.0
 var ability_cooldown := 0.0
 var ability_effect_time := 0.0
@@ -196,6 +197,12 @@ func _build_hud() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(hud)
+	combat_health_label = Label.new()
+	combat_health_label.position = Vector2(12, 70)
+	combat_health_label.size = Vector2(180, 20)
+	combat_health_label.add_theme_font_size_override("font_size", 10)
+	combat_health_label.add_theme_color_override("font_color", Color("#e8b6c8"))
+	hud.add_child(combat_health_label)
 	combat_health_label = Label.new()
 	combat_health_label.position = Vector2(12, 70)
 	combat_health_label.size = Vector2(180, 20)
@@ -778,6 +785,7 @@ func _process(delta: float) -> void:
 			companion_combo_participants.clear()
 			companion_combo_relic = ""
 	companion_combat_effect_time = maxf(0.0, companion_combat_effect_time - delta)
+	companion_attack_anim = maxf(0.0, companion_attack_anim - delta)
 	if companion_combat_effect_time <= 0.0:
 		companion_combat_effect_kind = ""
 		companion_combat_target_type = ""
@@ -825,6 +833,8 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("inventory_toggle"):
 		_toggle_inventory()
 	inventory_label.text = "SAVE %d  ·  ITEMS %d/%d" % [inventory_manager.save_slot, inventory_manager.items.size(), InventoryScript.MAX_SLOTS]
+	if is_instance_valid(combat_health_label):
+		combat_health_label.text = "VITALITY  %d / %d" % [combat_health, combat_max_health]
 	if is_instance_valid(combat_health_label):
 		combat_health_label.text = "VITALITY  %d / %d" % [combat_health, combat_max_health]
 	if is_instance_valid(ability_button):
@@ -2493,11 +2503,14 @@ func _apply_companion_guardian_strike(companion_id: String, boss_index: int, tar
 	var expected_index := int(sequence[clampi(progress, 0, sequence.size() - 1)])
 	if boss_index == expected_index:
 		progress += 1
+		boss_phase = 1 + int(floor(float(progress) * 3.0 / float(maxi(1, sequence.size()))))
 		inventory_manager.puzzle_states["ngplus_boss_sequence"] = progress
 		message_label.text = str(companion_id.replace("_", " ").to_upper()) + " STRIKES THE GUARDIAN'S MEMORY. %d / %d" % [progress, sequence.size()]
 		if is_instance_valid(ambience_audio):
 			ambience_audio.call("play_sfx", "fivefold")
 		if progress >= sequence.size():
+			boss_attack_windup = 0.0
+			boss_attack_timer = 999.0
 			inventory_manager.record_event("ngplus_boss_complete", "The Afterglow guardian was resolved through companion combat abilities and the five companions shared memory.")
 			inventory_manager.record_event("ngplus_reward_cycle_" + str(inventory_manager.new_game_plus_cycle()), "New Game+ cycle reward: the Afterglow Crown was earned.")
 			inventory_manager.puzzle_states["ngplus_crown_unlocked"] = true
@@ -3786,7 +3799,8 @@ func _damage_player(amount: int, reason: String) -> void:
 func _update_guardian_battle(_delta: float) -> void:
 	if boss_attack_timer <= 0.0 and boss_attack_windup <= 0.0:
 		boss_attack_windup = 1.05
-		boss_attack_timer = 4.8 if inventory_manager.difficulty_level() == 0 else (4.0 if inventory_manager.difficulty_level() == 1 else 3.3)
+		var phase_interval := 4.8 if boss_phase == 1 else (3.8 if boss_phase == 2 else 3.0)
+		boss_attack_timer = phase_interval if inventory_manager.difficulty_level() == 0 else (phase_interval - 0.5 if inventory_manager.difficulty_level() == 1 else phase_interval - 1.0)
 		message_label.text = "THE GUARDIAN GATHERS A RED PULSE — ESCAPE THE RING."
 
 func _resolve_guardian_attack() -> void:
@@ -3812,34 +3826,36 @@ func _draw_guardian_attack() -> void:
 	elif boss_attack_flash > 0.0:
 		draw_arc(center, 128.0, 0.0, TAU, 48, Color(1.0, 0.55, 0.68, boss_attack_flash), 5.0)
 func _draw_afterglow_boss() -> void:
-	var cycle_variant := inventory_manager.new_game_plus_cycle() % 3
-	var boss_floors := [Color("#100e1b"), Color("#171122"), Color("#101a22")]
-	draw_rect(Rect2(0, 48, 640, 312), boss_floors[cycle_variant])
+	var sequence: Array = _ngplus_boss_sequence()
+	var maximum := sequence.size()
+	var progress := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0))
+	var remaining := maxi(0, maximum - progress)
+	var floors := [Color("#100e1b"), Color("#171122"), Color("#101a22")]
+	draw_rect(Rect2(0, 48, 640, 312), floors[inventory_manager.new_game_plus_cycle() % 3])
 	var pulse := sin(ngplus_boss_animation * 2.2)
-	var boss_float := sin(ngplus_boss_animation * 1.3) * 3.0
 	for ring in range(4):
-		var radius := 44.0 + float(ring) * 16.0 + pulse * 3.0
-		draw_arc(Vector2(320, 128), radius, 0.0, TAU, 32, Color(0.72, 0.59, 0.88, 0.32), 2.0)
-	var body_color := Color("#57466a") if not inventory_manager.has_quest_flag("ngplus_boss_complete") else Color("#8d789e")
-	draw_rect(Rect2(278, 90 + boss_float, 84, 62), body_color)
-	draw_rect(Rect2(290, 74 + boss_float, 60, 28), Color("#89739b"))
-	draw_rect(Rect2(300, 86 + boss_float, 8, 6), Color("#f0d4a2"))
-	draw_rect(Rect2(332, 86 + boss_float, 8, 6), Color("#f0d4a2"))
-	draw_rect(Rect2(292, 150 + boss_float, 14, 28), body_color.darkened(0.2))
-	draw_rect(Rect2(334, 150 + boss_float, 14, 28), body_color.darkened(0.2))
+		draw_arc(Vector2(320, 128), 44.0 + ring * 16.0 + pulse * 3.0, 0.0, TAU, 32, Color(0.72, 0.59, 0.88, 0.32), 2.0)
+	var body := Color("#a65d79") if boss_attack_windup > 0.0 else Color("#57466a")
 	if inventory_manager.has_quest_flag("ngplus_boss_complete"):
-		draw_rect(Rect2(304, 64, 32, 6), Color("#f1d6a4"))
-		draw_rect(Rect2(314, 54, 12, 10), Color("#f1d6a4"))
-	else:
-		draw_rect(Rect2(308, 108, 24, 3), Color("#e6c4e9"))
+		body = Color("#8d789e")
+	var bob := sin(ngplus_boss_animation * 1.3) * 3.0
+	draw_rect(Rect2(278, 90 + bob, 84, 62), body)
+	draw_rect(Rect2(290, 74 + bob, 60, 28), Color("#89739b"))
+	draw_rect(Rect2(300, 86 + bob, 8, 6), Color("#f0d4a2"))
+	draw_rect(Rect2(332, 86 + bob, 8, 6), Color("#f0d4a2"))
+	draw_rect(Rect2(292, 150 + bob, 14, 28), body.darkened(0.2))
+	draw_rect(Rect2(334, 150 + bob, 14, 28), body.darkened(0.2))
 	var points := [Vector2(200, 220), Vector2(320, 220), Vector2(440, 220)]
 	for i in range(points.size()):
-		var lit := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0)) > i
+		var lit := progress > i
 		draw_rect(Rect2(points[i] - Vector2(12, 12), Vector2(24, 24)), Color("#bca2d2") if lit else Color("#493b58"))
 		draw_rect(Rect2(points[i] - Vector2(4, 4), Vector2(8, 8)), Color("#fff0ca"))
-	draw_string(ThemeDB.fallback_font, Vector2(238, 292), "HEART OF AFTERGLOW · %s" % ["STORY", "STANDARD", "ECLIPSE"][inventory_manager.difficulty_level()], HORIZONTAL_ALIGNMENT_CENTER, 164.0, 11, Color("#e2cde9"))
-	draw_string(ThemeDB.fallback_font, Vector2(250, 318), "THE LAST MEMORY KEEPS WATCH", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 8, Color("#b8a8c9"))
-
+	if not inventory_manager.has_quest_flag("ngplus_boss_complete"):
+		draw_string(ThemeDB.fallback_font, Vector2(252, 268), "GUARDIAN VITALITY  %d / %d" % [remaining, maximum], HORIZONTAL_ALIGNMENT_CENTER, 150.0, 9, Color("#f0c4d5"))
+		for heart in range(maximum):
+			draw_rect(Rect2(256 + heart * 19, 278, 15, 5), Color("#d78aa9") if heart < remaining else Color("#493342"))
+	draw_string(ThemeDB.fallback_font, Vector2(238, 312), "HEART OF AFTERGLOW · %s" % ["STORY", "STANDARD", "ECLIPSE"][inventory_manager.difficulty_level()], HORIZONTAL_ALIGNMENT_CENTER, 164.0, 10, Color("#e2cde9"))
+	draw_string(ThemeDB.fallback_font, Vector2(250, 334), "DODGE THE RED PULSE · STRIKE THE LIT RUNE", HORIZONTAL_ALIGNMENT_CENTER, 170.0, 8, Color("#b8a8c9"))
 func _draw_afterglow_chamber() -> void:
 	draw_rect(Rect2(0, 48, 640, 312), Color("#100f1b"))
 	for x in range(24, 640, 32):
