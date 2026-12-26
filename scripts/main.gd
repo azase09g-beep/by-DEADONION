@@ -1396,7 +1396,7 @@ func _try_room_interaction() -> bool:
 				if inventory_manager.has_quest_flag("ngplus_boss_complete"):
 					message_label.text = "The guardian rests. Its crown remains yours."
 					return true
-						var sequence: Array = _ngplus_boss_sequence()
+				var sequence: Array = _ngplus_boss_sequence()
 				var progress := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0))
 				if boss_index == int(sequence[clampi(progress, 0, sequence.size() - 1)]):
 					progress += 1
