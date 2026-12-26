@@ -49,6 +49,8 @@ var ability_cycle_button: Button
 var ability_cycle_index := 0
 var creatures: Array[Dictionary] = []
 var companion_textures: Dictionary = {}
+var companion_animation_atlas: Texture2D = null
+var companion_animation_frames: Dictionary = {}
 var companion_combo_time := 0.0
 var companion_combo_kind := ""
 var companion_combo_count := 0
@@ -2488,6 +2490,10 @@ func _update_creatures(delta: float) -> void:
 				pos = origin + Vector2(sin(float(creature.phase) * 0.3) * 4.0, sin(float(creature.phase) * 0.8) * 2.0)
 				if room_index == int(creature.room) and pos.distance_to(player.global_position) < 105.0:
 					pos += (pos - player.global_position).normalized() * delta * 8.0
+		var previous_position: Vector2 = creature.get("previous_position", pos)
+		var travel_distance := previous_position.distance_to(pos)
+		creature.previous_position = pos
+		creature.reaction_time = maxf(0.0, float(creature.get("reaction_time", 0.0)) - delta)
 		var trust_level := inventory_manager.relationship_level(str(creature.id))
 		var is_bonded := trust_level >= 2 or inventory_manager.has_quest_flag("bond_" + str(creature.id))
 		var is_friendly := trust_level >= 1 or is_bonded
@@ -2496,7 +2502,10 @@ func _update_creatures(delta: float) -> void:
 		creature.position = pos
 		var animation_rate := 12.0 if companion_combo_time > 0.0 else (8.5 if is_friendly else 5.0)
 		creature.anim_frame = int(floor(float(creature.phase) * animation_rate)) % 4
-		creature.anim_state = "ability" if companion_combo_time > 0.0 else ("companion" if is_bonded else ("curious" if is_friendly else "idle"))
+		var near_player := room_index == int(creature.room) and pos.distance_to(player.global_position) < 68.0
+		if near_player and is_friendly:
+			creature.reaction_time = 0.32
+		creature.anim_state = "attack" if companion_combo_time > 0.0 and is_bonded else ("move" if travel_distance > 1.8 else ("react" if float(creature.reaction_time) > 0.0 else "idle"))
 		creature.mood = "companion" if is_bonded else ("friendly" if is_friendly else ("curious" if room_index == int(creature.room) and pos.distance_to(player.global_position) < 82.0 else "idle"))
 		if room_index == int(creature.room) and pos.distance_to(player.global_position) < 56.0 and not bool(creature.get("discovered", false)):
 			creature.discovered = true
@@ -2515,21 +2524,27 @@ func _draw_creatures() -> void:
 			continue
 		var p: Vector2 = creature.position
 		var frame := int(creature.get("anim_frame", 0))
+		var animation_state := str(creature.get("anim_state", "idle"))
+		var state_frame := 0
+		match animation_state:
+			"move": state_frame = 1
+			"react": state_frame = 2
+			"attack": state_frame = 3
 		var bob := sin(float(creature.phase) * 3.2) * 2.0
 		var blink := fposmod(float(creature.phase), 4.8) > 4.62
 		var companion := str(creature.get("mood", "idle")) == "companion"
 		draw_rect(Rect2(p.x - 8, p.y + 8, 16, 2), Color(0.04, 0.03, 0.06, 0.40))
 		match str(creature.kind):
 			"wisp":
-				_draw_companion_sprite("candle_wisp", p + Vector2(0, bob), frame)
+				_draw_companion_sprite("candle_wisp", p + Vector2(0, bob), state_frame)
 			"moth":
-				_draw_companion_sprite("hush_moth", p + Vector2(0, bob), frame)
+				_draw_companion_sprite("hush_moth", p + Vector2(0, bob), state_frame)
 			"rootling":
-				_draw_companion_sprite("rootling", p + Vector2(0, bob), frame)
+				_draw_companion_sprite("rootling", p + Vector2(0, bob), state_frame)
 			"listener":
-				_draw_companion_sprite("stone_listener", p + Vector2(0, bob), frame)
+				_draw_companion_sprite("stone_listener", p + Vector2(0, bob), state_frame)
 			"watcher":
-				_draw_companion_sprite("veil_watcher", p + Vector2(0, bob), frame)
+				_draw_companion_sprite("veil_watcher", p + Vector2(0, bob), state_frame)
 		if companion:
 			draw_arc(p + Vector2(0, -2), 16.0, 0.0, TAU, 18, Color(0.73, 0.84, 0.63, 0.65), 1.0)
 			_draw_companion_animation(creature, p, frame)
@@ -2539,15 +2554,36 @@ func _draw_creatures() -> void:
 
 func _build_companion_textures() -> void:
 	companion_textures.clear()
+	companion_animation_frames.clear()
+	companion_animation_atlas = null
+	var atlas_path := "res://assets/sprites/deadonion_companion_atlas_20.png"
+	if ResourceLoader.exists(atlas_path):
+		companion_animation_atlas = load(atlas_path) as Texture2D
 	var companion_ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
 	for index in range(companion_ids.size()):
-		var atlas_texture := AtlasTexture.new()
-		atlas_texture.atlas = CHARACTER_ATLAS
-		atlas_texture.region = Rect2(index * 32, 160, 32, 40)
-		companion_textures[companion_ids[index]] = atlas_texture
+		if companion_animation_atlas != null:
+			var frames: Array[Texture2D] = []
+			for state_index in range(4):
+				var atlas_texture := AtlasTexture.new()
+				atlas_texture.atlas = companion_animation_atlas
+				atlas_texture.region = Rect2(state_index * 32, index * 32, 32, 32)
+				frames.append(atlas_texture)
+			companion_animation_frames[companion_ids[index]] = frames
+		var fallback := AtlasTexture.new()
+		fallback.atlas = CHARACTER_ATLAS
+		fallback.region = Rect2(index * 32, 160, 32, 40)
+		companion_textures[companion_ids[index]] = fallback
 
 func _draw_companion_sprite(companion_id: String, center: Vector2, frame: int) -> void:
 	var texture: Texture2D = companion_textures.get(companion_id)
+	var frames: Array = companion_animation_frames.get(companion_id, [])
+	var state_index := 0
+	match frame:
+		1: state_index = 1
+		2: state_index = 2
+		3: state_index = 3
+	if not frames.is_empty():
+		texture = frames[state_index]
 	if texture == null:
 		return
 	var sprite_size := Vector2(34, 40)
@@ -2644,6 +2680,16 @@ func _draw_companion_concordance_effect() -> void:
 	var radius := 25.0 + sin(concordance_animation_time * 5.0) * 4.0
 	var ring_color := Color("#f0d59a") if companion_combo_kind == "fivefold_chorus" else Color("#bba5d7")
 	draw_arc(center, radius, 0.0, TAU, 36, Color(ring_color.r, ring_color.g, ring_color.b, 0.45 * strength), 2.0)
+	for creature in creatures:
+		if int(creature.room) != room_index:
+			continue
+		var creature_id := str(creature.id)
+		if inventory_manager.relationship_level(creature_id) < 2 and not inventory_manager.has_quest_flag("bond_" + creature_id):
+			continue
+		var origin: Vector2 = creature.position
+		var pulse_point := center.lerp(origin, 0.35 + sin(concordance_animation_time * 7.0) * 0.08)
+		draw_line(origin, pulse_point, Color(ring_color.r, ring_color.g, ring_color.b, 0.62 * strength), 2.0)
+		draw_rect(Rect2(pulse_point - Vector2(2, 2), Vector2(4, 4)), Color("#fff0cf"))
 	for ray in range(companion_combo_count):
 		var angle := concordance_animation_time * 1.8 + float(ray) * TAU / float(maxi(1, companion_combo_count))
 		var start := center + Vector2(cos(angle), sin(angle)) * 13.0
