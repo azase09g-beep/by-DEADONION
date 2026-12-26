@@ -786,6 +786,16 @@ func _process(delta: float) -> void:
 		queue_redraw()
 	if is_instance_valid(player):
 		player.ability_speed_bonus = 0.65 if ability_effect_time > 0.0 else (0.25 if concordance_pulse_time > 0.0 else 0.0)
+	combat_invulnerability = maxf(0.0, combat_invulnerability - delta)
+	boss_attack_timer = maxf(0.0, boss_attack_timer - delta)
+	boss_attack_flash = maxf(0.0, boss_attack_flash - delta)
+	if boss_attack_windup > 0.0:
+		boss_attack_windup = maxf(0.0, boss_attack_windup - delta)
+		if boss_attack_windup <= 0.0:
+			_resolve_guardian_attack()
+	_update_hostile_creatures(delta)
+	if room_index == 13 and not inventory_manager.has_quest_flag("ngplus_boss_complete"):
+		_update_guardian_battle(delta)
 	_update_creatures(delta)
 	if finale_cinematic_active:
 		_update_ending_cinematic(delta)
@@ -2232,6 +2242,8 @@ func _draw() -> void:
 	_draw_pickups()
 	_draw_chests()
 	_draw_creatures()
+	_draw_hostile_creatures()
+	_draw_guardian_attack()
 	_draw_companion_target_effect()
 	if companion_combo_time > 0.0:
 		_draw_companion_concordance_effect()
@@ -3612,6 +3624,99 @@ func _draw_mirror_orchard() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(242, 292), "MIRROR ORCHARD · CYCLE %d" % inventory_manager.new_game_plus_cycle(), HORIZONTAL_ALIGNMENT_CENTER, 156.0, 11, Color("#d3e1e8"))
 	draw_string(ThemeDB.fallback_font, Vector2(252, 318), "RIGHT · LEFT · CENTRE", HORIZONTAL_ALIGNMENT_CENTER, 136.0, 8, Color("#9db5c0"))
 
+func _update_hostile_creatures(delta: float) -> void:
+	for index in range(hostile_creatures.size()):
+		var enemy: Dictionary = hostile_creatures[index]
+		if not bool(enemy.alive) or int(enemy.room) != room_index:
+			continue
+		enemy.phase = float(enemy.phase) + delta
+		enemy.cooldown = maxf(0.0, float(enemy.cooldown) - delta)
+		var position: Vector2 = enemy.position
+		var distance := position.distance_to(player.global_position)
+		if float(enemy.windup) > 0.0:
+			enemy.windup = maxf(0.0, float(enemy.windup) - delta)
+			if float(enemy.windup) <= 0.0:
+				if distance < (42.0 if str(enemy.kind) == "thorn" else 34.0):
+					_damage_player(1, str(enemy.name) + " lands a strike.")
+				enemy.cooldown = 1.7
+		elif distance < 170.0 and float(enemy.cooldown) <= 0.0:
+			enemy.windup = 0.48 if str(enemy.kind) == "wraith" else 0.62
+		elif distance < 185.0:
+			var speed := 23.0 if str(enemy.kind) == "thorn" else (17.0 if str(enemy.kind) == "wraith" else 20.0)
+			position = position.move_toward(player.global_position, delta * speed)
+		else:
+			position = position.move_toward(enemy.origin, delta * 12.0)
+		enemy.position = position
+		hostile_creatures[index] = enemy
+
+func _draw_hostile_creatures() -> void:
+	for enemy in hostile_creatures:
+		if int(enemy.room) != room_index or not bool(enemy.alive):
+			continue
+		var p: Vector2 = enemy.position
+		var warning := float(enemy.windup) > 0.0
+		var bob := sin(float(enemy.phase) * 5.0) * 2.0
+		var body := Color("#79536f") if str(enemy.kind) == "hollowling" else (Color("#64724e") if str(enemy.kind) == "thorn" else Color("#64718d"))
+		if warning:
+			body = body.lerp(Color("#ed8b9b"), 0.55)
+		draw_rect(Rect2(p.x - 10, p.y - 7 + bob, 20, 19), body)
+		draw_rect(Rect2(p.x - 7, p.y - 13 + bob, 14, 7), body.lightened(0.2))
+		draw_rect(Rect2(p.x - 5, p.y - 4 + bob, 3, 3), Color("#f2d5a5"))
+		draw_rect(Rect2(p.x + 2, p.y - 4 + bob, 3, 3), Color("#f2d5a5"))
+		if str(enemy.kind) == "thorn":
+			for thorn in range(3):
+				draw_line(p + Vector2(-7 + thorn * 7, -5), p + Vector2(-12 + thorn * 12, -16), Color("#a9bd7a"), 2.0)
+		elif str(enemy.kind) == "wraith":
+			draw_rect(Rect2(p.x - 13, p.y + 8, 26, 7), Color(0.43, 0.52, 0.68, 0.65))
+		var ratio := float(enemy.hp) / float(enemy.max_hp)
+		draw_rect(Rect2(p.x - 12, p.y - 20, 24, 3), Color("#302431"))
+		draw_rect(Rect2(p.x - 12, p.y - 20, 24.0 * ratio, 3), Color("#cf8295"))
+		if warning:
+			draw_arc(p, 22.0, 0.0, TAU, 20, Color("#f08a9c"), 2.0)
+
+func _damage_player(amount: int, reason: String) -> void:
+	if combat_invulnerability > 0.0:
+		return
+	combat_health = maxi(0, combat_health - amount)
+	combat_invulnerability = 1.1
+	message_label.text = reason + "  VITALITY %d/%d" % [combat_health, combat_max_health]
+	if combat_health <= 0:
+		combat_health = combat_max_health
+		player.global_position = Vector2(110, 300) if room_index >= 11 else Vector2(320, 300)
+		player.velocity = Vector2.ZERO
+		message_label.text = "Your companions guide you back. Vitality restored."
+	if is_instance_valid(ambience_audio):
+		ambience_audio.call("play_sfx", "mirror")
+	queue_redraw()
+
+func _update_guardian_battle(_delta: float) -> void:
+	if boss_attack_timer <= 0.0 and boss_attack_windup <= 0.0:
+		boss_attack_windup = 1.05
+		boss_attack_timer = 4.8 if inventory_manager.difficulty_level() == 0 else (4.0 if inventory_manager.difficulty_level() == 1 else 3.3)
+		message_label.text = "THE GUARDIAN GATHERS A RED PULSE — ESCAPE THE RING."
+
+func _resolve_guardian_attack() -> void:
+	boss_attack_flash = 0.55
+	var distance := player.global_position.distance_to(Vector2(320, 150))
+	var radius := 128.0 if inventory_manager.difficulty_level() < 2 else 148.0
+	if distance <= radius:
+		_damage_player(1, "The Afterglow pulse catches you.")
+	else:
+		message_label.text = "Guardian pulse avoided."
+	if is_instance_valid(ambience_audio):
+		ambience_audio.call("play_sfx", "fivefold")
+	queue_redraw()
+
+func _draw_guardian_attack() -> void:
+	if room_index != 13 or inventory_manager.has_quest_flag("ngplus_boss_complete"):
+		return
+	var center := Vector2(320, 150)
+	if boss_attack_windup > 0.0:
+		var progress := 1.0 - boss_attack_windup / 1.05
+		draw_arc(center, 28.0 + progress * 100.0, 0.0, TAU, 48, Color(0.94, 0.38, 0.55, 0.25 + progress * 0.5), 3.0)
+		draw_circle(center, 12.0 + progress * 10.0, Color(0.85, 0.28, 0.48, 0.16))
+	elif boss_attack_flash > 0.0:
+		draw_arc(center, 128.0, 0.0, TAU, 48, Color(1.0, 0.55, 0.68, boss_attack_flash), 5.0)
 func _draw_afterglow_boss() -> void:
 	var cycle_variant := inventory_manager.new_game_plus_cycle() % 3
 	var boss_floors := [Color("#100e1b"), Color("#171122"), Color("#101a22")]
