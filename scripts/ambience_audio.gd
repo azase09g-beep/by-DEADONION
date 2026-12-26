@@ -67,6 +67,12 @@ func set_ending_harmony(enabled: bool) -> void:
 func set_ending_variant(variant: String) -> void:
 	ending_variant = variant if variant in ["dawn", "release", "secret"] else "dawn"
 
+
+var guardian_ascension_enabled := false
+
+func set_guardian_ascension(enabled: bool) -> void:
+	guardian_ascension_enabled = enabled
+
 func set_ending_scene_phase(phase_index: int) -> void:
 	ending_scene_phase = clampi(phase_index, 0, 6)
 
@@ -76,6 +82,14 @@ func play_scene_transition(from_room: int, to_room: int) -> void:
 
 func play_sfx(kind: String) -> void:
 	match kind:
+		"guardian_ascension":
+			cue_frequency = 174.61
+			cue_level = 0.24
+			cue_time = 5.8
+		"rare_relic":
+			cue_frequency = 1174.7
+			cue_level = 0.20
+			cue_time = 1.65
 		"bell":
 			cue_frequency = 660.0
 			cue_level = 0.22
@@ -229,7 +243,8 @@ func _process(delta: float) -> void:
 			var ending_scale := 1.0 if ending_variant == "dawn" else (1.18 if ending_variant == "release" else 1.42)
 			cinematic_harmony = sin(phase * scene_root * ending_scale) * 0.0022 + sin(phase * scene_root * ending_scale * 1.5) * 0.0013
 		var afterglow_tone := (sin(note_phase * 0.18) + sin(note_phase * 0.27)) * 0.003 if theme_room == 10 else 0.0
-		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone + cinematic_harmony + afterglow_tone, -0.3, 0.3)
+		var guardian_ascension_tone := (sin(phase * 0.37) * 0.009 + sin(phase * 0.56) * 0.006 + sin(phase * 0.83) * 0.003) if guardian_ascension_enabled else 0.0
+		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone + cinematic_harmony + afterglow_tone + guardian_ascension_tone, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
 		note_phase += TAU * (fifth_hz if int(elapsed / 8.0) % 2 == 0 else root_hz * 1.5) / MIX_RATE
