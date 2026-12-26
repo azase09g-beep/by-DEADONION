@@ -147,7 +147,7 @@ func _ready() -> void:
 	ambience_audio.call("set_ending_variant", "secret" if inventory_manager.has_quest_flag("ending_secret") else ("release" if inventory_manager.has_quest_flag("ending_release") else "dawn"))
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 or room_index == 10 or room_index == 11 or room_index == 12 else (Vector2(110, 300) if room_index == 13 else Vector2(320, 300)))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 or room_index == 10 or room_index == 11 or room_index == 12 or room_index == 13 or room_index == 14 else Vector2(320, 300))
 	_build_camera()
 	_build_hud()
 	_init_creatures()
@@ -2135,9 +2135,11 @@ func _change_room(target_room: int) -> void:
 	elif room_index == 14:
 		guardian_intro_time = 0.0
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
-	if room_index >= 11:
+	if room_index >= 11 and room_index <= 13:
 		inventory_manager.mark_ngplus_room_found(room_index)
 		inventory_manager.record_event("ngplus_room_seen_" + str(room_index), "New Game+ secret chamber discovered: " + ROOM_NAMES[room_index] + ".")
+	elif room_index == 14:
+		inventory_manager.record_event("sixth_light_sanctum_found", "The Sixth Light Sanctum opened beyond the resolved Guardian.")
 	if room_index == 2:
 		inventory_manager.record_event("secret_room_found", "The Rootbound Key opened the Veiled Reliquary.")
 		player.global_position = Vector2(90, 300)
@@ -2178,6 +2180,7 @@ func _change_room(target_room: int) -> void:
 	player.velocity = Vector2.ZERO
 	_close_dialogue()
 	ambience_audio.call("set_room_theme", room_index)
+	ambience_audio.call("set_sixth_light", room_index == 14)
 	ambience_audio.call("play_scene_transition", previous_room, room_index)
 	inventory_manager.room_index = room_index
 	inventory_manager.save_game()
@@ -4172,6 +4175,9 @@ func _draw_afterglow_boss() -> void:
 		var ring_color := Color(0.72, 0.59, 0.88, 0.32) if boss_phase == 1 else (Color(0.78, 0.47, 0.72, 0.38) if boss_phase == 2 else Color(0.95, 0.46, 0.59, 0.44))
 		draw_arc(Vector2(320, 128), ring_radius, 0.0, TAU, 32, ring_color, 2.0)
 	var completed := inventory_manager.has_quest_flag("ngplus_boss_complete")
+	var boss_titles := ["ROOTKEEPER ECHO", "MIRROR MATRIARCH", "AFTERGLOW GUARDIAN"]
+	var boss_title_color := Color("#b7d99a") if boss_phase == 1 else (Color("#c5e7f2") if boss_phase == 2 else Color("#f0d7b6"))
+	draw_string(ThemeDB.fallback_font, Vector2(235, 62), boss_titles[clampi(boss_phase - 1, 0, 2)], HORIZONTAL_ALIGNMENT_CENTER, 170, 10, boss_title_color)
 	var body := Color("#a65d79") if boss_attack_windup > 0.0 else Color("#57466a")
 	if completed:
 		body = Color("#d5c4ee").lerp(Color("#fff0c8"), guardian_transformation_time)
