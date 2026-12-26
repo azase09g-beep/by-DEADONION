@@ -333,7 +333,6 @@ func _get_nearby_chest() -> Dictionary:
 			return chest
 	return {}
 
-func _try_interact() -> void:
 func _get_nearby_creature() -> Dictionary:
 	for creature in creatures:
 		if int(creature.room) == room_index and player.global_position.distance_to(creature.position) < 42.0:
@@ -375,7 +374,7 @@ func _try_room_interaction() -> bool:
 				if inventory_manager.has_quest_flag("gallery_puzzle_solved"):
 					message_label.text = "The three bells hold a steady harmony."
 					return true
-			var expected := [2, 0, 1][gallery_progress]
+				var expected := [2, 0, 1][clampi(gallery_progress, 0, 2)]
 				if bell_index == expected:
 					gallery_progress += 1
 					inventory_manager.puzzle_states["echo_gallery"] = gallery_progress
@@ -409,7 +408,7 @@ func _try_room_interaction() -> bool:
 				if inventory_manager.has_quest_flag("archive_puzzle_solved"):
 					message_label.text = "The mirrors now reflect the same quiet sky."
 					return true
-				var expected_mirror := [1, 2, 0][archive_progress]
+				var expected_mirror := [1, 2, 0][clampi(archive_progress, 0, 2)]
 				if mirror_index == expected_mirror:
 					archive_progress += 1
 					inventory_manager.puzzle_states["rain_archive"] = archive_progress
@@ -433,6 +432,7 @@ func _try_room_interaction() -> bool:
 			return true
 	return false
 
+func _try_interact() -> void:
 	var nearby_creature := _get_nearby_creature()
 	if not nearby_creature.is_empty():
 		_talk_to_creature(nearby_creature)
