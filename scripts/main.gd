@@ -942,6 +942,7 @@ func _switch_save_slot(slot_number: int) -> void:
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
 	ability_cooldown = 0.0
 	ability_effect_time = 0.0
+	concordance_pulse_time = 0.0
 	ability_cycle_index = 0
 	_init_creatures()
 	_update_inventory_ui()
@@ -1114,6 +1115,12 @@ func _update_journal_ui() -> void:
 		["root_observatory_found", "Discover the Rootbound Observatory"],
 		["root_observatory_resonance", "Tune the three star-root pillars"],
 		["relic_starroot_lens", "Recover the Starroot Lens"],
+		["root_observatory_concordance", "Call the Concordance Pulse with all five trusted companions"],
+		["first_dawn_vault_found", "Discover the First Dawn Vault"],
+		["rootbound_final_chord", "Restore the three memories in the First Dawn Vault"],
+		["relic_nightroot_crown", "Recover the Nightroot Crown"],
+		["relic_first_dawn_seed", "Recover the First Dawn Seed"],
+		["relic_last_star_fragment", "Recover the Last Star Fragment"],
 		["creature_candle_wisp", "Observe the Candle Wisp"],
 		["creature_hush_moth", "Observe the Hush Moth"],
 		["creature_rootling", "Observe the Rootling"],
