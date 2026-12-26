@@ -2266,6 +2266,24 @@ func _draw_ending_cinematic() -> void:
 				var orbit := ambient_clock * 0.8 + float(i) * TAU / 12.0
 				var point := Vector2(320, 186) + Vector2(cos(orbit), sin(orbit)) * (54.0 + float(i % 3) * 9.0)
 				draw_rect(Rect2(point, Vector2(3, 3)), ending_color)
+			match finale_emote_kind:
+				"dawn":
+					draw_rect(Rect2(284, 152, 72, 4), Color("#d5a86f"))
+					draw_rect(Rect2(294, 140, 52, 12), Color("#f0d49a"))
+					draw_rect(Rect2(306, 130, 28, 10), Color("#fff0c5"))
+					for ray in range(7):
+						var ray_x := 288.0 + float(ray) * 10.0
+						draw_line(Vector2(ray_x, 128), Vector2(ray_x + sin(ambient_clock + float(ray)) * 5.0, 112), Color("#e9c88c"), 2.0)
+				"release":
+					for companion_index in range(5):
+						var lift_x := 204.0 + float(companion_index) * 58.0
+						draw_line(Vector2(lift_x, 202), Vector2(lift_x + sin(ambient_clock + float(companion_index)) * 9.0, 112 - float((frame + companion_index) % 4) * 5.0), Color("#b9d5e4"), 2.0)
+						draw_rect(Rect2(lift_x - 2, 108 - float((frame + companion_index) % 4) * 5.0, 4, 4), Color("#e4f0f2"))
+				"secret":
+					draw_rect(Rect2(312, 104, 16, 16), Color("#ead5f5"))
+					draw_rect(Rect2(306, 110, 28, 4), Color("#bca0d5"))
+					draw_rect(Rect2(318, 98, 4, 28), Color("#fff0ff"))
+					draw_line(Vector2(320, 126), Vector2(320, 184), Color("#b998d4"), 3.0)
 	elif finale_cinematic_stage == 5:
 		draw_rect(Rect2(80, 92, 480, 210), Color("#191525"))
 		draw_rect(Rect2(88, 100, 464, 2), Color("#8b769e"))
