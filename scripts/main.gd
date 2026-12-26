@@ -4,6 +4,7 @@ const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
 const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow"]
 const InventoryScript = preload("res://scripts/inventory.gd")
+const CHARACTER_ATLAS = preload("res://assets/sprites/deadonion_character_atlas.png")
 const PICKUPS := [
 	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
 	{"id": "ash_coin", "room": 0, "position": Vector2(150, 270), "color": "#d18a53"},
@@ -47,6 +48,7 @@ var journal_scroll: ScrollContainer
 var ability_cycle_button: Button
 var ability_cycle_index := 0
 var creatures: Array[Dictionary] = []
+var companion_textures: Dictionary = {}
 var ability_cooldown := 0.0
 var ability_effect_time := 0.0
 var treasure_reveal_time := 0.0
@@ -94,6 +96,7 @@ func _ready() -> void:
 	room_index = inventory_manager.room_index
 	altar_used = inventory_manager.altar_used
 	_build_player()
+	_build_companion_textures()
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
 	ambience_audio.call("set_room_theme", room_index)
@@ -2478,65 +2481,56 @@ func _draw_creatures() -> void:
 		draw_rect(Rect2(p.x - 8, p.y + 8, 16, 2), Color(0.04, 0.03, 0.06, 0.40))
 		match str(creature.kind):
 			"wisp":
-				var flame_height := 7 + (frame % 2) * 3
-				draw_circle(p + Vector2(0, bob - 3), 10.0 + sin(float(creature.phase) * 4.0) * 1.5, Color(0.48, 0.78, 0.91, 0.12))
-				draw_rect(Rect2(p.x - 4, p.y - 3 + bob, 8, 9), Color("#6f9fb8"))
-				draw_rect(Rect2(p.x - 3, p.y - flame_height + bob, 6, flame_height - 2), Color("#d9e6d0"))
-				draw_rect(Rect2(p.x - 2 + (frame % 3) - 1, p.y - flame_height - 3 + bob, 3, 4), Color("#fff0bd"))
-				draw_rect(Rect2(p.x - 2, p.y + 1 + bob, 2, 2), Color("#fff5d7"))
-				draw_rect(Rect2(p.x + 1, p.y + 1 + bob, 2, 2), Color("#fff5d7"))
-				for spark in range(3):
-					var sx := p.x + sin(float(creature.phase) * 2.0 + float(spark) * 2.1) * 9.0
-					var sy := p.y - 7.0 + cos(float(creature.phase) * 2.5 + float(spark)) * 8.0
-					draw_rect(Rect2(sx, sy, 2, 2), Color("#d9c8a0"))
+				_draw_companion_sprite("candle_wisp", p + Vector2(0, bob), frame)
 			"moth":
-				var wing_height := 5 if frame % 2 == 0 else 11
-				var wing_lift := -3 if frame == 1 or frame == 2 else 2
-				draw_rect(Rect2(p.x - 12, p.y - wing_height + wing_lift + bob, 10, wing_height + 3), Color("#8d739e"))
-				draw_rect(Rect2(p.x + 2, p.y - wing_height + wing_lift + bob, 10, wing_height + 3), Color("#a18ab0"))
-				draw_rect(Rect2(p.x - 2, p.y - 5 + bob, 4, 11), Color("#d6b77d"))
-				draw_rect(Rect2(p.x - 1, p.y - 8 + bob, 2, 3), Color("#f0d9a1"))
-				draw_rect(Rect2(p.x - 8, p.y - wing_height + 1 + bob, 3, 3), Color("#d8c4a6"))
-				draw_rect(Rect2(p.x + 5, p.y - wing_height + 1 + bob, 3, 3), Color("#d8c4a6"))
+				_draw_companion_sprite("hush_moth", p + Vector2(0, bob), frame)
 			"rootling":
-				var step := 2 if frame < 2 else -2
-				draw_rect(Rect2(p.x - 6, p.y + 4 + bob, 4, 6 + step), Color("#394735"))
-				draw_rect(Rect2(p.x + 2, p.y + 4 + bob, 4, 6 - step), Color("#394735"))
-				draw_rect(Rect2(p.x - 6, p.y - 6 + bob, 12, 12), Color("#59654c"))
-				draw_rect(Rect2(p.x - 8, p.y - 3 + bob, 4, 7), Color("#465640"))
-				draw_rect(Rect2(p.x + 4, p.y - 3 + bob, 4, 7), Color("#465640"))
-				draw_line(p + Vector2(-2, -5 + bob), p + Vector2(-5 - step, -12 + bob), Color("#788a61"), 2.0)
-				draw_line(p + Vector2(2, -5 + bob), p + Vector2(5 + step, -12 + bob), Color("#788a61"), 2.0)
-				draw_rect(Rect2(p.x - 3, p.y - 2 + bob, 2, 2), Color("#e5d394"))
-				draw_rect(Rect2(p.x + 1, p.y - 2 + bob, 2, 2), Color("#e5d394"))
+				_draw_companion_sprite("rootling", p + Vector2(0, bob), frame)
 			"listener":
-				var ear_pulse := 5.0 + float(frame % 3) * 2.0
-				draw_rect(Rect2(p.x - 8, p.y - 7 + bob, 16, 17), Color("#4c4659"))
-				draw_rect(Rect2(p.x - 6, p.y - 14 + bob, 5, 8), Color("#777084"))
-				draw_rect(Rect2(p.x + 1, p.y - 14 + bob, 5, 8), Color("#777084"))
-				draw_rect(Rect2(p.x - 5, p.y - 11 + bob, 3, 3), Color("#b6a8ca"))
-				draw_rect(Rect2(p.x + 2, p.y - 11 + bob, 3, 3), Color("#b6a8ca"))
-				if frame == 0 or frame == 3:
-					draw_arc(p + Vector2(0, -5), ear_pulse, 3.5, 5.9, 14, Color("#a99abb"), 1.0)
-				draw_rect(Rect2(p.x - 4, p.y - 1 + bob, 2, 2), Color("#d7c9e3") if not blink else Color("#5c5265"))
-				draw_rect(Rect2(p.x + 2, p.y - 1 + bob, 2, 2), Color("#d7c9e3") if not blink else Color("#5c5265"))
+				_draw_companion_sprite("stone_listener", p + Vector2(0, bob), frame)
 			"watcher":
-				var cloak_shift := -2 if frame % 2 == 0 else 2
-				draw_rect(Rect2(p.x - 9 + cloak_shift, p.y - 1 + bob, 18, 17), Color("#292533"))
-				draw_rect(Rect2(p.x - 12 + cloak_shift, p.y + 5 + bob, 7, 8), Color("#353044"))
-				draw_rect(Rect2(p.x + 5 + cloak_shift, p.y + 5 + bob, 7, 8), Color("#353044"))
-				draw_rect(Rect2(p.x - 6, p.y - 13 + bob, 12, 13), Color("#4c405c"))
-				draw_rect(Rect2(p.x - 4, p.y - 9 + bob, 8, 4), Color("#806c91"))
-				draw_rect(Rect2(p.x - 2, p.y - 8 + bob, 2, 2), Color("#e8d9ad") if not blink else Color("#4c405c"))
-				draw_rect(Rect2(p.x + 1, p.y - 8 + bob, 2, 2), Color("#e8d9ad") if not blink else Color("#4c405c"))
-				if frame == 0:
-					draw_rect(Rect2(p.x - 13, p.y + 1 + bob, 2, 5), Color("#6c5d7a"))
+				_draw_companion_sprite("veil_watcher", p + Vector2(0, bob), frame)
 		if companion:
 			draw_arc(p + Vector2(0, -2), 16.0, 0.0, TAU, 18, Color(0.73, 0.84, 0.63, 0.65), 1.0)
 			_draw_companion_animation(creature, p, frame)
 		if creature_reveal_time > 0.0:
 			draw_arc(p, 17.0, 0.0, TAU, 20, Color("#a8d6e5"), 1.0)
 			draw_string(ThemeDB.fallback_font, p + Vector2(-30, -21), str(creature.name), HORIZONTAL_ALIGNMENT_LEFT, 90.0, 8, Color("#d7e6ec"))
+
+func _build_companion_textures() -> void:
+	companion_textures.clear()
+	var companion_ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
+	for index in range(companion_ids.size()):
+		var atlas_texture := AtlasTexture.new()
+		atlas_texture.atlas = CHARACTER_ATLAS
+		atlas_texture.region = Rect2(index * 48, 240, 48, 60)
+		companion_textures[companion_ids[index]] = atlas_texture
+
+func _draw_companion_sprite(companion_id: String, center: Vector2, frame: int) -> void:
+	var texture: Texture2D = companion_textures.get(companion_id)
+	if texture == null:
+		return
+	var sprite_size := Vector2(34, 40)
+	match companion_id:
+		"candle_wisp":
+			sprite_size = Vector2(28, 36)
+		"hush_moth":
+			sprite_size = Vector2(40, 34)
+		"rootling":
+			sprite_size = Vector2(36, 40)
+		"stone_listener":
+			sprite_size = Vector2(40, 42)
+		"veil_watcher":
+			sprite_size = Vector2(34, 42)
+	var phase_scale := 1.0 + sin(float(frame) * 1.57) * 0.025
+	sprite_size *= phase_scale
+	if companion_id == "candle_wisp":
+		draw_circle(center + Vector2(0, -5), 13.0 + sin(ambient_clock * 5.0) * 1.5, Color(0.98, 0.67, 0.32, 0.12))
+	elif companion_id == "hush_moth":
+		draw_circle(center + Vector2(0, -3), 15.0, Color(0.72, 0.62, 0.88, 0.08))
+	elif companion_id == "stone_listener":
+		draw_circle(center + Vector2(0, -4), 15.0 + sin(ambient_clock * 2.0) * 1.0, Color(0.48, 0.73, 0.82, 0.09))
+	draw_texture_rect(texture, Rect2(center - sprite_size * 0.5, sprite_size), false)
 
 func _draw_companion_animation(creature: Dictionary, p: Vector2, frame: int) -> void:
 	var pulse := sin(float(creature.phase) * 4.0)
@@ -3217,9 +3211,12 @@ func _draw_companion_rewards() -> void:
 		if not bool(inventory_manager.puzzle_states.get("ngplus_reward_" + ids[index], false)):
 			continue
 		var angle := ambient_clock * 0.7 + float(index) * TAU / 5.0
-		var point := center + Vector2(cos(angle) * 17.0, sin(angle) * 7.0)
-		draw_rect(Rect2(point + Vector2(-2, -2), Vector2(5, 5)), colors[index])
-		draw_rect(Rect2(point + Vector2(-1, -4), Vector2(3, 2)), Color("#fff0c9"))
+		var point := center + Vector2(cos(angle) * 21.0, sin(angle) * 9.0)
+		var texture: Texture2D = companion_textures.get(ids[index])
+		if texture != null:
+			var sprite_size := Vector2(18, 22)
+			draw_texture_rect(texture, Rect2(point - sprite_size * 0.5, sprite_size), false)
+		draw_circle(point, 8.0, Color(colors[index].r, colors[index].g, colors[index].b, 0.10))
 
 func _draw_fivefold_crossing() -> void:
 	var cycle_variant := inventory_manager.new_game_plus_cycle() % 3
