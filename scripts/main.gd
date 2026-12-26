@@ -2,7 +2,7 @@ extends Node2D
 
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
-const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive"]
+const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory"]
 const InventoryScript = preload("res://scripts/inventory.gd")
 const PICKUPS := [
 	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
@@ -42,18 +42,27 @@ var ambient_clock := 0.0
 var gallery_progress := 0
 var archive_progress := 0
 var ambience_audio: Node
+var dialogue_panel: PanelContainer
+var dialogue_text: Label
+var dialogue_choice_buttons: Array[Button] = []
+var active_dialogue_id := ""
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
 	inventory_manager.load_game()
 	room_index = inventory_manager.room_index
 	altar_used = inventory_manager.altar_used
+	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
+	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
+	_close_dialogue()
+	ambience_audio.call("set_room_theme", room_index)
 	_build_player()
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
+	ambience_audio.call("set_room_theme", room_index)
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(90, 300) if room_index == 2 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(90, 300) if room_index == 2 or room_index == 5 else Vector2(320, 300))
 	_build_camera()
 	_build_hud()
 	_init_creatures()
@@ -239,6 +248,36 @@ func _build_hud() -> void:
 	ability_cycle_button.add_theme_stylebox_override("normal", _button_style(Color("#3d394c")))
 	ability_cycle_button.pressed.connect(_cycle_equipped_ability)
 	hud.add_child(ability_cycle_button)
+	dialogue_panel = PanelContainer.new()
+	dialogue_panel.position = Vector2(64, 145)
+	dialogue_panel.size = Vector2(352, 112)
+	dialogue_panel.visible = false
+	dialogue_panel.add_theme_stylebox_override("panel", _button_style(Color("#171321")))
+	hud.add_child(dialogue_panel)
+	var dialogue_box := VBoxContainer.new()
+	dialogue_box.add_theme_constant_override("separation", 5)
+	dialogue_panel.add_child(dialogue_box)
+	dialogue_text = Label.new()
+	dialogue_text.custom_minimum_size = Vector2(328, 58)
+	dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	dialogue_text.add_theme_font_size_override("font_size", 10)
+	dialogue_text.add_theme_color_override("font_color", Color("#ead9e8"))
+	dialogue_box.add_child(dialogue_text)
+	var choice_row := HBoxContainer.new()
+	choice_row.add_theme_constant_override("separation", 4)
+	dialogue_box.add_child(choice_row)
+	for choice_index in range(3):
+		var choice_button := Button.new()
+		choice_button.custom_minimum_size = Vector2(104, 25)
+		choice_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choice_button.add_theme_font_size_override("font_size", 9)
+		choice_button.add_theme_stylebox_override("normal", _button_style(Color("#382a43")))
+		if choice_index < 2:
+			choice_button.pressed.connect(_choose_dialogue.bind(choice_index))
+		else:
+			choice_button.pressed.connect(_close_dialogue)
+		choice_row.add_child(choice_button)
+		dialogue_choice_buttons.append(choice_button)
 
 func _button_style(fill: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -258,6 +297,10 @@ func _process(delta: float) -> void:
 	if is_instance_valid(player):
 		player.ability_speed_bonus = 0.65 if ability_effect_time > 0.0 else 0.0
 	_update_creatures(delta)
+	if is_instance_valid(dialogue_panel) and dialogue_panel.visible:
+		if Input.is_action_just_pressed("interact"):
+			_close_dialogue()
+		return
 	if Input.is_action_just_pressed("ability"):
 		_activate_ability()
 	if Input.is_action_just_pressed("journal_toggle"):
@@ -313,6 +356,15 @@ func _process(delta: float) -> void:
 	elif room_index == 4 and player.global_position.distance_to(Vector2(320, 65)) < 58.0:
 		message_label.text = "E / TAP — Return to the Echo Gallery"
 		interact_button.visible = true
+	elif room_index == 4 and player.global_position.distance_to(Vector2(580, 300)) < 48.0:
+		message_label.text = "E / TAP — Follow the hidden reflection" if inventory_manager.has_quest_flag("archive_puzzle_solved") and inventory_manager.has_quest_flag("secret_path_revealed") else "A seam waits behind the last reflection."
+		interact_button.visible = true
+	elif room_index == 5 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
+		message_label.text = "E / TAP — Return to the Rain Archive"
+		interact_button.visible = true
+	elif room_index == 5 and player.global_position.distance_to(Vector2(320, 180)) < 45.0 and not inventory_manager.has_quest_flag("silent_bloom_found"):
+		message_label.text = "E / TAP — Examine the silent bloom"
+		interact_button.visible = true
 	elif gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
@@ -352,27 +404,88 @@ func _get_nearby_creature() -> Dictionary:
 	return {}
 
 func _talk_to_creature(creature: Dictionary) -> void:
-	var creature_id := str(creature.id)
-	var already_spoken := inventory_manager.has_quest_flag("dialogue_" + creature_id)
-	var first_lines := {
-		"candle_wisp": "Candle Wisp: “The flame remembers every door you have opened.”",
-		"hush_moth": "Hush Moth: “Do not follow the brightest wing. Follow the quiet one.”",
-		"rootling": "Rootling: “Roots are patient. Stone is only a slower kind of soil.”",
-		"stone_listener": "Stone Listener: “I heard the gallery before it was built. Three notes, then rain.”",
-		"veil_watcher": "Veil Watcher: “You are not lost. The rooms are still deciding where you belong.”"
+	_open_creature_dialogue(creature)
+
+func _open_creature_dialogue(creature: Dictionary) -> void:
+	active_dialogue_id = str(creature.id)
+	var already_spoken := inventory_manager.has_quest_flag("dialogue_" + active_dialogue_id)
+	var opening_lines := {
+		"candle_wisp": "The Candle Wisp leans close. “I keep the warmth of doors that no longer exist.”",
+		"hush_moth": "The Hush Moth folds its wings. “Every sound leaves a shadow.”",
+		"rootling": "The Rootling taps the floor. “Stone grows slowly when nobody is listening.”",
+		"stone_listener": "The Stone Listener turns its head. “I heard this place before it had a name.”",
+		"veil_watcher": "The Veil Watcher tilts its mask. “The final reflection is not the final room.”"
 	}
 	var repeat_lines := {
-		"candle_wisp": "Candle Wisp: “A warm light is not always a way out.”",
-		"hush_moth": "Hush Moth: “The bells answer in the order the shadows fall.”",
-		"rootling": "Rootling: “A living key opens more than a lock.”",
-		"stone_listener": "Stone Listener: “The archive listens beneath the rain.”",
-		"veil_watcher": "Veil Watcher: “Look for the reflection that moves last.”"
+		"candle_wisp": "The little flame circles once. “You carried the warmth carefully.”",
+		"hush_moth": "The Hush Moth flutters. “The quiet path is still here.”",
+		"rootling": "The Rootling gives a slow nod. “The roots remember you.”",
+		"stone_listener": "The Listener hums a familiar note. “The rain has not stopped.”",
+		"veil_watcher": "The Watcher remains still. “The glass is waiting.”"
 	}
-	message_label.text = str(repeat_lines.get(creature_id, "The presence remains silent.")) if already_spoken else str(first_lines.get(creature_id, "A quiet presence watches."))
+	var options := {
+		"candle_wisp": ["Ask about lost doors", "Ask what the flame remembers", "Leave"],
+		"hush_moth": ["Ask about the bells", "Ask about silent paths", "Leave"],
+		"rootling": ["Ask about the roots", "Ask about hidden rooms", "Leave"],
+		"stone_listener": ["Ask about the rain", "Ask about the archive", "Leave"],
+		"veil_watcher": ["Ask about the last reflection", "Ask about the hidden room", "Leave"]
+	}
+	dialogue_text.text = str(repeat_lines.get(active_dialogue_id, "The presence is quiet.")) if already_spoken else str(opening_lines.get(active_dialogue_id, "A presence watches you."))
+	for choice_index in range(3):
+		dialogue_choice_buttons[choice_index].text = options[active_dialogue_id][choice_index]
+		dialogue_choice_buttons[choice_index].visible = true
+	dialogue_choice_buttons[2].text = "LEAVE"
+	dialogue_panel.visible = true
+	interact_button.visible = false
+	player.velocity = Vector2.ZERO
+	player.set_physics_process(false)
 	if not already_spoken:
-		inventory_manager.record_event("dialogue_" + creature_id, "First conversation: " + str(creature.name) + ".")
+		inventory_manager.record_event("dialogue_" + active_dialogue_id, "First conversation: " + str(creature.name) + ".")
 	if is_instance_valid(ambience_audio):
 		ambience_audio.call("play_sfx", "whisper")
+
+func _choose_dialogue(choice_index: int) -> void:
+	if active_dialogue_id.is_empty() or choice_index < 0 or choice_index > 1:
+		return
+	var creature_name := str({
+		"candle_wisp": "Candle Wisp",
+		"hush_moth": "Hush Moth",
+		"rootling": "Rootling",
+		"stone_listener": "Stone Listener",
+		"veil_watcher": "Veil Watcher"
+	}.get(active_dialogue_id, "Presence"))
+	if choice_index == 0:
+		inventory_manager.record_event("bond_" + active_dialogue_id, creature_name + " now regards the wanderer with a little more trust.")
+		var bond_lines := {
+			"candle_wisp": "The Wisp drifts beside you. “I will keep one small light for you.”",
+			"hush_moth": "The Moth settles nearby. “I can show you where the echoes thin.”",
+			"rootling": "A root curls around your boot, then gently lets go.",
+			"stone_listener": "The Listener lowers its shoulders. “I will walk at your pace.”",
+			"veil_watcher": "The Watcher steps aside. “You may pass when the glass grows quiet.”"
+		}
+		dialogue_text.text = str(bond_lines.get(active_dialogue_id, "The presence seems calmer."))
+	else:
+		var clue_lines := {
+			"candle_wisp": "“A lost door leaves a warm outline where its hinges used to be.”",
+			"hush_moth": "“The bells answer right, then left, then centre.”",
+			"rootling": "“A hidden room grows where two corridors forget each other.”",
+			"stone_listener": "“The archive mirrors settle centre, right, then left.”",
+			"veil_watcher": "“After the mirrors align, seek the seam at the far end. Do not look for a door.”"
+		}
+		if active_dialogue_id == "veil_watcher":
+			inventory_manager.record_event("secret_path_revealed", "The Veil Watcher revealed a passage beyond the Rain Archive mirrors.")
+		inventory_manager.record_event("clue_" + active_dialogue_id, "Clue from " + creature_name + ": " + str(clue_lines.get(active_dialogue_id, "A faint clue was shared.")))
+		dialogue_text.text = str(clue_lines.get(active_dialogue_id, "A quiet clue was shared."))
+	dialogue_choice_buttons[0].visible = false
+	dialogue_choice_buttons[1].visible = false
+	dialogue_choice_buttons[2].text = "CLOSE"
+
+func _close_dialogue() -> void:
+	if is_instance_valid(dialogue_panel):
+		dialogue_panel.visible = false
+	active_dialogue_id = ""
+	if is_instance_valid(player):
+		player.set_physics_process(true)
 
 func _try_room_interaction() -> bool:
 	var pos: Vector2 = player.global_position
@@ -413,6 +526,12 @@ func _try_room_interaction() -> bool:
 		if pos.distance_to(Vector2(60, 300)) < 48.0:
 			_change_room(1)
 			return true
+	if room_index == 4 and pos.distance_to(Vector2(580, 300)) < 48.0:
+		if inventory_manager.has_quest_flag("archive_puzzle_solved") and inventory_manager.has_quest_flag("secret_path_revealed"):
+			_change_room(5)
+		else:
+			message_label.text = "The seam is only visible to someone who knows what to seek."
+		return true
 	if room_index == 4:
 		var mirror_points := [Vector2(200, 190), Vector2(320, 190), Vector2(440, 190)]
 		for mirror_index in range(mirror_points.size()):
@@ -441,6 +560,19 @@ func _try_room_interaction() -> bool:
 				return true
 		if pos.distance_to(Vector2(320, 65)) < 58.0:
 			_change_room(3)
+			return true
+	if room_index == 5:
+		if pos.distance_to(Vector2(60, 300)) < 48.0:
+			_change_room(4)
+			return true
+		if pos.distance_to(Vector2(320, 180)) < 45.0:
+			if not inventory_manager.has_quest_flag("silent_bloom_found"):
+				inventory_manager.record_event("silent_bloom_found", "A silent flower opened only when all the mirrors agreed. Its petals held the outline of an unknown place.")
+				message_label.text = "The silent bloom opens without making a sound."
+				ambience_audio.call("play_sfx", "secret")
+			else:
+				message_label.text = "The bloom holds a little light for the next wanderer."
+			queue_redraw()
 			return true
 	return false
 
@@ -493,7 +625,7 @@ func _try_interact() -> void:
 		_change_room(1 if room_index == 2 else 1 - room_index)
 
 func _change_room(target_room: int) -> void:
-	room_index = clampi(target_room, 0, 4)
+	room_index = clampi(target_room, 0, 5)
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index == 2:
 		inventory_manager.record_event("secret_room_found", "The Rootbound Key opened the Veiled Reliquary.")
@@ -504,9 +636,13 @@ func _change_room(target_room: int) -> void:
 		player.global_position = Vector2(320, 300)
 	elif room_index == 4:
 		player.global_position = Vector2(320, 300)
+	elif room_index == 5:
+		player.global_position = Vector2(90, 300)
 	else:
 		player.global_position = Vector2(320, 82)
 	player.velocity = Vector2.ZERO
+	_close_dialogue()
+	ambience_audio.call("set_room_theme", room_index)
 	inventory_manager.room_index = room_index
 	inventory_manager.save_game()
 	queue_redraw()
@@ -540,7 +676,7 @@ func _switch_save_slot(slot_number: int) -> void:
 	inventory_manager.switch_slot(slot_number)
 	room_index = inventory_manager.room_index
 	altar_used = inventory_manager.altar_used
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(90, 300) if room_index == 2 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(90, 300) if room_index == 2 or room_index == 5 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
 	ability_cooldown = 0.0
@@ -600,6 +736,8 @@ func _draw() -> void:
 	_draw_creatures()
 	_draw_ambient()
 	_draw_puzzles()
+	if room_index == 5:
+		_draw_silent_conservatory()
 	if room_index == 1:
 		_draw_second_room()
 
@@ -690,6 +828,8 @@ func _update_journal_ui() -> void:
 		["gallery_puzzle_solved", "Solve the Echo Gallery bells"],
 		["archive_puzzle_solved", "Align the Rain Archive mirrors"],
 		["archive_revelation", "Record the final mirror revelation"],
+		["secret_path_revealed", "Learn the hidden passage from the Veil Watcher"],
+		["silent_bloom_found", "Find the silent bloom"],
 		["creature_candle_wisp", "Observe the Candle Wisp"],
 		["creature_hush_moth", "Observe the Hush Moth"],
 		["creature_rootling", "Observe the Rootling"],
@@ -747,7 +887,12 @@ func _update_creatures(delta: float) -> void:
 				pos = origin + Vector2(sin(float(creature.phase) * 0.3) * 4.0, sin(float(creature.phase) * 0.8) * 2.0)
 				if room_index == int(creature.room) and pos.distance_to(player.global_position) < 105.0:
 					pos += (pos - player.global_position).normalized() * delta * 8.0
+		var is_bonded := inventory_manager.has_quest_flag("bond_" + str(creature.id))
+		if is_bonded and room_index == int(creature.room):
+			pos = pos.move_toward(player.global_position + Vector2(0, -24), delta * 9.0)
 		creature.position = pos
+		creature.anim_frame = int(floor(float(creature.phase) * 7.0)) % 4
+		creature.mood = "companion" if is_bonded else ("curious" if room_index == int(creature.room) and pos.distance_to(player.global_position) < 82.0 else "idle")
 		if room_index == int(creature.room) and pos.distance_to(player.global_position) < 56.0 and not bool(creature.get("discovered", false)):
 			creature.discovered = true
 			inventory_manager.record_event("creature_" + str(creature.id), "Field note recorded: " + str(creature.name) + ".")
@@ -764,38 +909,78 @@ func _draw_creatures() -> void:
 		if int(creature.room) != room_index:
 			continue
 		var p: Vector2 = creature.position
-		var bob := sin(float(creature.phase) * 3.0) * 2.0
+		var frame := int(creature.get("anim_frame", 0))
+		var bob := sin(float(creature.phase) * 3.2) * 2.0
+		var blink := fposmod(float(creature.phase), 4.8) > 4.62
+		var companion := str(creature.get("mood", "idle")) == "companion"
+		draw_rect(Rect2(p.x - 8, p.y + 8, 16, 2), Color(0.04, 0.03, 0.06, 0.40))
 		match str(creature.kind):
 			"wisp":
-				draw_rect(Rect2(p.x - 4, p.y - 4 + bob, 8, 8), Color("#9bcae1"))
-				draw_rect(Rect2(p.x - 2, p.y - 7 + bob, 4, 3), Color("#e6e4bd"))
-				draw_rect(Rect2(p.x - 2, p.y - 1 + bob, 2, 2), Color("#fff1bf"))
-			"rootling":
-				draw_rect(Rect2(p.x - 5, p.y - 5 + bob, 10, 10), Color("#59654c"))
-				draw_rect(Rect2(p.x - 7, p.y - 1 + bob, 3, 7), Color("#394735"))
-				draw_rect(Rect2(p.x + 4, p.y - 1 + bob, 3, 7), Color("#394735"))
-				draw_rect(Rect2(p.x - 3, p.y - 2 + bob, 2, 2), Color("#d5c98b"))
-				draw_rect(Rect2(p.x + 1, p.y - 2 + bob, 2, 2), Color("#d5c98b"))
-			"listener":
-				draw_rect(Rect2(p.x - 7, p.y - 9 + bob, 14, 18), Color("#4c4659"))
-				draw_rect(Rect2(p.x - 5, p.y - 13 + bob, 10, 6), Color("#777084"))
-				draw_rect(Rect2(p.x - 3, p.y - 3 + bob, 2, 2), Color("#b6a8ca"))
-				draw_rect(Rect2(p.x + 1, p.y - 3 + bob, 2, 2), Color("#b6a8ca"))
+				var flame_height := 7 + (frame % 2) * 3
+				draw_circle(p + Vector2(0, bob - 3), 10.0 + sin(float(creature.phase) * 4.0) * 1.5, Color(0.48, 0.78, 0.91, 0.12))
+				draw_rect(Rect2(p.x - 4, p.y - 3 + bob, 8, 9), Color("#6f9fb8"))
+				draw_rect(Rect2(p.x - 3, p.y - flame_height + bob, 6, flame_height - 2), Color("#d9e6d0"))
+				draw_rect(Rect2(p.x - 2 + (frame % 3) - 1, p.y - flame_height - 3 + bob, 3, 4), Color("#fff0bd"))
+				draw_rect(Rect2(p.x - 2, p.y + 1 + bob, 2, 2), Color("#fff5d7"))
+				draw_rect(Rect2(p.x + 1, p.y + 1 + bob, 2, 2), Color("#fff5d7"))
+				for spark in range(3):
+					var sx := p.x + sin(float(creature.phase) * 2.0 + float(spark) * 2.1) * 9.0
+					var sy := p.y - 7.0 + cos(float(creature.phase) * 2.5 + float(spark)) * 8.0
+					draw_rect(Rect2(sx, sy, 2, 2), Color("#d9c8a0"))
 			"moth":
-				draw_rect(Rect2(p.x - 2, p.y - 5 + bob, 4, 10), Color("#d6b77d"))
-				draw_rect(Rect2(p.x - 9, p.y - 4 + bob, 7, 7), Color("#8d739e"))
-				draw_rect(Rect2(p.x + 2, p.y - 4 + bob, 7, 7), Color("#8d739e"))
+				var wing_height := 5 if frame % 2 == 0 else 11
+				var wing_lift := -3 if frame == 1 or frame == 2 else 2
+				draw_rect(Rect2(p.x - 12, p.y - wing_height + wing_lift + bob, 10, wing_height + 3), Color("#8d739e"))
+				draw_rect(Rect2(p.x + 2, p.y - wing_height + wing_lift + bob, 10, wing_height + 3), Color("#a18ab0"))
+				draw_rect(Rect2(p.x - 2, p.y - 5 + bob, 4, 11), Color("#d6b77d"))
 				draw_rect(Rect2(p.x - 1, p.y - 8 + bob, 2, 3), Color("#f0d9a1"))
+				draw_rect(Rect2(p.x - 8, p.y - wing_height + 1 + bob, 3, 3), Color("#d8c4a6"))
+				draw_rect(Rect2(p.x + 5, p.y - wing_height + 1 + bob, 3, 3), Color("#d8c4a6"))
+			"rootling":
+				var step := 2 if frame < 2 else -2
+				draw_rect(Rect2(p.x - 6, p.y + 4 + bob, 4, 6 + step), Color("#394735"))
+				draw_rect(Rect2(p.x + 2, p.y + 4 + bob, 4, 6 - step), Color("#394735"))
+				draw_rect(Rect2(p.x - 6, p.y - 6 + bob, 12, 12), Color("#59654c"))
+				draw_rect(Rect2(p.x - 8, p.y - 3 + bob, 4, 7), Color("#465640"))
+				draw_rect(Rect2(p.x + 4, p.y - 3 + bob, 4, 7), Color("#465640"))
+				draw_line(p + Vector2(-2, -5 + bob), p + Vector2(-5 - step, -12 + bob), Color("#788a61"), 2.0)
+				draw_line(p + Vector2(2, -5 + bob), p + Vector2(5 + step, -12 + bob), Color("#788a61"), 2.0)
+				draw_rect(Rect2(p.x - 3, p.y - 2 + bob, 2, 2), Color("#e5d394"))
+				draw_rect(Rect2(p.x + 1, p.y - 2 + bob, 2, 2), Color("#e5d394"))
+			"listener":
+				var ear_pulse := 5.0 + float(frame % 3) * 2.0
+				draw_rect(Rect2(p.x - 8, p.y - 7 + bob, 16, 17), Color("#4c4659"))
+				draw_rect(Rect2(p.x - 6, p.y - 14 + bob, 5, 8), Color("#777084"))
+				draw_rect(Rect2(p.x + 1, p.y - 14 + bob, 5, 8), Color("#777084"))
+				draw_rect(Rect2(p.x - 5, p.y - 11 + bob, 3, 3), Color("#b6a8ca"))
+				draw_rect(Rect2(p.x + 2, p.y - 11 + bob, 3, 3), Color("#b6a8ca"))
+				if frame == 0 or frame == 3:
+					draw_arc(p + Vector2(0, -5), ear_pulse, 3.5, 5.9, 14, Color("#a99abb"), 1.0)
+				draw_rect(Rect2(p.x - 4, p.y - 1 + bob, 2, 2), Color("#d7c9e3") if not blink else Color("#5c5265"))
+				draw_rect(Rect2(p.x + 2, p.y - 1 + bob, 2, 2), Color("#d7c9e3") if not blink else Color("#5c5265"))
 			"watcher":
-				draw_rect(Rect2(p.x - 6, p.y - 12 + bob, 12, 24), Color("#292533"))
-				draw_rect(Rect2(p.x - 4, p.y - 6 + bob, 8, 6), Color("#806c91"))
-				draw_rect(Rect2(p.x - 2, p.y - 4 + bob, 2, 2), Color("#e8d9ad"))
-				draw_rect(Rect2(p.x + 1, p.y - 4 + bob, 2, 2), Color("#e8d9ad"))
+				var cloak_shift := -2 if frame % 2 == 0 else 2
+				draw_rect(Rect2(p.x - 9 + cloak_shift, p.y - 1 + bob, 18, 17), Color("#292533"))
+				draw_rect(Rect2(p.x - 12 + cloak_shift, p.y + 5 + bob, 7, 8), Color("#353044"))
+				draw_rect(Rect2(p.x + 5 + cloak_shift, p.y + 5 + bob, 7, 8), Color("#353044"))
+				draw_rect(Rect2(p.x - 6, p.y - 13 + bob, 12, 13), Color("#4c405c"))
+				draw_rect(Rect2(p.x - 4, p.y - 9 + bob, 8, 4), Color("#806c91"))
+				draw_rect(Rect2(p.x - 2, p.y - 8 + bob, 2, 2), Color("#e8d9ad") if not blink else Color("#4c405c"))
+				draw_rect(Rect2(p.x + 1, p.y - 8 + bob, 2, 2), Color("#e8d9ad") if not blink else Color("#4c405c"))
+				if frame == 0:
+					draw_rect(Rect2(p.x - 13, p.y + 1 + bob, 2, 5), Color("#6c5d7a"))
+		if companion:
+			draw_arc(p + Vector2(0, -2), 16.0, 0.0, TAU, 18, Color(0.73, 0.84, 0.63, 0.65), 1.0)
 		if creature_reveal_time > 0.0:
-			draw_arc(p, 14.0, 0.0, TAU, 20, Color("#a8d6e5"), 1.0)
-			draw_string(ThemeDB.fallback_font, p + Vector2(-30, -17), str(creature.name), HORIZONTAL_ALIGNMENT_LEFT, 90.0, 8, Color("#d7e6ec"))
+			draw_arc(p, 17.0, 0.0, TAU, 20, Color("#a8d6e5"), 1.0)
+			draw_string(ThemeDB.fallback_font, p + Vector2(-30, -21), str(creature.name), HORIZONTAL_ALIGNMENT_LEFT, 90.0, 8, Color("#d7e6ec"))
 
 func _draw_ambient() -> void:
+	if room_index == 5:
+		for i in range(10):
+			var speck_x := fposmod(float(i * 61) + sin(ambient_clock + float(i)) * 18.0, 620.0) + 10.0
+			var speck_y := 90.0 + fposmod(float(i * 29) + ambient_clock * 3.0, 220.0)
+			draw_rect(Rect2(speck_x, speck_y, 2, 2), Color("#b8d39e"))
 	for point in [Vector2(88, 154), Vector2(536, 166)]:
 		var flicker := 1.0 + sin(ambient_clock * 8.0 + point.x) * 0.18
 		var glow := 4.0 * flicker
@@ -810,6 +995,16 @@ func _draw_ambient() -> void:
 			draw_arc(point, 10.0 + sin(ambient_clock * 5.0) * 2.0, 0.0, TAU, 20, Color("#d4a7ec"), 2.0)
 
 func _draw_pickups() -> void:
+	for pickup in PICKUPS:
+		if int(pickup.room) != room_index or inventory_manager.has_item(str(pickup.id)):
+			continue
+		var point: Vector2 = pickup.position
+		var tint := Color(str(pickup.color))
+		draw_rect(Rect2(point.x - 6, point.y - 4, 12, 9), Color("#30243b"))
+		draw_rect(Rect2(point.x - 4, point.y - 6, 8, 9), tint)
+		draw_rect(Rect2(point.x - 2, point.y - 8, 4, 2), Color("#e7d7a5"))
+		draw_rect(Rect2(point.x - 2, point.y + 2, 4, 2), Color("#4b354f"))
+
 func _draw_puzzles() -> void:
 	if room_index == 3:
 		for i in range(3):
@@ -830,16 +1025,6 @@ func _draw_puzzles() -> void:
 			draw_line(point + Vector2(-5, -9), point + Vector2(5, 9), Color("#d5e8df"), 1.0)
 			draw_line(point + Vector2(5, -9), point + Vector2(-5, 9), Color("#d5e8df"), 1.0)
 
-	for pickup in PICKUPS:
-		if int(pickup.room) != room_index or inventory_manager.has_item(str(pickup.id)):
-			continue
-		var point: Vector2 = pickup.position
-		var tint := Color(str(pickup.color))
-		draw_rect(Rect2(point.x - 6, point.y - 4, 12, 9), Color("#30243b"))
-		draw_rect(Rect2(point.x - 4, point.y - 6, 8, 9), tint)
-		draw_rect(Rect2(point.x - 2, point.y - 8, 4, 2), Color("#e7d7a5"))
-		draw_rect(Rect2(point.x - 2, point.y + 2, 4, 2), Color("#4b354f"))
-
 func _draw_chests() -> void:
 	var chests := [
 		{"id": "sanctum_cache", "room": 0, "position": Vector2(500, 145)},
@@ -858,6 +1043,19 @@ func _draw_chests() -> void:
 		draw_rect(Rect2(p.x - 2, p.y - 5, 4, 5), Color("#d7b16e") if not opened else Color("#574b52"))
 		draw_rect(Rect2(p.x - 9, p.y - 7, 18, 2), Color("#a67c54"))
 
+func _draw_silent_conservatory() -> void:
+	draw_rect(Rect2(568, 280, 48, 34), Color("#263d30"))
+	draw_rect(Rect2(576, 286, 32, 3), Color("#71926a"))
+	for i in range(7):
+		var x := 320.0 + cos(float(i) * TAU / 7.0) * 13.0
+		var y := 180.0 + sin(float(i) * TAU / 7.0) * 13.0
+		var petal_color := Color("#9abf8b") if i % 2 == 0 else Color("#c7c89b")
+		draw_rect(Rect2(x - 3, y - 5, 6, 10), petal_color)
+	draw_rect(Rect2(317, 177, 6, 6), Color("#e7dba5"))
+	if inventory_manager.has_quest_flag("silent_bloom_found"):
+		draw_circle(Vector2(320, 180), 22.0 + sin(ambient_clock * 2.0) * 2.0, Color(0.68, 0.83, 0.58, 0.10))
+	draw_string(ThemeDB.fallback_font, Vector2(275, 218), "THE SILENT BLOOM", HORIZONTAL_ALIGNMENT_CENTER, 90.0, 8, Color("#c1d6ad"))
+
 func _draw_secret_room() -> void:
 	draw_rect(Rect2(0, 48, 640, 312), Color("#15111f"))
 	for x in range(32, 624, 32):
@@ -874,6 +1072,13 @@ func _draw_secret_room() -> void:
 	draw_rect(Rect2(576, 286, 32, 3), Color("#80648c"))
 
 func _draw_floor() -> void:
+	if room_index == 5:
+		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#17251f"))
+		for y in range(48, 360, TILE):
+			for x in range(0, 640, TILE):
+				var tile_color := Color("#263a30") if (x / TILE + y / TILE) % 2 == 0 else Color("#1f3029")
+				draw_rect(Rect2(x, y, 15, 15), tile_color)
+		return
 	if room_index == 3 or room_index == 4:
 		var floor_color := Color("#202239") if room_index == 3 else Color("#1c303a")
 		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), floor_color)
@@ -894,6 +1099,12 @@ func _draw_floor() -> void:
 				draw_rect(Rect2(x + 7, y + 9, 4, 1), Color("#6d5260"))
 
 func _draw_back_wall() -> void:
+	if room_index == 5:
+		draw_rect(Rect2(0, 0, 640, 48), Color("#122019"))
+		for x in range(0, 640, 32):
+			draw_rect(Rect2(x, 8, 28, 30), Color("#294334"))
+			draw_rect(Rect2(x + 5, 14, 3, 20), Color("#577c5c"))
+		return
 	if room_index == 3 or room_index == 4:
 		var wall_color := Color("#171426") if room_index == 3 else Color("#152a34")
 		draw_rect(Rect2(0, 0, 640, 48), wall_color)
@@ -935,7 +1146,12 @@ func _draw_pillars_and_roots() -> void:
 		draw_rect(Rect2(x + 2, 82, 8, 3), Color("#51403f"))
 
 func _draw_props() -> void:
-	if room_index == 3:
+	if room_index == 5:
+		for x in [100, 520]:
+			draw_rect(Rect2(x, 110, 9, 125), Color("#344d3b"))
+			draw_rect(Rect2(x - 8, 108, 25, 5), Color("#6c8b62"))
+			draw_line(Vector2(x + 4, 160), Vector2(x + 20, 146), Color("#6c8b62"), 2.0)
+	elif room_index == 3:
 		for x in [96, 528]:
 			draw_rect(Rect2(x, 118, 16, 120), Color("#40344e"))
 			draw_rect(Rect2(x - 5, 114, 26, 7), Color("#80628d"))
