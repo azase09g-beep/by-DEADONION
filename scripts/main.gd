@@ -2525,29 +2525,26 @@ func _draw_creatures() -> void:
 		var p: Vector2 = creature.position
 		var frame := int(creature.get("anim_frame", 0))
 		var animation_state := str(creature.get("anim_state", "idle"))
-		var state_frame := 0
-		match animation_state:
-			"move": state_frame = 1
-			"react": state_frame = 2
-			"attack": state_frame = 3
 		var bob := sin(float(creature.phase) * 3.2) * 2.0
 		var blink := fposmod(float(creature.phase), 4.8) > 4.62
 		var companion := str(creature.get("mood", "idle")) == "companion"
 		draw_rect(Rect2(p.x - 8, p.y + 8, 16, 2), Color(0.04, 0.03, 0.06, 0.40))
 		match str(creature.kind):
 			"wisp":
-				_draw_companion_sprite("candle_wisp", p + Vector2(0, bob), state_frame)
+				_draw_companion_sprite("candle_wisp", p + Vector2(0, bob), frame)
 			"moth":
-				_draw_companion_sprite("hush_moth", p + Vector2(0, bob), state_frame)
+				_draw_companion_sprite("hush_moth", p + Vector2(0, bob), frame)
 			"rootling":
-				_draw_companion_sprite("rootling", p + Vector2(0, bob), state_frame)
+				_draw_companion_sprite("rootling", p + Vector2(0, bob), frame)
 			"listener":
-				_draw_companion_sprite("stone_listener", p + Vector2(0, bob), state_frame)
+				_draw_companion_sprite("stone_listener", p + Vector2(0, bob), frame)
 			"watcher":
-				_draw_companion_sprite("veil_watcher", p + Vector2(0, bob), state_frame)
+				_draw_companion_sprite("veil_watcher", p + Vector2(0, bob), frame)
 		if companion:
 			draw_arc(p + Vector2(0, -2), 16.0, 0.0, TAU, 18, Color(0.73, 0.84, 0.63, 0.65), 1.0)
 			_draw_companion_animation(creature, p, frame)
+			if companion_combo_time > 0.0:
+				_draw_companion_combo_attack(creature, p, frame)
 		if creature_reveal_time > 0.0:
 			draw_arc(p, 17.0, 0.0, TAU, 20, Color("#a8d6e5"), 1.0)
 			draw_string(ThemeDB.fallback_font, p + Vector2(-30, -21), str(creature.name), HORIZONTAL_ALIGNMENT_LEFT, 90.0, 8, Color("#d7e6ec"))
@@ -2577,13 +2574,9 @@ func _build_companion_textures() -> void:
 func _draw_companion_sprite(companion_id: String, center: Vector2, frame: int) -> void:
 	var texture: Texture2D = companion_textures.get(companion_id)
 	var frames: Array = companion_animation_frames.get(companion_id, [])
-	var state_index := 0
-	match frame:
-		1: state_index = 1
-		2: state_index = 2
-		3: state_index = 3
+	var animation_frame := int(posmod(frame, 4))
 	if not frames.is_empty():
-		texture = frames[state_index]
+		texture = frames[animation_frame]
 	if texture == null:
 		return
 	var sprite_size := Vector2(34, 40)
@@ -2671,6 +2664,42 @@ func _draw_companion_animation(creature: Dictionary, p: Vector2, frame: int) -> 
 			"veil_watcher":
 				draw_rect(Rect2(p.x - 16, p.y - 8 - float(frame % 2) * 2.0, 3, 14), glow)
 				draw_rect(Rect2(p.x + 13, p.y - 8 + float(frame % 2) * 2.0, 3, 14), glow)
+
+func _draw_companion_combo_attack(creature: Dictionary, p: Vector2, frame: int) -> void:
+	var phase := concordance_animation_time * 7.0 + float(frame) * 0.7
+	var strength := clampf(companion_combo_time / 2.0, 0.0, 1.0)
+	var pulse := 0.5 + 0.5 * sin(phase)
+	match str(creature.id):
+		"candle_wisp":
+			var flame_radius := 10.0 + pulse * 7.0
+			draw_circle(p + Vector2(0, -8), flame_radius, Color(1.0, 0.58, 0.25, 0.12 * strength))
+			for spark in range(5):
+				var angle := phase + float(spark) * TAU / 5.0
+				var spark_point := p + Vector2(cos(angle), sin(angle)) * (flame_radius + 5.0)
+				draw_rect(Rect2(spark_point, Vector2(2, 3)), Color(1.0, 0.82, 0.48, strength))
+		"hush_moth":
+			var wing_span := 13.0 + pulse * 9.0
+			draw_line(p + Vector2(-2, -3), p + Vector2(-wing_span, -wing_span * 0.55), Color(0.82, 0.72, 0.98, 0.85 * strength), 2.0)
+			draw_line(p + Vector2(2, -3), p + Vector2(wing_span, -wing_span * 0.55), Color(0.82, 0.72, 0.98, 0.85 * strength), 2.0)
+			for mote in range(3):
+				var mote_pos := p + Vector2(cos(phase + float(mote) * 2.1), sin(phase + float(mote) * 2.1)) * 20.0
+				draw_rect(Rect2(mote_pos, Vector2(2, 2)), Color("#e6d7ff"))
+		"rootling":
+			for root_index in range(5):
+				var angle := -PI * 0.85 + float(root_index) * PI * 0.425
+				var tip := p + Vector2(cos(angle + sin(phase) * 0.08), sin(angle)) * (20.0 + pulse * 7.0)
+				draw_line(p + Vector2(0, 8), tip, Color(0.58, 0.78, 0.48, strength), 2.0)
+				draw_rect(Rect2(tip - Vector2(1, 1), Vector2(3, 3)), Color("#d5e8a9"))
+		"stone_listener":
+			for ring in range(3):
+				var radius := 18.0 + float(ring) * 6.0 + fposmod(phase * 2.0 + float(ring) * 4.0, 7.0)
+				draw_arc(p + Vector2(0, -4), radius, phase * 0.15, phase * 0.15 + PI * 1.35, 18, Color(0.66, 0.82, 0.92, 0.62 * strength), 2.0)
+		"veil_watcher":
+			var echo_offset := 8.0 + pulse * 5.0
+			var echo_alpha := 0.25 + 0.45 * strength
+			draw_rect(Rect2(p + Vector2(-echo_offset - 4, -9), Vector2(3, 20)), Color(0.72, 0.62, 0.88, echo_alpha))
+			draw_rect(Rect2(p + Vector2(echo_offset + 1, -9), Vector2(3, 20)), Color(0.72, 0.62, 0.88, echo_alpha))
+			draw_line(p + Vector2(-5, 0), p + Vector2(5, 0), Color("#e4d7f4"), 2.0)
 
 func _draw_companion_concordance_effect() -> void:
 	if not is_instance_valid(player):
