@@ -80,6 +80,7 @@ var arena_boss_attack := "root_bloom"
 var arena_boss_target := Vector2.ZERO
 var arena_boss_animation := 0.0
 var arena_boss_intro := 0.0
+var arena_boss_pattern_index := 0
 var hostile_death_effects: Array[Dictionary] = []
 var rare_reward_cinematic_time := 0.0
 var rare_reward_cinematic_name := ""
@@ -2182,6 +2183,7 @@ func _change_room(target_room: int) -> void:
 		guardian_intro_time = 0.0
 	elif room_index >= 15 and room_index <= 17:
 		arena_boss_timer = 4.0
+		arena_boss_pattern_index = 0
 		arena_boss_windup = 0.0
 		arena_boss_intro = 2.4
 		arena_boss_flash = 0.0
@@ -4215,6 +4217,11 @@ func _arena_boss_reward() -> String:
 func _arena_boss_max_hp() -> int:
 	return 8 if inventory_manager.difficulty_level() == 0 else (10 if inventory_manager.difficulty_level() == 1 else 12)
 
+func _arena_boss_phase() -> int:
+	var hp := _arena_boss_hp()
+	var maximum := _arena_boss_max_hp()
+	return 1 if hp > maximum * 2 / 3 else (2 if hp > maximum / 3 else 3)
+
 func _arena_boss_hp() -> int:
 	return int(inventory_manager.puzzle_states.get("arena_boss_hp_" + str(room_index), _arena_boss_max_hp()))
 
@@ -4222,6 +4229,9 @@ func _damage_arena_boss(relic_id: String) -> void:
 	var flag := "arena_boss_" + str(room_index) + "_complete"
 	if inventory_manager.has_quest_flag(flag) or arena_boss_windup > 0.0:
 		message_label.text = "Wait for the boss to finish its attack."
+		return
+	if player.global_position.distance_to(Vector2(320, 150)) > 190.0:
+		message_label.text = "Move closer to strike the arena keeper."
 		return
 	var hp := maxi(0, _arena_boss_hp() - (2 if relic_id in ["ember_locket", "sealed_relic"] else 1))
 	inventory_manager.puzzle_states["arena_boss_hp_" + str(room_index)] = hp
@@ -4257,8 +4267,15 @@ func _update_arena_boss(delta: float) -> void:
 		if arena_boss_windup <= 0.0:
 			_resolve_arena_boss_attack()
 	elif arena_boss_timer <= 0.0:
-		var patterns := [["root_bloom", "root_lash", "seedfall"], ["mirror_lance", "mirror_split", "shard_rain"], ["eclipse_wave", "cross", "starfall"]][room_index - 15]
-		arena_boss_attack = str(patterns[posmod(int(arena_boss_animation * 2.0), patterns.size())])
+		var phase := _arena_boss_phase()
+		var pattern_sets := [
+			[["root_bloom", "root_lash"], ["root_lash", "seedfall"], ["root_bloom", "seedfall", "root_lash"]],
+			[["mirror_lance", "mirror_split"], ["mirror_split", "shard_rain"], ["mirror_lance", "shard_rain", "mirror_split"]],
+			[["eclipse_wave", "cross"], ["cross", "starfall"], ["eclipse_wave", "starfall", "cross"]]
+		]
+		var patterns: Array = pattern_sets[room_index - 15][phase - 1]
+		arena_boss_attack = str(patterns[arena_boss_pattern_index % patterns.size()])
+		arena_boss_pattern_index += 1
 		arena_boss_target = player.global_position
 		arena_boss_windup = 1.25 if room_index == 15 else (1.05 if room_index == 16 else 0.9)
 		arena_boss_timer = 4.6 if room_index == 15 else (3.9 if room_index == 16 else 3.3)
@@ -4294,12 +4311,13 @@ func _draw_arena_boss() -> void:
 	var palettes := [Color("#9ab978"), Color("#a9d8e6"), Color("#e8a4b8")]
 	var accent := palettes[index]
 	var center := Vector2(320, 143)
-	var pulse := 0.5 + 0.5 * sin(arena_boss_animation * (1.4 + float(index) * 0.25))
+	var phase := _arena_boss_phase()
+	var pulse := 0.5 + 0.5 * sin(arena_boss_animation * (1.4 + float(index) * 0.25 + float(phase) * 0.18))
 	var complete := inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete")
 	var hp := _arena_boss_hp()
 	draw_rect(Rect2(0, 48, 640, 312), Color("#111a17") if index == 0 else (Color("#111b24") if index == 1 else Color("#21131f")))
 	for ring in range(5):
-		draw_arc(center, 34.0 + float(ring) * 25.0 + pulse * (2.0 + float(index)), 0.0, TAU, 48, Color(accent.r, accent.g, accent.b, 0.10 + pulse * 0.09), 2.0)
+		draw_arc(center, 34.0 + float(ring) * 25.0 + pulse * (2.0 + float(index) + float(phase)), 0.0, TAU, 48, Color(accent.r, accent.g, accent.b, 0.10 + pulse * 0.09 + float(phase) * 0.025), 2.0)
 	for pillar in range(6):
 		var x := 46.0 + float(pillar) * 109.0
 		var height := 55.0 + float((pillar + index) % 3) * 18.0
@@ -4317,7 +4335,7 @@ func _draw_arena_boss() -> void:
 	if atlas != null:
 		draw_texture_rect_region(atlas, Rect2(272, 72, 96, 96), Rect2(frame * 48, row * 48, 48, 48))
 	draw_string(ThemeDB.fallback_font, Vector2(224, 66), titles[index], HORIZONTAL_ALIGNMENT_CENTER, 192, 12, accent)
-	draw_string(ThemeDB.fallback_font, Vector2(244, 276), "VITALITY  %d / %d" % [hp, _arena_boss_max_hp()], HORIZONTAL_ALIGNMENT_CENTER, 152, 10, Color("#f0d9e8"))
+	draw_string(ThemeDB.fallback_font, Vector2(244, 260), "PHASE %d · VITALITY %d / %d" % [phase, hp, _arena_boss_max_hp()], HORIZONTAL_ALIGNMENT_CENTER, 152, 9, Color("#f0d9e8"))
 	for bar in range(_arena_boss_max_hp()):
 		draw_rect(Rect2(244 + bar * 15, 286, 12, 5), accent if bar < hp else Color("#45313f"))
 	draw_string(ThemeDB.fallback_font, Vector2(224, 318), "SEAL BROKEN · NEXT ARENA OPEN" if complete else "CAST DURING RECOVERY · DODGE TELEGRAPHS", HORIZONTAL_ALIGNMENT_CENTER, 192, 8, Color("#c7b9c9"))
