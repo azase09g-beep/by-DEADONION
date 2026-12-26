@@ -23,6 +23,7 @@ var cue_level := 0.0
 var theme_room := 0
 var previous_theme_room := 0
 var theme_blend := 1.0
+var secret_harmony_enabled := false
 
 func _ready() -> void:
 	var generator := AudioStreamGenerator.new()
@@ -41,6 +42,9 @@ func set_room_theme(room_id: int) -> void:
 		previous_theme_room = theme_room
 		theme_room = next_theme
 		theme_blend = 0.0
+
+func set_secret_harmony(enabled: bool) -> void:
+	secret_harmony_enabled = enabled
 
 func play_sfx(kind: String) -> void:
 	match kind:
@@ -84,6 +88,10 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 1318.5
 			cue_level = 0.16
 			cue_time = 1.05
+		"fivefold":
+			cue_frequency = 659.3
+			cue_level = 0.14
+			cue_time = 0.82
 		_:
 			cue_frequency = 330.0
 			cue_level = 0.10
@@ -129,7 +137,8 @@ func _process(delta: float) -> void:
 				room_motif = sin(phase * 0.73 + sin(phase * 0.011)) * 0.003
 			5:
 				room_motif = (sin(note_phase * 0.5) + sin(note_phase * 0.75)) * 0.0025
-		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif, -0.3, 0.3)
+		var hollow_harmony := (sin(phase * 2.41) * 0.0025 + sin(phase * 3.17) * 0.0018) if secret_harmony_enabled and theme_room == 5 else 0.0
+		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
 		note_phase += TAU * (fifth_hz if int(elapsed / 8.0) % 2 == 0 else root_hz * 1.5) / MIX_RATE
