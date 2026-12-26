@@ -47,3 +47,13 @@ Import `project.godot` in Godot 4.4 or newer and run the main scene. Mage frames
 
 ## Verification
 Source files were read back from GitHub after editing and static consistency checks were performed. Godot is not installed in the current work environment, so editor parsing, live gameplay, save-slot switching and Android touch tests remain pending.
+
+
+## Dialogue, new rooms and puzzles
+- All five creatures have individual first-meeting and repeat dialogue. Conversations add persistent journal notes.
+- The Echo Gallery is reached from the left-hand passage in the Rootbound Vestibule. Sound its three bells in the order **right → left → centre** to open the Rain Archive.
+- In the Rain Archive, align the mirrors in the order **centre → right → left**. Solving the puzzle records a permanent journal revelation.
+- Puzzle progress is stored in the active save slot. The original Veiled Reliquary remains a separate secret room.
+
+## Audio
+- A lightweight procedural audio layer supplies a continuous low ambient drone, sparse tonal notes and short bell / mirror / whisper cues. No external audio downloads are required.
