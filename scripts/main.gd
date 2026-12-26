@@ -425,6 +425,11 @@ func _process(delta: float) -> void:
 	elif room_index == 6 and _near_any_point([Vector2(200, 210), Vector2(320, 210), Vector2(440, 210)], 34.0):
 		message_label.text = "E / TAP — Tune the star-root pillars"
 		interact_button.visible = not inventory_manager.has_quest_flag("root_observatory_resonance")
+	elif room_index == 7 and _near_any_point([Vector2(130, 125), Vector2(510, 125)], 28.0):
+		var wisp_memory := player.global_position.distance_to(Vector2(130, 125)) < 28.0
+		var memory_flag := "hidden_memory_wisp" if wisp_memory else "hidden_memory_moth"
+		message_label.text = "E / TAP — Recover the hidden memory" if inventory_manager.has_quest_flag("rootbound_final_chord") and not inventory_manager.has_quest_flag(memory_flag) else "The memory is already known or still sealed."
+		interact_button.visible = inventory_manager.has_quest_flag("rootbound_final_chord") and not inventory_manager.has_quest_flag(memory_flag)
 	elif room_index == 7 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
 		message_label.text = "E / TAP — Return to the Rootbound Observatory"
 		interact_button.visible = true
@@ -434,6 +439,9 @@ func _process(delta: float) -> void:
 	elif room_index == 7 and player.global_position.distance_to(Vector2(580, 300)) < 48.0:
 		message_label.text = "E / TAP — Follow the Keeper’s call" if inventory_manager.has_quest_flag("rootbound_final_chord") else "A quiet door waits beyond the three memories."
 		interact_button.visible = inventory_manager.has_quest_flag("rootbound_final_chord")
+	elif room_index == 8 and player.global_position.distance_to(Vector2(320, 285)) < 28.0:
+		message_label.text = "E / TAP — Recover the Rootkeeper’s oldest promise" if inventory_manager.has_quest_flag("rootkeeper_trial_solved") and not inventory_manager.has_quest_flag("hidden_memory_rootkeeper") else "The hidden promise is already known or still sealed."
+		interact_button.visible = inventory_manager.has_quest_flag("rootkeeper_trial_solved") and not inventory_manager.has_quest_flag("hidden_memory_rootkeeper")
 	elif room_index == 8 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
 		message_label.text = "E / TAP — Return to the First Dawn Vault"
 		interact_button.visible = true
@@ -450,15 +458,15 @@ func _process(delta: float) -> void:
 		message_label.text = "E / TAP — Return to the Keeper’s Wake"
 		interact_button.visible = true
 	elif room_index == 9 and player.global_position.distance_to(Vector2(320, 220)) < 48.0:
-		message_label.text = "E / TAP — Complete the last remembrance"
-		interact_button.visible = not inventory_manager.has_quest_flag("rootbound_ending_complete")
+		message_label.text = "E / TAP — Choose the final remembrance" if not _has_named_ending() else "The first journey is complete"
+		interact_button.visible = not _has_named_ending()
 	elif room_index < 7 and gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
 	else:
 		message_label.text = ROOM_NAMES[room_index].to_upper()
 		interact_button.visible = false
-	if concordance_pulse_time > 0.0 or room_index == 8 or room_index == 9:
+	if concordance_pulse_time > 0.0 or room_index == 7 or room_index == 8 or room_index == 9:
 		queue_redraw()
 
 func _get_nearby_pickup() -> Dictionary:
