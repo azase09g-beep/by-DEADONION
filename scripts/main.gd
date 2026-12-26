@@ -295,6 +295,12 @@ func _process(delta: float) -> void:
 	elif room_index == 1 and secret_distance < 48.0:
 		message_label.text = "E / TAP — Open the hidden passage" if inventory_manager.secret_unlocked else "A sealed seam. The root key may fit."
 		interact_button.visible = inventory_manager.secret_unlocked
+	elif room_index == 3 and _near_any_point([Vector2(200, 210), Vector2(320, 210), Vector2(440, 210)], 38.0):
+		message_label.text = "E / TAP — Ring the bell"
+		interact_button.visible = true
+	elif room_index == 4 and _near_any_point([Vector2(200, 190), Vector2(320, 190), Vector2(440, 190)], 38.0):
+		message_label.text = "E / TAP — Adjust the mirror"
+		interact_button.visible = true
 	elif room_index == 1 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
 		message_label.text = "E / TAP — Enter the Echo Gallery"
 		interact_button.visible = true
@@ -332,6 +338,12 @@ func _get_nearby_chest() -> Dictionary:
 		if int(chest.room) == room_index and not inventory_manager.has_opened_chest(str(chest.id)) and player.global_position.distance_to(chest.position) < 44.0:
 			return chest
 	return {}
+
+func _near_any_point(points: Array, radius: float) -> bool:
+	for point in points:
+		if player.global_position.distance_to(point) < radius:
+			return true
+	return false
 
 func _get_nearby_creature() -> Dictionary:
 	for creature in creatures:
@@ -947,6 +959,8 @@ func _draw_props() -> void:
 	if room_index == 1:
 		draw_rect(Rect2(564, 276, 48, 5), Color("#544064"))
 		draw_rect(Rect2(570, 282, 36, 3), Color("#a47ab7"))
+		draw_rect(Rect2(36, 276, 48, 5), Color("#51415f"))
+		draw_rect(Rect2(42, 282, 36, 3), Color("#8f73a1"))
 	for point in [Vector2(150, 278), Vector2(470, 286), Vector2(210, 118)]:
 		draw_rect(Rect2(point.x, point.y, 9, 4), Color("#54485c"))
 		draw_rect(Rect2(point.x + 4, point.y - 3, 5, 3), Color("#393044"))
