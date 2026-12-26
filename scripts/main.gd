@@ -1284,10 +1284,10 @@ func _change_room(target_room: int) -> void:
 		player.global_position = Vector2(560, 300) if previous_room == 9 else Vector2(110, 300)
 	elif room_index == 9:
 		inventory_manager.record_event("unwritten_room_found", "The Unwritten Room opened after the Rootkeeper shared the truth of the five companions.")
-		player.global_position = Vector2(110, 300)
+		player.global_position = Vector2(560, 300) if previous_room == 10 else Vector2(110, 300)
 	elif room_index == 10:
 		inventory_manager.record_event("afterglow_room_found", "The Afterglow Chamber opened only after the first ending was written.")
-		player.global_position = Vector2(110, 300)
+		player.global_position = Vector2(560, 300)
 	else:
 		player.global_position = Vector2(320, 82)
 	player.velocity = Vector2.ZERO
