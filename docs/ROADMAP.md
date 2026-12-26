@@ -65,3 +65,7 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [x] Root Hollow cooperative Root Ward + Echo Chime puzzle with per-slot progress
 - [x] Rootheart Lantern and Mothsong Spindle secret keepsakes
 - [x] Expanded six-room procedural music harmonies and companion ability cues
+
+- [x] Second Root Hollow memory puzzle using three glass leaves
+- [x] Two additional secret keepsakes with journal objectives
+- [x] Distinct four-note procedural motifs for all six room themes
