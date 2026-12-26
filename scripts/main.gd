@@ -1517,7 +1517,7 @@ func _try_room_interaction() -> bool:
 		return false
 	if room_index == 14:
 		if pos.distance_to(Vector2(580, 300)) < 48.0:
-			if inventory_manager.has_quest_flag("ending_cycle_secret"):
+			if inventory_manager.has_quest_flag("sixth_light_scene_seen"):
 				_change_room(15)
 			else:
 				message_label.text = "The three sealed arenas wait beyond the Sixth Light."
@@ -4315,7 +4315,7 @@ func _draw_arena_boss() -> void:
 	var pulse := 0.5 + 0.5 * sin(arena_boss_animation * (1.4 + float(index) * 0.25 + float(phase) * 0.18))
 	var complete := inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete")
 	var hp := _arena_boss_hp()
-	draw_rect(Rect2(0, 48, 640, 312), Color("#111a17") if index == 0 else (Color("#111b24") if index == 1 else Color("#21131f")))
+	draw_rect(Rect2(0, 48, 640, 312), Color(0.02, 0.035, 0.025, 0.16) if index == 0 else (Color(0.02, 0.035, 0.055, 0.16) if index == 1 else Color(0.06, 0.015, 0.04, 0.16)))
 	for ring in range(5):
 		draw_arc(center, 34.0 + float(ring) * 25.0 + pulse * (2.0 + float(index) + float(phase)), 0.0, TAU, 48, Color(accent.r, accent.g, accent.b, 0.10 + pulse * 0.09 + float(phase) * 0.025), 2.0)
 	for pillar in range(6):
@@ -4410,7 +4410,7 @@ func _draw_sixth_light_sanctum() -> void:
 	draw_string(ThemeDB.fallback_font,Vector2(190,280),"THE SIXTH LIGHT SANCTUM",HORIZONTAL_ALIGNMENT_CENTER,260,15,Color("#e9e3ff"))
 	draw_string(ThemeDB.fallback_font,Vector2(204,306),"THE LAST PAGE IS ONLY A DOOR",HORIZONTAL_ALIGNMENT_CENTER,232,9,Color("#aebbdc"))
 	draw_rect(Rect2(20,274,40,52),Color("#39384e"))
-	if inventory_manager.has_quest_flag("ending_cycle_secret"):
+	if inventory_manager.has_quest_flag("sixth_light_scene_seen"):
 		var gate_pulse := 0.5 + 0.5 * sin(ambient_clock * 2.0)
 		draw_rect(Rect2(568, 270, 48, 58), Color("#34304d"))
 		draw_rect(Rect2(576, 276, 32, 52), Color("#74618f"))
