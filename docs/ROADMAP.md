@@ -110,3 +110,8 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [x] Journal replay controls for the three recovered hidden memories
 - [x] Eleventh post-ending Afterglow Chamber with a final page, gated entrance and return route
 - [x] Save compatibility: original ten rooms, three slots, six inventory cells and relic data preserved
+- [x] Post-finale main menu with Continue, Ending Gallery, Memory Archive, Afterglow Trials, Statistics and Achievements
+- [x] All three endings can be unlocked in one save and replayed from the gallery
+- [x] Three persistent Afterglow secret trials with sequence, companion-bond and all-endings gates
+- [x] Five post-finale companion dialogue paths with unique shared memories
+- [x] Per-slot statistics and achievement unlocks, including reconstruction from legacy journal flags
