@@ -69,3 +69,8 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [x] Second Root Hollow memory puzzle using three glass leaves
 - [x] Two additional secret keepsakes with journal objectives
 - [x] Distinct four-note procedural motifs for all six room themes
+
+- [x] Fivefold Concordance trial requiring three trusted companions
+- [x] Two new secret keepsakes gated behind the final Root Hollow trial
+- [x] Persistent per-slot puzzle sequence and journal objectives for the Concordance
+- [x] Save-aware secret harmony layer for the Silent Conservatory music
