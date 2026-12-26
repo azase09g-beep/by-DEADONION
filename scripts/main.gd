@@ -1553,6 +1553,9 @@ func _update_journal_ui() -> void:
 		["ending_memory", "Complete The First Dawn ending"],
 		["ending_release", "Complete The Returning Voices ending"],
 		["ending_secret", "Complete The Unwritten Keeper secret ending"],
+		["ending_credits_seen", "Watch the final credits"],
+		["afterglow_room_found", "Enter the Afterglow Chamber after an ending"],
+		["afterglow_page_read", "Read the final page beyond the known rooms"],
 		["creature_candle_wisp", "Observe the Candle Wisp"],
 		["creature_hush_moth", "Observe the Hush Moth"],
 		["creature_rootling", "Observe the Rootling"],
@@ -2273,6 +2276,26 @@ func _draw_ending_cinematic() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(176, 154), "DEADONION", HORIZONTAL_ALIGNMENT_CENTER, 288.0, 24, Color("#f0dcb9"))
 		draw_string(ThemeDB.fallback_font, Vector2(182, 190), "JOURNEY COMPLETE", HORIZONTAL_ALIGNMENT_CENTER, 276.0, 13, Color("#d3c0e1"))
 		draw_string(ThemeDB.fallback_font, Vector2(148, 244), "THE AFTERGLOW CHAMBER IS OPEN", HORIZONTAL_ALIGNMENT_CENTER, 344.0, 10, Color("#b8a8c9"))
+
+func _draw_afterglow_chamber() -> void:
+	draw_rect(Rect2(0, 48, 640, 312), Color("#100f1b"))
+	for x in range(24, 640, 32):
+		var height := 150 + int(absf(sin(float(x) * 0.035)) * 44.0)
+		draw_rect(Rect2(x, 96, 3, height), Color("#30283e"))
+		draw_rect(Rect2(x + 6, 100, 2, height - 12), Color("#4b3b57"))
+	for y in range(80, 352, 32):
+		draw_rect(Rect2(28, y, 584, 1), Color("#342b42"))
+	for i in range(18):
+		var phase := ambient_clock * 0.22 + float(i) * TAU / 18.0
+		var point := Vector2(320, 184) + Vector2(cos(phase), sin(phase)) * (44.0 + float(i % 4) * 18.0)
+		draw_rect(Rect2(point, Vector2(2, 2)), Color("#d6c1e8"))
+	draw_rect(Rect2(270, 206, 100, 26), Color("#393044"))
+	draw_rect(Rect2(282, 196, 76, 10), Color("#81718f"))
+	draw_rect(Rect2(298, 178, 44, 18), Color("#c3a7d3"))
+	draw_rect(Rect2(310, 166, 20, 12), Color("#f0d9a8"))
+	draw_circle(Vector2(320, 174), 42.0 + sin(ambient_clock) * 3.0, Color(0.78, 0.66, 0.92, 0.09))
+	draw_string(ThemeDB.fallback_font, Vector2(250, 292), "AFTERGLOW", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 11, Color("#e0cde9"))
+	draw_string(ThemeDB.fallback_font, Vector2(245, 318), "A ROOM BEYOND THE LAST PAGE", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 8, Color("#a99ab8"))
 
 func _draw_unwritten_room() -> void:
 	draw_rect(Rect2(0, 48, 640, 312), Color("#20232b"))
