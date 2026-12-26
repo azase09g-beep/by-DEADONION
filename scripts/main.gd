@@ -2229,6 +2229,8 @@ func _activate_ability() -> void:
 		message_label.text = "Equip a relic to awaken its ability."
 		return
 	ability_cooldown = 7.0
+	if is_instance_valid(player) and player.has_method("play_cast"):
+		player.call("play_cast")
 	match relic_id:
 		"ember_locket":
 			ability_effect_time = 2.8
@@ -2511,26 +2513,40 @@ func _draw_companion_sprite(companion_id: String, center: Vector2, frame: int) -
 	if texture == null:
 		return
 	var sprite_size := Vector2(34, 40)
+	var pose := float(frame % 4)
+	var bob := sin(ambient_clock * 2.8 + pose * 0.8)
+	var rotation := 0.0
 	match companion_id:
 		"candle_wisp":
-			sprite_size = Vector2(28, 36)
+			sprite_size = Vector2(28, 36) * Vector2(1.0 + sin(ambient_clock * 8.0) * 0.045, 1.0 + cos(ambient_clock * 8.0) * 0.035)
+			center.y += bob * 2.8
+			rotation = sin(ambient_clock * 5.5) * 0.055
+			draw_circle(center + Vector2(0, -5), 13.0 + sin(ambient_clock * 5.0) * 1.8, Color(0.98, 0.67, 0.32, 0.15))
+			for ember in range(3):
+				var ember_angle := ambient_clock * 1.8 + float(ember) * TAU / 3.0
+				var ember_pos := center + Vector2(cos(ember_angle) * (13.0 + float(ember % 2) * 3.0), sin(ember_angle * 1.3) * 11.0)
+				draw_rect(Rect2(ember_pos, Vector2(2, 2)), Color("#ffe0a0"))
 		"hush_moth":
-			sprite_size = Vector2(40, 34)
+			sprite_size = Vector2(40, 34) * Vector2(1.0 + sin(ambient_clock * 10.0) * 0.10, 1.0 - sin(ambient_clock * 10.0) * 0.045)
+			center.y += sin(ambient_clock * 2.2) * 3.0
+			rotation = sin(ambient_clock * 4.0) * 0.09
+			draw_circle(center + Vector2(0, -3), 15.0, Color(0.72, 0.62, 0.88, 0.09))
 		"rootling":
-			sprite_size = Vector2(36, 40)
+			sprite_size = Vector2(36, 40) * Vector2(1.0 + sin(ambient_clock * 3.0) * 0.035, 1.0 - absf(sin(ambient_clock * 3.0)) * 0.025)
+			center.y += absf(bob) * 1.2
+			rotation = sin(ambient_clock * 1.7) * 0.035
 		"stone_listener":
-			sprite_size = Vector2(40, 42)
+			sprite_size = Vector2(40, 42) * Vector2(1.0 + sin(ambient_clock * 1.7) * 0.018, 1.0 + cos(ambient_clock * 1.7) * 0.018)
+			center.y += sin(ambient_clock * 1.7) * 1.0
+			rotation = sin(ambient_clock * 0.8) * 0.018
+			draw_circle(center + Vector2(0, -4), 15.0 + sin(ambient_clock * 2.0) * 1.5, Color(0.48, 0.73, 0.82, 0.10))
 		"veil_watcher":
-			sprite_size = Vector2(34, 42)
-	var phase_scale := 1.0 + sin(float(frame) * 1.57) * 0.025
-	sprite_size *= phase_scale
-	if companion_id == "candle_wisp":
-		draw_circle(center + Vector2(0, -5), 13.0 + sin(ambient_clock * 5.0) * 1.5, Color(0.98, 0.67, 0.32, 0.12))
-	elif companion_id == "hush_moth":
-		draw_circle(center + Vector2(0, -3), 15.0, Color(0.72, 0.62, 0.88, 0.08))
-	elif companion_id == "stone_listener":
-		draw_circle(center + Vector2(0, -4), 15.0 + sin(ambient_clock * 2.0) * 1.0, Color(0.48, 0.73, 0.82, 0.09))
-	draw_texture_rect(texture, Rect2(center - sprite_size * 0.5, sprite_size), false)
+			sprite_size = Vector2(34, 42) * Vector2(1.0 + sin(ambient_clock * 2.5) * 0.025, 1.0 + cos(ambient_clock * 2.5) * 0.035)
+			center += Vector2(sin(ambient_clock * 1.1) * 1.8, sin(ambient_clock * 2.0) * 2.2)
+			rotation = sin(ambient_clock * 1.4) * 0.045
+	draw_set_transform(center, rotation, Vector2.ONE)
+	draw_texture_rect(texture, Rect2(-sprite_size * 0.5, sprite_size), false)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_companion_animation(creature: Dictionary, p: Vector2, frame: int) -> void:
 	var pulse := sin(float(creature.phase) * 4.0)
