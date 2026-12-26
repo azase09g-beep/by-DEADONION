@@ -1500,11 +1500,10 @@ func _try_room_interaction() -> bool:
 						inventory_manager.record_event("ngplus_boss_complete", "The Afterglow guardian was resolved through the five companions shared memory. The Afterglow Crown and a cycle reward were recorded.")
 						inventory_manager.record_event("ngplus_reward_cycle_" + str(inventory_manager.new_game_plus_cycle()), "New Game+ cycle reward: the Afterglow Crown was earned.")
 						inventory_manager.puzzle_states["ngplus_crown_unlocked"] = true
-			guardian_transformation_time = 0.0
-			message_label.text = "THE AFTERGLOW SHEDS ITS OLD FORM. THE LAST LIGHT REMAINS."
+						guardian_transformation_time = 0.0
 						inventory_manager.puzzle_states["ngplus_reward_shards"] = int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)) + 1
 						inventory_manager.save_game()
-						message_label.text = "THE AFTERGLOW CROWN IS YOURS — the guardian's last echo becomes a new dawn."
+						message_label.text = "THE AFTERGLOW SHEDS ITS OLD FORM. THE LAST LIGHT REMAINS — THE CROWN IS YOURS."
 						_try_unlock_cycle_secret_ending()
 				else:
 					inventory_manager.puzzle_states["ngplus_boss_sequence"] = 0
@@ -3865,6 +3864,58 @@ func _draw_hostile_creatures() -> void:
 		draw_rect(Rect2(p.x-14,p.y-34,28.0*ratio,4),Color("#cf8295"))
 		if float(enemy.windup) > 0.0:
 			draw_arc(p,25.0,0.0,TAU,24,Color("#f08a9c"),2.0)
+
+func _damage_player(amount: int, reason: String) -> void:
+	if combat_invulnerability > 0.0:
+		return
+	combat_health = maxi(0, combat_health - amount)
+	combat_invulnerability = 1.1
+	message_label.text = reason + "  VITALITY %d/%d" % [combat_health, combat_max_health]
+	if combat_health <= 0:
+		combat_health = combat_max_health
+		player.global_position = Vector2(110, 300) if room_index >= 11 else Vector2(320, 300)
+		player.velocity = Vector2.ZERO
+		message_label.text = "Your companions guide you back. Vitality restored."
+	if is_instance_valid(ambience_audio):
+		ambience_audio.call("play_sfx", "mirror")
+	queue_redraw()
+
+func _update_guardian_battle(_delta: float) -> void:
+	var sequence: Array = _ngplus_boss_sequence()
+	var progress := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0))
+	boss_phase = 1 + int(floor(float(progress) * 3.0 / float(maxi(1, sequence.size()))))
+	if boss_attack_timer <= 0.0 and boss_attack_windup <= 0.0:
+		var patterns := ["pulse", "pulse", "cross"] if boss_phase == 1 else (["cross", "seeking", "pulse"] if boss_phase == 2 else ["seeking", "cross", "pulse"])
+		guardian_attack_kind = str(patterns[guardian_attack_pattern_index % patterns.size()])
+		guardian_attack_pattern_index += 1
+		guardian_attack_target = player.global_position
+		boss_attack_windup = 1.25 if boss_phase == 1 else 1.05
+		var phase_interval := 5.0 if boss_phase == 1 else (4.0 if boss_phase == 2 else 3.1)
+		boss_attack_timer = phase_interval if inventory_manager.difficulty_level() == 0 else (phase_interval - 0.4 if inventory_manager.difficulty_level() == 1 else phase_interval - 0.8)
+		message_label.text = "GUARDIAN: " + guardian_attack_kind.to_upper() + " — MOVE BEFORE THE LIGHT BREAKS."
+
+func _resolve_guardian_attack() -> void:
+	boss_attack_flash = 0.55
+	var center := Vector2(320, 150)
+	var hit := false
+	match guardian_attack_kind:
+		"pulse":
+			var radius := 112.0 if boss_phase == 1 else 136.0
+			hit = player.global_position.distance_to(center) <= radius
+		"cross":
+			var offset := player.global_position - center
+			var lane_width := 23.0 if boss_phase < 3 else 30.0
+			hit = absf(offset.x) < lane_width or absf(offset.y) < lane_width
+		"seeking":
+			var radius := 62.0 if boss_phase < 3 else 78.0
+			hit = player.global_position.distance_to(guardian_attack_target) <= radius
+	if hit:
+		_damage_player(1, "The Guardian's " + guardian_attack_kind + " catches you.")
+	else:
+		message_label.text = "Guardian pattern avoided."
+	if is_instance_valid(ambience_audio):
+		ambience_audio.call("play_sfx", "fivefold")
+	queue_redraw()
 
 func _draw_guardian_attack() -> void:
 	if room_index != 13 or inventory_manager.has_quest_flag("ngplus_boss_complete"):
