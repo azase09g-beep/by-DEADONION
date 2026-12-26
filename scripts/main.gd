@@ -1572,6 +1572,9 @@ func _draw_first_dawn_vault() -> void:
 			draw_rect(Rect2(x + 5, 92, 5, 180), Color("#4b5261"))
 	for y in range(96, 336, 32):
 		draw_rect(Rect2(48, y, 544, 2), Color("#394354"))
+	draw_rect(Rect2(0, 274, 64, 48), Color("#292f40"))
+	draw_rect(Rect2(8, 280, 48, 5), Color("#8e9aa9"))
+	draw_rect(Rect2(576, 280, 48, 5), Color("#8e9aa9"))
 	draw_rect(Rect2(264, 242, 112, 22), Color("#4a4655"))
 	draw_rect(Rect2(280, 234, 80, 8), Color("#b5a88e"))
 	draw_circle(Vector2(320, 230), 26.0 + sin(ambient_clock * 1.5) * 2.0, Color(0.86, 0.78, 0.6, 0.12))
