@@ -16,7 +16,7 @@ static func build_frames() -> Array:
 		for frame_index in range(FRAME_COUNT):
 			var frame_texture := AtlasTexture.new()
 			frame_texture.atlas = atlas
-			frame_texture.region = Rect2(frame_index * 48, direction_index * 60, 48, 60)
+			frame_texture.region = Rect2(frame_index * 32, direction_index * 40, 32, 40)
 			row.append(frame_texture)
 		result.append(row)
 	return result
