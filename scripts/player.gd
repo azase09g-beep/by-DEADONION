@@ -13,6 +13,8 @@ var anim_clock := 0.0
 var frame := 0
 var sprite: Sprite2D
 var frame_textures: Array = []
+var idle_clock := 0.0
+var cast_time := 0.0
 
 func _ready() -> void:
 	z_index = 10
@@ -27,18 +29,28 @@ func _ready() -> void:
 	add_child(sprite)
 	_update_sprite()
 
+func play_cast() -> void:
+	cast_time = 0.42
+	anim_clock = 0.0
+	frame = 1
+	_update_sprite()
+
 func _physics_process(delta: float) -> void:
 	var keyboard := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var direction := keyboard if keyboard.length_squared() > 0.01 else mobile_direction
+	cast_time = maxf(0.0, cast_time - delta)
 	if direction.length_squared() > 0.01:
 		facing = direction.normalized()
 		anim_clock += delta
 		if anim_clock >= FRAME_TIME:
 			anim_clock = 0.0
 			frame = (frame + 1) % 4
+		idle_clock = 0.0
 	else:
 		anim_clock = 0.0
-		frame = 0
+		idle_clock += delta
+		if cast_time <= 0.0:
+			frame = 0
 	velocity = direction.normalized() * WALK_SPEED * (1.0 + equipment_speed_bonus + ability_speed_bonus) if direction.length_squared() > 0.01 else Vector2.ZERO
 	move_and_slide()
 	global_position.x = clampf(global_position.x, 24.0, 616.0)
@@ -55,4 +67,9 @@ func _update_sprite() -> void:
 	elif facing.y < -0.2:
 		row = 3
 	sprite.texture = frame_textures[row][frame]
-
+	var idle_bob := sin(idle_clock * 2.8) * 0.7 if velocity.length_squared() <= 0.01 else 0.0
+	sprite.position = Vector2(0, -5 + idle_bob)
+	var cast_strength := clampf(cast_time / 0.42, 0.0, 1.0)
+	sprite.scale = Vector2(0.85, 0.85) * (1.0 + cast_strength * 0.055)
+	sprite.rotation = -0.08 * cast_strength if row == 1 else (0.08 * cast_strength if row == 2 else 0.0)
+	sprite.modulate = Color(1.0, 0.88 + cast_strength * 0.12, 1.0, 1.0)
