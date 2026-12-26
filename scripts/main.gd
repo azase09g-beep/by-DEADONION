@@ -72,6 +72,8 @@ func _ready() -> void:
 		inventory_manager.record_event("chest_" + str(chest_id), "Previously opened chest: " + str(chest_id) + ".")
 	if room_index == 2:
 		inventory_manager.record_event("secret_room_found", "The Veiled Reliquary is now part of your map.")
+	if room_index == 5:
+		inventory_manager.record_event("silent_conservatory_found", "The Silent Conservatory was found beyond the hidden reflection.")
 	_update_inventory_ui()
 	_update_journal_ui()
 	queue_redraw()
@@ -634,6 +636,7 @@ func _change_room(target_room: int) -> void:
 	elif room_index == 4:
 		player.global_position = Vector2(320, 300)
 	elif room_index == 5:
+		inventory_manager.record_event("silent_conservatory_found", "The Silent Conservatory was found beyond the hidden reflection.")
 		player.global_position = Vector2(110, 300)
 	else:
 		player.global_position = Vector2(320, 82)
@@ -677,7 +680,7 @@ func _switch_save_slot(slot_number: int) -> void:
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
 	_close_dialogue()
 	ambience_audio.call("set_room_theme", room_index)
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(90, 300) if room_index == 2 or room_index == 5 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
 	ability_cooldown = 0.0
@@ -830,6 +833,7 @@ func _update_journal_ui() -> void:
 		["archive_puzzle_solved", "Align the Rain Archive mirrors"],
 		["archive_revelation", "Record the final mirror revelation"],
 		["secret_path_revealed", "Learn the hidden passage from the Veil Watcher"],
+		["silent_conservatory_found", "Discover the Silent Conservatory"],
 		["silent_bloom_found", "Find the silent bloom"],
 		["creature_candle_wisp", "Observe the Candle Wisp"],
 		["creature_hush_moth", "Observe the Hush Moth"],
