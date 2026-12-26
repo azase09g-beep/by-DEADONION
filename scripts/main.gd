@@ -1405,6 +1405,8 @@ func _draw() -> void:
 		_draw_keeper_wake()
 	elif room_index == 9:
 		_draw_unwritten_room()
+	elif room_index == 10:
+		_draw_afterglow_chamber()
 	if room_index == 8 or room_index == 9:
 		_draw_finale_companions()
 	if finale_emote_time > 0.0:
@@ -1415,6 +1417,8 @@ func _draw() -> void:
 	_draw_ambient()
 	_draw_puzzles()
 	_draw_hidden_memories()
+	if finale_cinematic_active:
+		_draw_ending_cinematic()
 	if room_index == 1:
 		_draw_second_room()
 
@@ -2177,6 +2181,98 @@ func _draw_keeper_wake() -> void:
 				draw_line(p + Vector2(-5, -7), p + Vector2(-2, 8), Color("#d0c0df") if lit else Color("#766b7e"), 2.0)
 				draw_line(p + Vector2(5, -7), p + Vector2(2, 8), Color("#d0c0df") if lit else Color("#766b7e"), 2.0)
 	draw_string(ThemeDB.fallback_font, Vector2(264, 326), "THE KEEPER’S WAKE", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 9, Color("#d8cce0"))
+
+func _draw_cinematic_mage(center: Vector2, frame: int) -> void:
+	var step := float(frame % 4)
+	var robe_color := Color("#45405b") if finale_emote_kind != "release" else Color("#52606a")
+	draw_rect(Rect2(center.x - 8, center.y - 3, 16, 19), robe_color)
+	draw_rect(Rect2(center.x - 6, center.y - 14, 12, 12), Color("#c7a98e"))
+	draw_rect(Rect2(center.x - 9, center.y - 17, 18, 4), Color("#282236"))
+	draw_rect(Rect2(center.x - 5, center.y - 22, 10, 5), Color("#6b547c"))
+	var arm_y := center.y + (2.0 if frame % 2 == 0 else -2.0)
+	draw_rect(Rect2(center.x - 13, arm_y, 5, 3), Color("#c7a98e"))
+	draw_rect(Rect2(center.x + 8, arm_y, 5, 3), Color("#c7a98e"))
+	draw_rect(Rect2(center.x - 7, center.y + 16, 5, 5 + step), Color("#242031"))
+	draw_rect(Rect2(center.x + 2, center.y + 16, 5, 5 + (3.0 - step)), Color("#242031"))
+
+func _draw_cinematic_rootkeeper(center: Vector2, frame: int) -> void:
+	var rise := float(frame % 4) * 1.5
+	draw_rect(Rect2(center.x - 13, center.y - 3 - rise, 26, 30), Color("#40384f"))
+	draw_rect(Rect2(center.x - 18, center.y - 10 - rise, 36, 12), Color("#5c506d"))
+	draw_rect(Rect2(center.x - 10, center.y - 26 - rise, 20, 18), Color("#8e829d"))
+	draw_rect(Rect2(center.x - 7, center.y - 19 - rise, 4, 3), Color("#f1dcae"))
+	draw_rect(Rect2(center.x + 3, center.y - 19 - rise, 4, 3), Color("#f1dcae"))
+	for root_arm in range(4):
+		var root_x := center.x - 12.0 + float(root_arm) * 8.0
+		draw_line(Vector2(root_x, center.y + 18 - rise), Vector2(root_x + sin(float(frame) + float(root_arm)) * 9.0, center.y + 32), Color("#8a9b78"), 3.0)
+
+func _draw_cinematic_companion(companion_id: String, center: Vector2, frame: int) -> void:
+	var bob := float((frame + int(center.x)) % 3) * 1.5
+	match companion_id:
+		"candle_wisp":
+			draw_rect(Rect2(center.x - 5, center.y - 2 - bob, 10, 13), Color("#7697aa"))
+			draw_rect(Rect2(center.x - 4, center.y - 12 - bob, 8, 10), Color("#f0d69b"))
+			draw_rect(Rect2(center.x - 2, center.y - 17 - bob, 4, 5), Color("#fff0c5"))
+		"hush_moth":
+			var wing := 5.0 + float(frame % 2) * 5.0
+			draw_rect(Rect2(center.x - wing - 2, center.y - 5 - bob, wing, 9), Color("#9a83ad"))
+			draw_rect(Rect2(center.x + 2, center.y - 5 - bob, wing, 9), Color("#c2a8cf"))
+			draw_rect(Rect2(center.x - 2, center.y - 4 - bob, 4, 10), Color("#e0caa5"))
+		"rootling":
+			draw_rect(Rect2(center.x - 7, center.y - 5 - bob, 14, 13), Color("#5d7650"))
+			for j in range(3):
+				draw_line(Vector2(center.x - 5 + j * 5, center.y + 6 - bob), Vector2(center.x - 8 + j * 8, center.y + 16 + bob), Color("#9db27f"), 2.0)
+			draw_rect(Rect2(center.x - 4, center.y - 1 - bob, 3, 3), Color("#ead7a5"))
+			draw_rect(Rect2(center.x + 2, center.y - 1 - bob, 3, 3), Color("#ead7a5"))
+		"stone_listener":
+			draw_rect(Rect2(center.x - 7, center.y - 7 - bob, 14, 18), Color("#5d586b"))
+			draw_rect(Rect2(center.x - 5, center.y - 12 - bob, 4, 6), Color("#8c8399"))
+			draw_rect(Rect2(center.x + 1, center.y - 12 - bob, 4, 6), Color("#8c8399"))
+			draw_arc(center, 12.0 + float(frame % 3) * 3.0, PI, TAU, 12, Color("#c7bfd5"), 1.0)
+		"veil_watcher":
+			draw_rect(Rect2(center.x - 7, center.y - 8 - bob, 14, 18), Color("#695878"))
+			draw_rect(Rect2(center.x - 4, center.y - 3 - bob, 3, 3), Color("#f2e1bb"))
+			draw_rect(Rect2(center.x + 2, center.y - 3 - bob, 3, 3), Color("#f2e1bb"))
+			draw_line(center + Vector2(-7, 5 - bob), center + Vector2(-12, 16 + bob), Color("#bba7d0"), 2.0)
+			draw_line(center + Vector2(7, 5 - bob), center + Vector2(12, 16 + bob), Color("#bba7d0"), 2.0)
+
+func _draw_ending_cinematic() -> void:
+	draw_rect(Rect2(0, 48, 640, 312), Color(0.035, 0.025, 0.07, 0.88))
+	for i in range(28):
+		var angle := ambient_clock * 0.12 + float(i) * TAU / 28.0
+		var radius := 38.0 + float((i * 13) % 100)
+		var star := Vector2(320, 190) + Vector2(cos(angle), sin(angle)) * radius
+		draw_rect(Rect2(star, Vector2(2, 2)), Color("#cbb6df"))
+	var frame := int(finale_cinematic_time * 5.0) % 4
+	if finale_cinematic_stage <= 4:
+		var companion_centers := [Vector2(204, 205), Vector2(260, 224), Vector2(320, 230), Vector2(380, 224), Vector2(436, 205)]
+		var companion_ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
+		for index in range(companion_ids.size()):
+			_draw_cinematic_companion(companion_ids[index], companion_centers[index], frame + index)
+		var keeper_y := 158.0 - minf(28.0, finale_cinematic_time * 2.0)
+		_draw_cinematic_rootkeeper(Vector2(320, keeper_y), frame)
+		var mage_x := 320.0 + sin(finale_cinematic_time * 0.8) * 12.0
+		_draw_cinematic_mage(Vector2(mage_x, 268), frame)
+		if finale_cinematic_stage >= 3:
+			var ending_color := Color("#f2d49a") if finale_emote_kind == "dawn" else (Color("#b7d0df") if finale_emote_kind == "release" else Color("#d9b6ee"))
+			for i in range(12):
+				var orbit := ambient_clock * 0.8 + float(i) * TAU / 12.0
+				var point := Vector2(320, 186) + Vector2(cos(orbit), sin(orbit)) * (54.0 + float(i % 3) * 9.0)
+				draw_rect(Rect2(point, Vector2(3, 3)), ending_color)
+	elif finale_cinematic_stage == 5:
+		draw_rect(Rect2(80, 92, 480, 210), Color("#191525"))
+		draw_rect(Rect2(88, 100, 464, 2), Color("#8b769e"))
+		draw_rect(Rect2(88, 292, 464, 2), Color("#8b769e"))
+		draw_string(ThemeDB.fallback_font, Vector2(230, 142), "DEADONION", HORIZONTAL_ALIGNMENT_CENTER, 180.0, 20, Color("#e9d6b9"))
+		draw_string(ThemeDB.fallback_font, Vector2(222, 174), "CREDITS", HORIZONTAL_ALIGNMENT_CENTER, 196.0, 12, Color("#cbb7d8"))
+		draw_string(ThemeDB.fallback_font, Vector2(138, 210), "WORLD · CHARACTERS · FIVE VOICES", HORIZONTAL_ALIGNMENT_CENTER, 364.0, 10, Color("#e1d4e6"))
+		draw_string(ThemeDB.fallback_font, Vector2(160, 242), "THANK YOU FOR REMEMBERING", HORIZONTAL_ALIGNMENT_CENTER, 320.0, 9, Color("#b6a7c7"))
+	else:
+		draw_rect(Rect2(52, 86, 536, 226), Color("#171321"))
+		draw_rect(Rect2(60, 94, 520, 2), Color("#c2a6d4"))
+		draw_string(ThemeDB.fallback_font, Vector2(176, 154), "DEADONION", HORIZONTAL_ALIGNMENT_CENTER, 288.0, 24, Color("#f0dcb9"))
+		draw_string(ThemeDB.fallback_font, Vector2(182, 190), "JOURNEY COMPLETE", HORIZONTAL_ALIGNMENT_CENTER, 276.0, 13, Color("#d3c0e1"))
+		draw_string(ThemeDB.fallback_font, Vector2(148, 244), "THE AFTERGLOW CHAMBER IS OPEN", HORIZONTAL_ALIGNMENT_CENTER, 344.0, 10, Color("#b8a8c9"))
 
 func _draw_unwritten_room() -> void:
 	draw_rect(Rect2(0, 48, 640, 312), Color("#20232b"))
