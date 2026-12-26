@@ -2,7 +2,7 @@ extends Node2D
 
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
-const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room"]
+const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber"]
 const InventoryScript = preload("res://scripts/inventory.gd")
 const PICKUPS := [
 	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
@@ -64,6 +64,10 @@ var dialogue_choice_buttons: Array[Button] = []
 var active_dialogue_id := ""
 var finale_emote_time := 0.0
 var finale_emote_kind := ""
+var finale_cinematic_active := false
+var finale_cinematic_time := 0.0
+var finale_cinematic_stage := -1
+var journal_memory_buttons: Array[Button] = []
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
@@ -100,6 +104,8 @@ func _ready() -> void:
 		inventory_manager.record_event("root_observatory_found", "The Rootbound Observatory was reached through the Fivefold Concordance.")
 	if room_index == 7:
 		inventory_manager.record_event("first_dawn_vault_found", "The First Dawn Vault opened behind the Starroot Lens and the five companions' joined light.")
+	if room_index == 10:
+		inventory_manager.record_event("afterglow_room_found", "The Afterglow Chamber opened only after the first ending was written.")
 	_update_inventory_ui()
 	_update_journal_ui()
 	queue_redraw()
