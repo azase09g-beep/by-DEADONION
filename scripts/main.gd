@@ -2,7 +2,7 @@ extends Node2D
 
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
-const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault"]
+const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room"]
 const InventoryScript = preload("res://scripts/inventory.gd")
 const PICKUPS := [
 	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
@@ -21,7 +21,9 @@ const PICKUPS := [
 	{"id": "starroot_lens", "room": 6, "position": Vector2(320, 280), "color": "#d6c7ef", "requires": "root_observatory_resonance"},
 	{"id": "nightroot_crown", "room": 7, "position": Vector2(245, 275), "color": "#9b8dbd", "requires": "root_observatory_concordance"},
 	{"id": "first_dawn_seed", "room": 7, "position": Vector2(395, 275), "color": "#e3c88f", "requires": "root_observatory_concordance"},
-	{"id": "last_star_fragment", "room": 7, "position": Vector2(320, 285), "color": "#d5e7f0", "requires": "rootbound_final_chord"}
+	{"id": "last_star_fragment", "room": 7, "position": Vector2(320, 285), "color": "#d5e7f0", "requires": "rootbound_final_chord"},
+	{"id": "keeper_thread", "room": 8, "position": Vector2(190, 285), "color": "#9babc7", "requires": "rootkeeper_trial_solved"},
+	{"id": "dawn_remnant", "room": 9, "position": Vector2(450, 285), "color": "#e6c98e", "requires": "rootbound_ending_complete"}
 ]
 var player: CharacterBody2D
 var room_index := 0
@@ -51,6 +53,7 @@ var treasure_reveal_time := 0.0
 var rune_reveal_time := 0.0
 var creature_reveal_time := 0.0
 var concordance_pulse_time := 0.0
+var concordance_animation_time := 0.0
 var ambient_clock := 0.0
 var gallery_progress := 0
 var archive_progress := 0
@@ -73,7 +76,7 @@ func _ready() -> void:
 	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 else Vector2(320, 300))
 	_build_camera()
 	_build_hud()
 	_init_creatures()
@@ -312,6 +315,8 @@ func _process(delta: float) -> void:
 	rune_reveal_time = maxf(0.0, rune_reveal_time - delta)
 	creature_reveal_time = maxf(0.0, creature_reveal_time - delta)
 	concordance_pulse_time = maxf(0.0, concordance_pulse_time - delta)
+	if concordance_pulse_time > 0.0:
+		concordance_animation_time += delta
 	if is_instance_valid(player):
 		player.ability_speed_bonus = 0.65 if ability_effect_time > 0.0 else (0.25 if concordance_pulse_time > 0.0 else 0.0)
 	_update_creatures(delta)
@@ -419,6 +424,27 @@ func _process(delta: float) -> void:
 	elif room_index == 7 and _near_any_point([Vector2(200, 175), Vector2(320, 175), Vector2(440, 175)], 34.0):
 		message_label.text = "E / TAP — Wake the final memory stone"
 		interact_button.visible = not inventory_manager.has_quest_flag("rootbound_final_chord")
+	elif room_index == 7 and player.global_position.distance_to(Vector2(580, 300)) < 48.0:
+		message_label.text = "E / TAP — Follow the Keeper’s call" if inventory_manager.has_quest_flag("rootbound_final_chord") else "A quiet door waits beyond the three memories."
+		interact_button.visible = inventory_manager.has_quest_flag("rootbound_final_chord")
+	elif room_index == 8 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
+		message_label.text = "E / TAP — Return to the First Dawn Vault"
+		interact_button.visible = true
+	elif room_index == 8 and player.global_position.distance_to(Vector2(320, 126)) < 42.0:
+		message_label.text = "E / TAP — Hear the Rootkeeper" if inventory_manager.has_quest_flag("rootkeeper_trial_solved") else "The Rootkeeper waits for five answers."
+		interact_button.visible = inventory_manager.has_quest_flag("rootkeeper_trial_solved")
+	elif room_index == 8 and _near_any_point([Vector2(160, 210), Vector2(240, 210), Vector2(320, 210), Vector2(400, 210), Vector2(480, 210)], 30.0):
+		message_label.text = "E / TAP — Answer the five companion seals"
+		interact_button.visible = not inventory_manager.has_quest_flag("rootkeeper_trial_solved")
+	elif room_index == 8 and player.global_position.distance_to(Vector2(580, 300)) < 48.0:
+		message_label.text = "E / TAP — Enter the Unwritten Room" if inventory_manager.has_quest_flag("rootkeeper_words") else "The far arch remains closed."
+		interact_button.visible = inventory_manager.has_quest_flag("rootkeeper_words")
+	elif room_index == 9 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
+		message_label.text = "E / TAP — Return to the Keeper’s Wake"
+		interact_button.visible = true
+	elif room_index == 9 and player.global_position.distance_to(Vector2(320, 220)) < 48.0:
+		message_label.text = "E / TAP — Complete the last remembrance"
+		interact_button.visible = not inventory_manager.has_quest_flag("rootbound_ending_complete")
 	elif room_index != 7 and gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
@@ -793,6 +819,12 @@ func _try_room_interaction() -> bool:
 				queue_redraw()
 				return true
 	if room_index == 7:
+		if pos.distance_to(Vector2(580, 300)) < 48.0:
+			if inventory_manager.has_quest_flag("rootbound_final_chord"):
+				_change_room(8)
+			else:
+				message_label.text = "The three memories must answer before the Keeper’s Wake can open."
+			return true
 		if pos.distance_to(Vector2(60, 300)) < 48.0:
 			_change_room(6)
 			return true
@@ -821,6 +853,69 @@ func _try_room_interaction() -> bool:
 					ambience_audio.call("play_sfx", "mirror")
 				queue_redraw()
 				return true
+	if room_index == 8:
+		if pos.distance_to(Vector2(60, 300)) < 48.0:
+			_change_room(7)
+			return true
+		if pos.distance_to(Vector2(580, 300)) < 48.0:
+			if inventory_manager.has_quest_flag("rootkeeper_words"):
+				_change_room(9)
+			else:
+				message_label.text = "The Rootkeeper must speak before the final passage opens."
+			return true
+		if pos.distance_to(Vector2(320, 126)) < 42.0:
+			if inventory_manager.has_quest_flag("rootkeeper_trial_solved"):
+				inventory_manager.record_event("rootkeeper_words", "The Rootkeeper revealed that the five companions were not guardians of the world, but its first memories. The wanderer may now enter the Unwritten Room.")
+				message_label.text = "ROOTKEEPER — You were never searching for the first dawn. You were carrying it."
+				ambience_audio.call("play_sfx", "keeper_wake")
+			else:
+				message_label.text = "ROOTKEEPER — Let each remembered voice answer in its own time."
+			return true
+		var seal_points := [Vector2(160, 210), Vector2(240, 210), Vector2(320, 210), Vector2(400, 210), Vector2(480, 210)]
+		for seal_index in range(seal_points.size()):
+			if pos.distance_to(seal_points[seal_index]) < 30.0:
+				if inventory_manager.has_quest_flag("rootkeeper_trial_solved"):
+					message_label.text = "The five seals remember their answer."
+					return true
+				var trusted_count := 0
+				for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+					if inventory_manager.relationship_level(companion_id) >= 2:
+						trusted_count += 1
+				if trusted_count < 5:
+					message_label.text = "Every companion must be Trusted before the five seals can answer."
+					return true
+				var trial_sequence := [0, 2, 4, 1, 3]
+				var trial_progress := int(inventory_manager.puzzle_states.get("rootkeeper_trial", 0))
+				if seal_index == trial_sequence[clampi(trial_progress, 0, 4)]:
+					trial_progress += 1
+					inventory_manager.puzzle_states["rootkeeper_trial"] = trial_progress
+					inventory_manager.save_game()
+					message_label.text = "A companion’s memory answers. %d / 5" % trial_progress
+					ambience_audio.call("play_sfx", "star_echo")
+					if trial_progress >= 5:
+						inventory_manager.record_event("rootkeeper_trial_solved", "All five companion seals answered in sequence. The Rootkeeper’s mask opened, revealing a quiet face made of remembered light.")
+						message_label.text = "THE FIVEFOLD TRIAL IS COMPLETE. The Rootkeeper stirs."
+						ambience_audio.call("play_sfx", "keeper_wake")
+				else:
+					inventory_manager.puzzle_states["rootkeeper_trial"] = 0
+					inventory_manager.save_game()
+					message_label.text = "The five voices lose their order. Begin again."
+					ambience_audio.call("play_sfx", "mirror")
+				queue_redraw()
+				return true
+	if room_index == 9:
+		if pos.distance_to(Vector2(60, 300)) < 48.0:
+			_change_room(8)
+			return true
+		if pos.distance_to(Vector2(320, 220)) < 48.0:
+			if not inventory_manager.has_quest_flag("rootbound_ending_complete"):
+				inventory_manager.record_event("rootbound_ending_complete", "The wanderer placed the last memory beside the five companions. The first dawn was not a sunrise, but the choice to remember one another. DEADONION’s first journey ends; the rooms remain open to revisit.")
+				message_label.text = "THE END — The first dawn was carried, not found."
+				ambience_audio.call("play_sfx", "ending")
+				ambience_audio.call("set_ending_harmony", true)
+			else:
+				message_label.text = "The five lights remain. The journey can still be revisited."
+			return true
 	return false
 
 func _try_interact() -> void:
@@ -873,7 +968,8 @@ func _try_interact() -> void:
 		_change_room(1 if room_index == 2 else 1 - room_index)
 
 func _change_room(target_room: int) -> void:
-	room_index = clampi(target_room, 0, 7)
+	var previous_room := room_index
+	room_index = clampi(target_room, 0, 9)
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index == 2:
 		inventory_manager.record_event("secret_room_found", "The Rootbound Key opened the Veiled Reliquary.")
@@ -892,6 +988,12 @@ func _change_room(target_room: int) -> void:
 		player.global_position = Vector2(110, 300)
 	elif room_index == 7:
 		inventory_manager.record_event("first_dawn_vault_found", "The First Dawn Vault opened behind the Starroot Lens and the five companions' joined light.")
+		player.global_position = Vector2(560, 300) if previous_room == 8 else Vector2(110, 300)
+	elif room_index == 8:
+		inventory_manager.record_event("keeper_wake_found", "The Keeper’s Wake opened after the First Dawn memories answered.")
+		player.global_position = Vector2(560, 300) if previous_room == 9 else Vector2(110, 300)
+	elif room_index == 9:
+		inventory_manager.record_event("unwritten_room_found", "The Unwritten Room opened after the Rootkeeper shared the truth of the five companions.")
 		player.global_position = Vector2(110, 300)
 	else:
 		player.global_position = Vector2(320, 82)
@@ -937,7 +1039,7 @@ func _switch_save_slot(slot_number: int) -> void:
 	ambience_audio.call("set_room_theme", room_index)
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
 	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
 	ability_cooldown = 0.0
@@ -1000,6 +1102,10 @@ func _draw() -> void:
 		_draw_observatory_companion_echoes()
 	elif room_index == 7:
 		_draw_first_dawn_vault()
+	elif room_index == 8:
+		_draw_keeper_wake()
+	elif room_index == 9:
+		_draw_unwritten_room()
 	_draw_pickups()
 	_draw_chests()
 	_draw_creatures()
