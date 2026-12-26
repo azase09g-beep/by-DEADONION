@@ -446,7 +446,7 @@ func _process(delta: float) -> void:
 	elif room_index == 9 and player.global_position.distance_to(Vector2(320, 220)) < 48.0:
 		message_label.text = "E / TAP — Complete the last remembrance"
 		interact_button.visible = not inventory_manager.has_quest_flag("rootbound_ending_complete")
-	elif room_index < 8 and gate_distance < 58.0:
+	elif room_index < 7 and gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
 	else:
@@ -968,7 +968,7 @@ func _try_interact() -> void:
 		queue_redraw()
 	elif room_index == 1 and player.global_position.distance_to(Vector2(580, 300)) < 48.0 and inventory_manager.secret_unlocked:
 		_change_room(2)
-	elif room_index < 8 and player.global_position.distance_to(Vector2(320, 65)) < 58.0:
+	elif room_index < 7 and player.global_position.distance_to(Vector2(320, 65)) < 58.0:
 		_change_room(1 if room_index == 2 else 1 - room_index)
 
 func _change_room(target_room: int) -> void:
