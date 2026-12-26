@@ -84,7 +84,7 @@ func _ready() -> void:
 	ambience_audio.call("set_ending_variant", "secret" if inventory_manager.has_quest_flag("ending_secret") else ("release" if inventory_manager.has_quest_flag("ending_release") else "dawn"))
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 or room_index == 10 else Vector2(320, 300))
 	_build_camera()
 	_build_hud()
 	_init_creatures()
@@ -1185,6 +1185,27 @@ func _try_room_interaction() -> bool:
 		if pos.distance_to(Vector2(320, 220)) < 48.0:
 			_open_ending_dialogue()
 			return true
+		if pos.distance_to(Vector2(580, 300)) < 48.0:
+			if _has_named_ending():
+				_change_room(10)
+			else:
+				message_label.text = "The final door waits for a completed ending."
+			return true
+	if room_index == 10:
+		if pos.distance_to(Vector2(60, 300)) < 48.0:
+			_change_room(9)
+			return true
+		if pos.distance_to(Vector2(320, 190)) < 42.0:
+			active_dialogue_id = "afterglow_page"
+			dialogue_text.text = "THE AFTERGLOW PAGE\nThe world remembers every ending, but none of them closes the road. The five lights remain in the margins, waiting for another story."
+			dialogue_choice_buttons[0].visible = false
+			dialogue_choice_buttons[1].visible = false
+			dialogue_choice_buttons[2].visible = true
+			dialogue_choice_buttons[2].text = "CLOSE"
+			dialogue_panel.visible = true
+			player.set_physics_process(false)
+			inventory_manager.record_event("afterglow_page_read", "Read the final page in the Afterglow Chamber.")
+			return true
 	return false
 
 func _try_interact() -> void:
@@ -1238,7 +1259,7 @@ func _try_interact() -> void:
 
 func _change_room(target_room: int) -> void:
 	var previous_room := room_index
-	room_index = clampi(target_room, 0, 9)
+	room_index = clampi(target_room, 0, 10)
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index == 2:
 		inventory_manager.record_event("secret_room_found", "The Rootbound Key opened the Veiled Reliquary.")
@@ -1263,6 +1284,9 @@ func _change_room(target_room: int) -> void:
 		player.global_position = Vector2(560, 300) if previous_room == 9 else Vector2(110, 300)
 	elif room_index == 9:
 		inventory_manager.record_event("unwritten_room_found", "The Unwritten Room opened after the Rootkeeper shared the truth of the five companions.")
+		player.global_position = Vector2(110, 300)
+	elif room_index == 10:
+		inventory_manager.record_event("afterglow_room_found", "The Afterglow Chamber opened only after the first ending was written.")
 		player.global_position = Vector2(110, 300)
 	else:
 		player.global_position = Vector2(320, 82)
@@ -1311,7 +1335,7 @@ func _switch_save_slot(slot_number: int) -> void:
 	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
 	ambience_audio.call("set_ending_harmony", inventory_manager.has_quest_flag("rootbound_ending_complete"))
 	ambience_audio.call("set_ending_variant", "secret" if inventory_manager.has_quest_flag("ending_secret") else ("release" if inventory_manager.has_quest_flag("ending_release") else "dawn"))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 or room_index == 10 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
 	ability_cooldown = 0.0
