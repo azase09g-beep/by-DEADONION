@@ -74,6 +74,7 @@ func _ready() -> void:
 	ambience_audio.call("set_room_theme", room_index)
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
 	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
+	ambience_audio.call("set_ending_harmony", inventory_manager.has_quest_flag("rootbound_ending_complete"))
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
 	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 else Vector2(320, 300))
@@ -1039,12 +1040,14 @@ func _switch_save_slot(slot_number: int) -> void:
 	ambience_audio.call("set_room_theme", room_index)
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
 	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
+	ambience_audio.call("set_ending_harmony", inventory_manager.has_quest_flag("rootbound_ending_complete"))
 	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
 	ability_cooldown = 0.0
 	ability_effect_time = 0.0
 	concordance_pulse_time = 0.0
+	concordance_animation_time = 0.0
 	ability_cycle_index = 0
 	_init_creatures()
 	_update_inventory_ui()
