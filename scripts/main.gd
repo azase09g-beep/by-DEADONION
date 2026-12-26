@@ -196,6 +196,12 @@ func _build_hud() -> void:
 	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(hud)
+	combat_health_label = Label.new()
+	combat_health_label.position = Vector2(12, 70)
+	combat_health_label.size = Vector2(180, 20)
+	combat_health_label.add_theme_font_size_override("font_size", 10)
+	combat_health_label.add_theme_color_override("font_color", Color("#e8b6c8"))
+	hud.add_child(combat_health_label)
 	message_label = Label.new()
 	message_label.position = Vector2(110, 10)
 	message_label.size = Vector2(270, 28)
@@ -819,6 +825,8 @@ func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("inventory_toggle"):
 		_toggle_inventory()
 	inventory_label.text = "SAVE %d  ·  ITEMS %d/%d" % [inventory_manager.save_slot, inventory_manager.items.size(), InventoryScript.MAX_SLOTS]
+	if is_instance_valid(combat_health_label):
+		combat_health_label.text = "VITALITY  %d / %d" % [combat_health, combat_max_health]
 	if is_instance_valid(ability_button):
 		ability_button.text = "Q · RELIC" if ability_cooldown <= 0.0 else "WAIT %.1f" % ability_cooldown
 		ability_button.disabled = ability_cooldown > 0.0 or _equipped_ability_kind().is_empty()
@@ -2167,6 +2175,10 @@ func _switch_save_slot(slot_number: int) -> void:
 	ambience_audio.call("set_ending_scene_phase", 0)
 	ability_cycle_index = 0
 	_init_creatures()
+	_init_hostile_creatures()
+	combat_health = combat_max_health
+	boss_attack_timer = 3.2
+	boss_attack_windup = 0.0
 	_update_inventory_ui()
 	_update_journal_ui()
 	queue_redraw()
@@ -2325,6 +2337,7 @@ func _activate_ability() -> void:
 			message_label.text = "MOTHSTEP — slip swiftly between the old stones."
 			inventory_manager.record_event("ability_mothstep", "Rootweave Mantle awakened: Mothstep grants a brief swift passage.")
 	_trigger_companion_concordance(relic_id)
+	_perform_combat_cast(relic_id)
 	_execute_companion_target_action()
 	_update_journal_ui()
 	queue_redraw()
@@ -2386,6 +2399,52 @@ func _execute_companion_target_action() -> void:
 		if target_index >= 0 and target_distance <= 150.0:
 			_apply_companion_guardian_strike(companion_id, target_index, boss_points[target_index])
 			return
+	var hostile_index := -1
+	var hostile_distance := 190.0
+	for index in range(hostile_creatures.size()):
+		var enemy: Dictionary = hostile_creatures[index]
+		if not bool(enemy.alive) or int(enemy.room) != room_index:
+			continue
+		var distance := player.global_position.distance_to(enemy.position)
+		if distance < hostile_distance:
+			hostile_distance = distance
+			hostile_index = index
+	if hostile_index >= 0:
+		var target: Dictionary = hostile_creatures[hostile_index]
+		var damage := 1
+		match companion_id:
+			"candle_wisp":
+				damage = 2
+				ability_effect_time = maxf(ability_effect_time, 0.9)
+			"hush_moth":
+				target.windup = 0.0
+				target.cooldown = maxf(float(target.cooldown), 1.0)
+				creature_reveal_time = maxf(creature_reveal_time, 1.8)
+			"rootling":
+				if is_instance_valid(player):
+					player.ability_speed_bonus = maxf(player.ability_speed_bonus, 0.35)
+			"stone_listener":
+				concordance_pulse_time = maxf(concordance_pulse_time, 1.0)
+			"veil_watcher":
+				target.windup = 0.0
+		target.hp = maxi(0, int(target.hp) - damage)
+		companion_combat_effect_kind = companion_id
+		companion_combat_target_type = "enemy"
+		companion_combat_target_position = target.position
+		companion_combat_effect_time = 1.1
+		companion_attack_anim = 0.62
+		if int(target.hp) <= 0:
+			target.alive = false
+			inventory_manager.record_event("enemy_defeated_" + str(target.id), "A companion defeated " + str(target.name) + ".")
+			message_label.text = companion_id.replace("_", " ").to_upper() + " defeats " + str(target.name) + "."
+		else:
+			message_label.text = companion_id.replace("_", " ").to_upper() + " strikes " + str(target.name) + "."
+		hostile_creatures[hostile_index] = target
+		inventory_manager.save_game()
+		if is_instance_valid(ambience_audio):
+			ambience_audio.call("play_sfx", "fivefold")
+		queue_redraw()
+		return
 	var nearest: Dictionary = {}
 	var nearest_distance := 180.0
 	for creature in creatures:
@@ -2471,7 +2530,10 @@ func _draw_companion_target_effect() -> void:
 			tint = Color("#a8d7e8")
 		"veil_watcher":
 			tint = Color("#c8b3e8")
-	var radius := 13.0 + pulse * (12.0 if companion_combat_target_type == "guardian" else 7.0)
+	var radius := 13.0 + pulse * (18.0 if companion_combat_target_type == "guardian" else 7.0)
+	if companion_attack_anim > 0.0:
+		var slash := 1.0 - companion_attack_anim / 0.62
+		draw_arc(center, 20.0 + slash * 24.0, -1.2 + slash, 1.2 + slash, 24, Color(tint.r, tint.g, tint.b, 0.92), 4.0)
 	draw_arc(center, radius, ambient_clock * 2.0, ambient_clock * 2.0 + TAU * 0.82, 28, Color(tint.r, tint.g, tint.b, 0.9 * strength), 3.0)
 	for shard in range(5):
 		var angle := ambient_clock * 2.8 + float(shard) * TAU / 5.0
@@ -2481,6 +2543,38 @@ func _draw_companion_target_effect() -> void:
 		draw_line(center + Vector2(-18, -18), center + Vector2(18, 18), Color(tint.r, tint.g, tint.b, 0.75 * strength), 2.0)
 		draw_line(center + Vector2(18, -18), center + Vector2(-18, 18), Color(tint.r, tint.g, tint.b, 0.75 * strength), 2.0)
 
+func _perform_combat_cast(relic_id: String) -> void:
+	if room_index == 13 and not inventory_manager.has_quest_flag("ngplus_boss_complete"):
+		return
+	var best_index := -1
+	var best_distance := 190.0
+	for index in range(hostile_creatures.size()):
+		var enemy: Dictionary = hostile_creatures[index]
+		if not bool(enemy.alive) or int(enemy.room) != room_index:
+			continue
+		var distance := player.global_position.distance_to(enemy.position)
+		if distance < best_distance:
+			best_distance = distance
+			best_index = index
+	if best_index < 0:
+		return
+	var enemy: Dictionary = hostile_creatures[best_index]
+	var damage := 2 if relic_id in ["ember_locket", "sealed_relic"] else 1
+	enemy.hp = maxi(0, int(enemy.hp) - damage)
+	companion_combat_effect_kind = "candle_wisp" if relic_id == "ember_locket" else "veil_watcher"
+	companion_combat_target_type = "enemy"
+	companion_combat_target_position = enemy.position
+	companion_combat_effect_time = 0.85
+	companion_attack_anim = 0.5
+	if int(enemy.hp) <= 0:
+		enemy.alive = false
+		inventory_manager.record_event("enemy_defeated_" + str(enemy.id), "Defeated " + str(enemy.name) + " in " + str(ROOM_NAMES[room_index]) + ".")
+		message_label.text = str(enemy.name) + " fades into quiet motes."
+	else:
+		message_label.text = str(enemy.name) + " staggered. %d / %d vitality remains." % [enemy.hp, enemy.max_hp]
+	hostile_creatures[best_index] = enemy
+	inventory_manager.save_game()
+	queue_redraw()
 func _toggle_journal() -> void:
 	journal_mode = "field"
 	journal_panel.visible = not journal_panel.visible
