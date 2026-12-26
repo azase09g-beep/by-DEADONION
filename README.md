@@ -70,3 +70,10 @@ Source files were read back from GitHub after editing and static consistency che
 - Environmental pixel animation now changes by room: drifting embers, swaying roots, reliquary dust rings, bell echoes, archive rain and ripples, and orbiting conservatory petals.
 - Creature relationships have three persistent stages: Unknown, Familiar, Trusted and Devoted. Repeated trust choices advance the bond; familiar creatures approach gently, while trusted companions follow more closely.
 - In the Silent Conservatory, find the bloom and earn the Rootling's and Hush Moth's trust. Their combined help reveals the Root Hollow, where two secret keepsakes can be recovered: the Dewglass Seed and Echo Thimble.
+
+
+## Root Hollow companion duet
+- Trusted companions now have their own species-specific pixel effects while following: the Wisp leaves ember sparks, the Moth trails wing-feathers, the Rootling raises small roots, the Listener sends out hearing rings, and the Watcher leaves cloak echoes.
+- The Root Hollow contains a cooperative two-part trial. With Rootling and Hush Moth both at Trusted level, activate **Root Ward** first and **Echo Chime** second. The companions answer from their own distant rooms, joining their abilities through the conservatory's living roots.
+- Completing the duet records a permanent journal entry and reveals two additional keepsakes: Rootheart Lantern and Mothsong Spindle.
+- The six room themes now have added harmonic layers and distinct low-volume motifs. New companion cues mark Root Ward, Echo Chime, the completed duet and the new secret discovery.
