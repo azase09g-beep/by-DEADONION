@@ -77,3 +77,9 @@ Source files were read back from GitHub after editing and static consistency che
 - The Root Hollow contains a cooperative two-part trial. With Rootling and Hush Moth both at Trusted level, activate **Root Ward** first and **Echo Chime** second. The companions answer from their own distant rooms, joining their abilities through the conservatory's living roots.
 - Completing the duet records a permanent journal entry and reveals two additional keepsakes: Rootheart Lantern and Mothsong Spindle.
 - The six room themes now have added harmonic layers and distinct low-volume motifs. New companion cues mark Root Ward, Echo Chime, the completed duet and the new secret discovery.
+
+
+## The Glass Leaf Memory
+- After completing the Root Ward and Echo Chime duet, play the three glass leaves in the order **right → left → centre**.
+- The sequence persists in the active save slot. Completing it reveals the Silver Fern Heart and Hush Bell Fragment, with separate journal entries.
+- Each of the six rooms now has its own four-note procedural motif layered over its existing root, fifth, third and ambient texture. The room crossfade and existing companion sound cues remain intact.
