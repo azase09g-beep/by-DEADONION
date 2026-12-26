@@ -56,3 +56,7 @@
 - [ ] Android export and reproducible build verification
 
 Only source-level implementation is marked complete. Runtime verification remains pending.
+
+- [x] Room-specific animated environmental layers across all six rooms
+- [x] Three-stage persistent creature relationship progression
+- [x] Root Hollow secret alcove and two new keepsake items in the Silent Conservatory
