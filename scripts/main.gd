@@ -2190,6 +2190,7 @@ func _draw() -> void:
 		_draw_ending_cinematic()
 	if room_index == 1:
 		_draw_second_room()
+	_draw_material_detail_pass()
 
 
 func _equipped_ability_ids() -> Array[String]:
@@ -3152,6 +3153,59 @@ func _draw_ngplus_crown_reward() -> void:
 	draw_rect(Rect2(crown_position + Vector2(4, -4), Vector2(3, 5)), Color("#f1d69a"))
 	if shimmer == 0:
 		draw_rect(Rect2(crown_position + Vector2(-1, -9), Vector2(3, 2)), Color("#fff0c9"))
+
+func _draw_material_detail_pass() -> void:
+	# Fine pixel clusters add material depth without blurring the pixel-art silhouette.
+	var palettes := [
+		[Color("#59465f"), Color("#9a7180"), Color("#30263d")],
+		[Color("#53604a"), Color("#9a9b70"), Color("#29382d")],
+		[Color("#52647b"), Color("#b1a58f"), Color("#30394b")],
+		[Color("#79618b"), Color("#c3a1c7"), Color("#352b49")],
+		[Color("#477b87"), Color("#a0c6c3"), Color("#243d49")]
+	]
+	var palette: Array = palettes[0]
+	if room_index == 5 or room_index == 11:
+		palette = palettes[1]
+	elif room_index == 7 or room_index == 8:
+		palette = palettes[2]
+	elif room_index == 6 or room_index == 12 or room_index == 13:
+		palette = palettes[3]
+	elif room_index == 4:
+		palette = palettes[4]
+	# Broken tile edges, mineral flecks and tiny reflected highlights.
+	for y in range(58, 356, 16):
+		for x in range(8, 632, 16):
+			var seed := x * 37 + y * 19 + room_index * 113
+			var edge_color: Color = palette[2]
+			if seed % 5 == 0:
+				draw_rect(Rect2(x + 1, y + 14, 11, 1), Color(edge_color.r, edge_color.g, edge_color.b, 0.52))
+			if seed % 7 == 0:
+				draw_rect(Rect2(x + 2 + posmod(seed, 7), y + 3 + posmod(seed / 7, 8), 2, 1), Color(palette[0].r, palette[0].g, palette[0].b, 0.9))
+				draw_rect(Rect2(x + 4 + posmod(seed, 5), y + 4 + posmod(seed / 11, 7), 1, 1), Color(palette[1].r, palette[1].g, palette[1].b, 0.8))
+			if seed % 17 == 0:
+				draw_rect(Rect2(x + 7, y + 7, 3, 1), Color(palette[1].r, palette[1].g, palette[1].b, 0.38))
+				draw_rect(Rect2(x + 9, y + 8, 1, 2), Color(palette[1].r, palette[1].g, palette[1].b, 0.3))
+	# A hand-built border with chipped highlights gives the room a stronger frame.
+	draw_rect(Rect2(0, 48, 640, 2), Color("#0a0810"))
+	draw_rect(Rect2(0, 49, 640, 1), Color(palette[0].r, palette[0].g, palette[0].b, 0.7))
+	draw_rect(Rect2(0, 350, 640, 2), Color("#0b0911"))
+	for x in range(12, 632, 32):
+		var chip := posmod(x * 13 + room_index * 29, 9)
+		if chip < 3:
+			draw_rect(Rect2(x, 351, 2 + chip, 1), Color(palette[1].r, palette[1].g, palette[1].b, 0.55))
+	# Sparse inlaid fragments make each floor feel hand-authored, not procedurally noisy.
+	for index in range(14):
+		var px := float(24 + posmod(index * 83 + room_index * 31, 590))
+		var py := float(76 + posmod(index * 47 + room_index * 23, 254))
+		var glint := Color(palette[1].r, palette[1].g, palette[1].b, 0.48)
+		draw_rect(Rect2(px, py, 3, 1), glint)
+		draw_rect(Rect2(px + 1, py - 1, 1, 3), Color(glint.r, glint.g, glint.b, 0.32))
+	if room_index == 5 or room_index == 12:
+		for root_index in range(9):
+			var root_x := 34.0 + float(root_index) * 72.0
+			var root_y := 326.0 + sin(float(root_index) * 1.7 + ambient_clock * 0.25) * 3.0
+			draw_rect(Rect2(root_x, root_y, 7, 1), Color("#77936d", 0.55))
+			draw_rect(Rect2(root_x + 5, root_y - 2, 2, 2), Color("#a7b98a", 0.48))
 
 func _draw_companion_rewards() -> void:
 	if not is_instance_valid(player):
