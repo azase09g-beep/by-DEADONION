@@ -76,6 +76,17 @@ var postgame_section := "main"
 var postgame_return_after_dialogue := false
 var playtime_tick := 0.0
 var ngplus_boss_animation := 0.0
+var startup_layer: CanvasLayer
+var startup_panel: PanelContainer
+var startup_status_label: Label
+var startup_slot_buttons: Array[Button] = []
+var startup_continue_button: Button
+var startup_new_game_button: Button
+var startup_ngplus_button: Button
+var startup_selected_slot := 1
+var startup_confirm_new_game := false
+var journal_mode := "field"
+var ngplus_journal_button: Button
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
@@ -119,6 +130,8 @@ func _ready() -> void:
 		inventory_manager.record_event("ngplus_room_seen_" + str(room_index), "New Game+ secret chamber discovered: " + ROOM_NAMES[room_index] + ".")
 	_update_inventory_ui()
 	_update_journal_ui()
+	_build_start_menu()
+	player.set_physics_process(false)
 	queue_redraw()
 
 func _build_player() -> void:
@@ -266,6 +279,15 @@ func _build_hud() -> void:
 	journal_button.add_theme_stylebox_override("normal", _button_style(Color("#302c40")))
 	journal_button.pressed.connect(_toggle_journal)
 	hud.add_child(journal_button)
+	ngplus_journal_button = Button.new()
+	ngplus_journal_button.text = "NG+ TASKS"
+	ngplus_journal_button.position = Vector2(382, 166)
+	ngplus_journal_button.size = Vector2(86, 27)
+	ngplus_journal_button.add_theme_font_size_override("font_size", 8)
+	ngplus_journal_button.add_theme_stylebox_override("normal", _button_style(Color("#40364b")))
+	ngplus_journal_button.pressed.connect(_toggle_ngplus_journal)
+	ngplus_journal_button.visible = false
+	hud.add_child(ngplus_journal_button)
 	journal_panel = PanelContainer.new()
 	journal_panel.position = Vector2(246, 104)
 	journal_panel.size = Vector2(222, 246)
@@ -381,6 +403,153 @@ func _build_hud() -> void:
 		action_button.pressed.connect(_postgame_action.bind(action_index))
 		postgame_grid.add_child(action_button)
 		postgame_action_buttons.append(action_button)
+
+func _build_start_menu() -> void:
+	startup_layer = CanvasLayer.new()
+	startup_layer.layer = 50
+	add_child(startup_layer)
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	startup_layer.add_child(root)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color("#090711")
+	root.add_child(shade)
+	startup_panel = PanelContainer.new()
+	startup_panel.position = Vector2(104, 24)
+	startup_panel.size = Vector2(432, 312)
+	startup_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
+	root.add_child(startup_panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 7)
+	startup_panel.add_child(box)
+	var heading := Label.new()
+	heading.text = "DEADONION"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 24)
+	heading.add_theme_color_override("font_color", Color("#ead6b8"))
+	box.add_child(heading)
+	var subtitle := Label.new()
+	subtitle.text = "THE ROOTS REMEMBER · SELECT YOUR JOURNEY"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.add_theme_font_size_override("font_size", 9)
+	subtitle.add_theme_color_override("font_color", Color("#b8a8c9"))
+	box.add_child(subtitle)
+	var slot_heading := Label.new()
+	slot_heading.text = "SAVE SLOT"
+	slot_heading.add_theme_color_override("font_color", Color("#d8b9dc"))
+	box.add_child(slot_heading)
+	var slot_row := HBoxContainer.new()
+	slot_row.add_theme_constant_override("separation", 6)
+	box.add_child(slot_row)
+	for slot_number in range(1, InventoryScript.SAVE_SLOT_COUNT + 1):
+		var slot_button := Button.new()
+		slot_button.text = "SLOT %d" % slot_number
+		slot_button.custom_minimum_size = Vector2(120, 30)
+		slot_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot_button.add_theme_font_size_override("font_size", 10)
+		slot_button.add_theme_stylebox_override("normal", _button_style(Color("#30263d")))
+		slot_button.pressed.connect(_select_startup_slot.bind(slot_number))
+		slot_row.add_child(slot_button)
+		startup_slot_buttons.append(slot_button)
+	startup_status_label = Label.new()
+	startup_status_label.custom_minimum_size = Vector2(390, 42)
+	startup_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	startup_status_label.add_theme_font_size_override("font_size", 9)
+	startup_status_label.add_theme_color_override("font_color", Color("#d9cde0"))
+	box.add_child(startup_status_label)
+	startup_continue_button = Button.new()
+	startup_continue_button.text = "CONTINUE"
+	startup_continue_button.custom_minimum_size = Vector2(390, 30)
+	startup_continue_button.add_theme_stylebox_override("normal", _button_style(Color("#49334f")))
+	startup_continue_button.pressed.connect(_startup_continue)
+	box.add_child(startup_continue_button)
+	startup_new_game_button = Button.new()
+	startup_new_game_button.text = "NEW GAME"
+	startup_new_game_button.custom_minimum_size = Vector2(390, 30)
+	startup_new_game_button.add_theme_stylebox_override("normal", _button_style(Color("#49334f")))
+	startup_new_game_button.pressed.connect(_startup_new_game)
+	box.add_child(startup_new_game_button)
+	startup_ngplus_button = Button.new()
+	startup_ngplus_button.text = "NEW GAME+"
+	startup_ngplus_button.custom_minimum_size = Vector2(390, 30)
+	startup_ngplus_button.add_theme_stylebox_override("normal", _button_style(Color("#59496a")))
+	startup_ngplus_button.pressed.connect(_startup_new_game_plus)
+	box.add_child(startup_ngplus_button)
+	_refresh_start_menu()
+
+func _refresh_start_menu() -> void:
+	if not is_instance_valid(startup_status_label):
+		return
+	for index in range(startup_slot_buttons.size()):
+		startup_slot_buttons[index].text = ("▶ " if startup_selected_slot == index + 1 else "") + "SLOT %d" % (index + 1)
+	var endings := int(inventory_manager.has_quest_flag("ending_memory")) + int(inventory_manager.has_quest_flag("ending_release")) + int(inventory_manager.has_quest_flag("ending_secret"))
+	var can_ngplus := inventory_manager.can_begin_new_game_plus()
+	startup_status_label.text = "SLOT %d  ·  %d / 6 KEEPSAKES  ·  CYCLE %d  ·  %d / 3 ENDINGS\n%s" % [inventory_manager.save_slot, inventory_manager.items.size(), inventory_manager.new_game_plus_cycle(), endings, "Three endings recorded. New Game+ is ready." if can_ngplus else "New Game+ unlocks after recording all three first-journey endings."]
+	startup_ngplus_button.disabled = not can_ngplus
+	startup_new_game_button.text = "CONFIRM NEW GAME — RESET SLOT %d" % startup_selected_slot if startup_confirm_new_game else "NEW GAME"
+	startup_new_game_button.add_theme_stylebox_override("normal", _button_style(Color("#70434a") if startup_confirm_new_game else Color("#49334f")))
+
+func _select_startup_slot(slot_number: int) -> void:
+	if slot_number < 1 or slot_number > InventoryScript.SAVE_SLOT_COUNT:
+		return
+	_switch_save_slot(slot_number)
+	startup_selected_slot = slot_number
+	startup_confirm_new_game = false
+	player.set_physics_process(false)
+	_refresh_start_menu()
+
+func _startup_continue() -> void:
+	startup_confirm_new_game = false
+	startup_layer.visible = false
+	player.set_physics_process(true)
+	message_label.text = "THE ROOTS REMEMBER."
+	_update_inventory_ui()
+	_update_journal_ui()
+
+func _startup_new_game() -> void:
+	if not startup_confirm_new_game:
+		startup_confirm_new_game = true
+		_refresh_start_menu()
+		startup_status_label.text = "This replaces SLOT %d only. The other two slots remain untouched. Press CONFIRM NEW GAME to continue." % startup_selected_slot
+		return
+	inventory_manager.start_new_game(startup_selected_slot)
+	room_index = 0
+	altar_used = false
+	gallery_progress = 0
+	archive_progress = 0
+	player.global_position = Vector2(320, 82)
+	player.velocity = Vector2.ZERO
+	player.equipment_speed_bonus = 0.0
+	_init_creatures()
+	ambience_audio.call("set_room_theme", 0)
+	ambience_audio.call("set_secret_harmony", false)
+	ambience_audio.call("set_final_harmony", false)
+	ambience_audio.call("set_ending_harmony", false)
+	ambience_audio.call("set_ending_scene_phase", 0)
+	inventory_manager.record_event("room_seen_0", "Entered " + ROOM_NAMES[0] + ".")
+	startup_confirm_new_game = false
+	startup_layer.visible = false
+	player.set_physics_process(true)
+	message_label.text = "A NEW JOURNEY BEGINS."
+	_update_inventory_ui()
+	_update_journal_ui()
+	queue_redraw()
+
+func _startup_new_game_plus() -> void:
+	if not inventory_manager.can_begin_new_game_plus():
+		return
+	var cycle := inventory_manager.begin_new_game_plus()
+	if cycle <= 0:
+		return
+	room_index = 0
+	_change_room(0)
+	startup_layer.visible = false
+	player.set_physics_process(true)
+	ambience_audio.call("set_ending_harmony", true)
+	message_label.text = "NEW GAME+ · CYCLE %d — THE MEMORIES REMAIN." % cycle
+	_update_inventory_ui()
+	_update_journal_ui()
 
 func _open_postgame_menu() -> void:
 	if not _has_named_ending() or not is_instance_valid(postgame_panel):
