@@ -2611,8 +2611,8 @@ func _perform_combat_cast(relic_id: String) -> void:
 	companion_attack_anim = 0.5
 	if int(enemy.hp) <= 0:
 		enemy.alive = false
-		inventory_manager.record_event("enemy_defeated_" + str(enemy.id), "Defeated " + str(enemy.name) + " in " + str(ROOM_NAMES[room_index]) + ".")
-		message_label.text = str(enemy.name) + " fades into quiet motes."
+		_grant_combat_reward(enemy)
+		message_label.text = str(enemy.name) + " fades into quiet motes. " + message_label.text
 	else:
 		message_label.text = str(enemy.name) + " staggered. %d / %d vitality remains." % [enemy.hp, enemy.max_hp]
 	hostile_creatures[best_index] = enemy
@@ -3889,7 +3889,7 @@ func _update_guardian_battle(_delta: float) -> void:
 	var progress := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0))
 	boss_phase = 1 + int(floor(float(progress) * 3.0 / float(maxi(1, sequence.size()))))
 	if boss_attack_timer <= 0.0 and boss_attack_windup <= 0.0:
-		var patterns := ["pulse", "cross", "seeking"]
+		var patterns := ["pulse", "pulse", "cross"] if boss_phase == 1 else (["cross", "seeking", "pulse"] if boss_phase == 2 else ["seeking", "cross", "pulse"])
 		guardian_attack_kind = str(patterns[guardian_attack_pattern_index % patterns.size()])
 		guardian_attack_pattern_index += 1
 		guardian_attack_target = player.global_position
