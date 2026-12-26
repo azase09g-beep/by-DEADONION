@@ -2,9 +2,12 @@ extends Node2D
 
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
-const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow", "The Sixth Light Sanctum"]
+const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow", "The Sixth Light Sanctum", "The Root Cathedral", "The Glass Ossuary", "The Eclipse Crucible"]
 const InventoryScript = preload("res://scripts/inventory.gd")
 const CHARACTER_ATLAS = preload("res://assets/sprites/deadonion_character_atlas.png")
+const ROOT_BOSS_ATLAS = preload("res://assets/sprites/deadonion_root_boss_atlas.svg")
+const MIRROR_BOSS_ATLAS = preload("res://assets/sprites/deadonion_mirror_boss_atlas.svg")
+const ECLIPSE_BOSS_ATLAS = preload("res://assets/sprites/deadonion_eclipse_boss_atlas.svg")
 const PICKUPS := [
 	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
 	{"id": "ash_coin", "room": 0, "position": Vector2(150, 270), "color": "#d18a53"},
@@ -67,6 +70,16 @@ var companion_combat_target_type := ""
 var hostile_creatures: Array[Dictionary] = []
 var hostile_atlas: Texture2D
 var boss_atlas: Texture2D
+var root_boss_atlas: Texture2D
+var mirror_boss_atlas: Texture2D
+var eclipse_boss_atlas: Texture2D
+var arena_boss_timer := 3.8
+var arena_boss_windup := 0.0
+var arena_boss_flash := 0.0
+var arena_boss_attack := "root_bloom"
+var arena_boss_target := Vector2.ZERO
+var arena_boss_animation := 0.0
+var arena_boss_intro := 0.0
 var hostile_death_effects: Array[Dictionary] = []
 var rare_reward_cinematic_time := 0.0
 var rare_reward_cinematic_name := ""
@@ -138,6 +151,9 @@ func _ready() -> void:
 	_init_hostile_creatures()
 	hostile_atlas = load("res://assets/sprites/deadonion_hostile_atlas.png") as Texture2D
 	boss_atlas = load("res://assets/sprites/deadonion_boss_atlas.svg") as Texture2D
+	root_boss_atlas = ROOT_BOSS_ATLAS
+	mirror_boss_atlas = MIRROR_BOSS_ATLAS
+	eclipse_boss_atlas = ECLIPSE_BOSS_ATLAS
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
 	ambience_audio.call("set_room_theme", room_index)
@@ -148,7 +164,7 @@ func _ready() -> void:
 	ambience_audio.call("set_ending_variant", "secret" if inventory_manager.has_quest_flag("ending_secret") else ("release" if inventory_manager.has_quest_flag("ending_release") else "dawn"))
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 or room_index == 10 or room_index == 11 or room_index == 12 or room_index == 13 or room_index == 14 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 or room_index == 8 or room_index == 9 or room_index == 10 or room_index == 11 or room_index == 12 or room_index == 13 or room_index == 14 or room_index == 15 or room_index == 16 or room_index == 17 else Vector2(320, 300))
 	_build_camera()
 	_build_hud()
 	_init_creatures()
@@ -835,6 +851,8 @@ func _process(delta: float) -> void:
 	_update_hostile_projectiles(delta)
 	if room_index == 13 and not inventory_manager.has_quest_flag("ngplus_boss_complete"):
 		_update_guardian_battle(delta)
+	if room_index >= 15 and room_index <= 17:
+		_update_arena_boss(delta)
 	_update_creatures(delta)
 	if finale_cinematic_active:
 		_update_ending_cinematic(delta)
@@ -1497,6 +1515,12 @@ func _try_room_interaction() -> bool:
 				return true
 		return false
 	if room_index == 14:
+		if pos.distance_to(Vector2(580, 300)) < 48.0:
+			if inventory_manager.has_quest_flag("ending_cycle_secret"):
+				_change_room(15)
+			else:
+				message_label.text = "The three sealed arenas wait beyond the Sixth Light."
+			return true
 		if pos.distance_to(Vector2(60, 300)) < 48.0:
 			_change_room(13)
 			return true
@@ -1504,6 +1528,25 @@ func _try_room_interaction() -> bool:
 			postgame_panel.visible = false
 			finale_emote_kind = "cycle_secret"
 			_start_ending_cinematic("cycle_secret")
+		return true
+	if room_index >= 15 and room_index <= 17:
+		if pos.distance_to(Vector2(60, 300)) < 48.0:
+			_change_room(14 if room_index == 15 else room_index - 1)
+			return true
+		if pos.distance_to(Vector2(580, 300)) < 48.0:
+			if inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete"):
+				_change_room(room_index + 1 if room_index < 17 else 14)
+			else:
+				message_label.text = "The arena seal remains closed. Defeat its keeper first."
+			return true
+		if pos.distance_to(Vector2(320, 220)) < 40.0 and inventory_manager.has_quest_flag("arena_reward_pending_" + _arena_boss_reward()):
+			if inventory_manager.add_item(_arena_boss_reward()):
+				inventory_manager.record_event("arena_reward_" + _arena_boss_reward(), "Victory relic claimed: " + inventory_manager.item_name(_arena_boss_reward()) + ".")
+				message_label.text = "VICTORY RELIC CLAIMED: " + inventory_manager.item_name(_arena_boss_reward())
+				_update_inventory_ui()
+			else:
+				message_label.text = "Make room in your satchel before claiming the victory relic."
+			return true
 		return true
 	if room_index == 13:
 		if pos.distance_to(Vector2(60, 300)) < 48.0:
@@ -2137,6 +2180,11 @@ func _change_room(target_room: int) -> void:
 		guardian_attack_pattern_index = 0
 	elif room_index == 14:
 		guardian_intro_time = 0.0
+	elif room_index >= 15 and room_index <= 17:
+		arena_boss_timer = 4.0
+		arena_boss_windup = 0.0
+		arena_boss_intro = 2.4
+		arena_boss_flash = 0.0
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index >= 11 and room_index <= 13:
 		inventory_manager.mark_ngplus_room_found(room_index)
@@ -2177,7 +2225,9 @@ func _change_room(target_room: int) -> void:
 	elif room_index == 13:
 		player.global_position = Vector2(110, 300) if previous_room == 12 else Vector2(530, 300)
 	elif room_index == 14:
-		player.global_position = Vector2(110, 300)
+		player.global_position = Vector2(110, 300) if previous_room != 15 else Vector2(530, 300)
+	elif room_index >= 15 and room_index <= 17:
+		player.global_position = Vector2(110, 300) if previous_room < room_index else Vector2(530, 300)
 	else:
 		player.global_position = Vector2(320, 82)
 	player.velocity = Vector2.ZERO
@@ -2320,7 +2370,9 @@ func _draw() -> void:
 		_draw_afterglow_boss()
 	elif room_index == 14:
 		_draw_sixth_light_sanctum()
-	if room_index == 8 or room_index == 9 or room_index >= 11:
+	elif room_index >= 15 and room_index <= 17:
+		_draw_arena_boss()
+	if room_index == 8 or room_index == 9 or (room_index >= 11 and room_index <= 14):
 		_draw_finale_companions()
 	if finale_emote_time > 0.0:
 		_draw_finale_mage_emote()
@@ -2332,6 +2384,7 @@ func _draw() -> void:
 	_draw_guardian_intro()
 	_draw_guardian_ascension_cinematic()
 	_draw_guardian_attack()
+	_draw_arena_boss_attack()
 	_draw_companion_target_effect()
 	if companion_combo_time > 0.0:
 		_draw_companion_concordance_effect()
@@ -2647,6 +2700,9 @@ func _draw_companion_target_effect() -> void:
 		draw_line(center + Vector2(18, -18), center + Vector2(-18, 18), Color(tint.r, tint.g, tint.b, 0.75 * strength), 2.0)
 
 func _perform_combat_cast(relic_id: String) -> void:
+	if room_index >= 15 and room_index <= 17:
+		_damage_arena_boss(relic_id)
+		return
 	if room_index == 13 and not inventory_manager.has_quest_flag("ngplus_boss_complete"):
 		return
 	var best_index := -1
@@ -4149,6 +4205,151 @@ func _draw_guardian_attack() -> void:
 	elif boss_attack_flash > 0.0:
 		draw_arc(center,128.0,0.0,TAU,48,Color(1.0,0.55,0.68,boss_attack_flash),5.0)
 
+
+func _arena_boss_name() -> String:
+	return ["THE ROOT-CROWNED", "THE MIRROR ABBESS", "THE ECLIPSE SERAPH"][clampi(room_index - 15, 0, 2)]
+
+func _arena_boss_reward() -> String:
+	return ["verdant_heart", "prism_of_silence", "eclipse_mantle"][clampi(room_index - 15, 0, 2)]
+
+func _arena_boss_max_hp() -> int:
+	return 8 if inventory_manager.difficulty_level() == 0 else (10 if inventory_manager.difficulty_level() == 1 else 12)
+
+func _arena_boss_hp() -> int:
+	return int(inventory_manager.puzzle_states.get("arena_boss_hp_" + str(room_index), _arena_boss_max_hp()))
+
+func _damage_arena_boss(relic_id: String) -> void:
+	var flag := "arena_boss_" + str(room_index) + "_complete"
+	if inventory_manager.has_quest_flag(flag) or arena_boss_windup > 0.0:
+		message_label.text = "Wait for the boss to finish its attack."
+		return
+	var hp := maxi(0, _arena_boss_hp() - (2 if relic_id in ["ember_locket", "sealed_relic"] else 1))
+	inventory_manager.puzzle_states["arena_boss_hp_" + str(room_index)] = hp
+	arena_boss_flash = 0.65
+	arena_boss_timer = minf(arena_boss_timer, 1.0)
+	message_label.text = _arena_boss_name() + " staggered · %d / %d" % [hp, _arena_boss_max_hp()]
+	ambience_audio.call("play_sfx", "boss_strike")
+	if hp <= 0:
+		inventory_manager.record_event(flag, _arena_boss_name() + " was defeated in its own sealed arena.")
+		var reward := _arena_boss_reward()
+		if inventory_manager.add_item(reward):
+			inventory_manager.record_event("arena_reward_" + reward, "Victory relic recovered: " + inventory_manager.item_name(reward) + ".")
+			message_label.text = "VICTORY · " + inventory_manager.item_name(reward)
+		else:
+			inventory_manager.record_event("arena_reward_pending_" + reward, "Victory recorded. The relic waits at the arena altar until the satchel has room.")
+			message_label.text = "Victory! Make room and claim the relic at the altar."
+		arena_boss_windup = 0.0
+		arena_boss_timer = 999.0
+		ambience_audio.call("play_sfx", "boss_victory")
+	_update_inventory_ui()
+	inventory_manager.save_game()
+	queue_redraw()
+
+func _update_arena_boss(delta: float) -> void:
+	arena_boss_animation += delta
+	arena_boss_intro = maxf(0.0, arena_boss_intro - delta)
+	arena_boss_flash = maxf(0.0, arena_boss_flash - delta)
+	if inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete"):
+		return
+	arena_boss_timer = maxf(0.0, arena_boss_timer - delta)
+	if arena_boss_windup > 0.0:
+		arena_boss_windup = maxf(0.0, arena_boss_windup - delta)
+		if arena_boss_windup <= 0.0:
+			_resolve_arena_boss_attack()
+	elif arena_boss_timer <= 0.0:
+		var patterns := [["root_bloom", "root_lash", "seedfall"], ["mirror_lance", "mirror_split", "shard_rain"], ["eclipse_wave", "cross", "starfall"]][room_index - 15]
+		arena_boss_attack = str(patterns[posmod(int(arena_boss_animation * 2.0), patterns.size())])
+		arena_boss_target = player.global_position
+		arena_boss_windup = 1.25 if room_index == 15 else (1.05 if room_index == 16 else 0.9)
+		arena_boss_timer = 4.6 if room_index == 15 else (3.9 if room_index == 16 else 3.3)
+		message_label.text = _arena_boss_name() + " prepares " + arena_boss_attack.to_upper() + " — evade!"
+
+func _resolve_arena_boss_attack() -> void:
+	var offset := player.global_position - Vector2(320, 150)
+	var hit := false
+	match arena_boss_attack:
+		"root_bloom", "eclipse_wave":
+			hit = offset.length() < (122.0 if room_index == 15 else 150.0)
+		"root_lash":
+			hit = absf(offset.x) < 31.0 or absf(offset.y) < 31.0
+		"seedfall", "starfall", "mirror_lance":
+			hit = player.global_position.distance_to(arena_boss_target) < (58.0 if room_index == 15 else 76.0)
+		"mirror_split":
+			hit = absf(offset.x - offset.y) < 27.0 or absf(offset.x + offset.y) < 27.0
+		"shard_rain":
+			hit = absf(offset.x) < 25.0 or player.global_position.distance_to(arena_boss_target) < 48.0
+		"cross":
+			hit = absf(offset.x) < 28.0 or absf(offset.y) < 28.0
+	if hit:
+		_damage_player(1, _arena_boss_name() + " lands " + arena_boss_attack + ".")
+	else:
+		message_label.text = _arena_boss_name() + " attack avoided."
+	arena_boss_flash = 0.5
+	ambience_audio.call("play_sfx", "boss_strike")
+	queue_redraw()
+
+func _draw_arena_boss() -> void:
+	var index := room_index - 15
+	var titles := ["THE ROOT-CROWNED", "THE MIRROR ABBESS", "THE ECLIPSE SERAPH"]
+	var palettes := [Color("#9ab978"), Color("#a9d8e6"), Color("#e8a4b8")]
+	var accent := palettes[index]
+	var center := Vector2(320, 143)
+	var pulse := 0.5 + 0.5 * sin(arena_boss_animation * (1.4 + float(index) * 0.25))
+	var complete := inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete")
+	var hp := _arena_boss_hp()
+	draw_rect(Rect2(0, 48, 640, 312), Color("#111a17") if index == 0 else (Color("#111b24") if index == 1 else Color("#21131f")))
+	for ring in range(5):
+		draw_arc(center, 34.0 + float(ring) * 25.0 + pulse * (2.0 + float(index)), 0.0, TAU, 48, Color(accent.r, accent.g, accent.b, 0.10 + pulse * 0.09), 2.0)
+	for pillar in range(6):
+		var x := 46.0 + float(pillar) * 109.0
+		var height := 55.0 + float((pillar + index) % 3) * 18.0
+		draw_rect(Rect2(x, 48, 13, height), Color("#293b31") if index == 0 else (Color("#263b48") if index == 1 else Color("#402537")))
+		draw_rect(Rect2(x - 4, 48 + height, 21, 5), Color(accent.r, accent.g, accent.b, 0.65))
+	for shard in range(9):
+		var angle := arena_boss_animation * (0.25 + float(index) * 0.08) + TAU * float(shard) / 9.0
+		var orbit := center + Vector2(cos(angle), sin(angle)) * (70.0 + pulse * 8.0)
+		draw_rect(Rect2(orbit.x - 2, orbit.y - 5, 4, 10), accent)
+	var atlas: Texture2D = root_boss_atlas if index == 0 else (mirror_boss_atlas if index == 1 else eclipse_boss_atlas)
+	var row := 0 if arena_boss_windup <= 0.0 else 1
+	if arena_boss_flash > 0.0:
+		row = 2
+	var frame := posmod(int(arena_boss_animation * (8.0 if row == 1 else 4.0)), 4)
+	if atlas != null:
+		draw_texture_rect_region(atlas, Rect2(272, 72, 96, 96), Rect2(frame * 48, row * 48, 48, 48))
+	draw_string(ThemeDB.fallback_font, Vector2(224, 66), titles[index], HORIZONTAL_ALIGNMENT_CENTER, 192, 12, accent)
+	draw_string(ThemeDB.fallback_font, Vector2(244, 276), "VITALITY  %d / %d" % [hp, _arena_boss_max_hp()], HORIZONTAL_ALIGNMENT_CENTER, 152, 10, Color("#f0d9e8"))
+	for bar in range(_arena_boss_max_hp()):
+		draw_rect(Rect2(244 + bar * 15, 286, 12, 5), accent if bar < hp else Color("#45313f"))
+	draw_string(ThemeDB.fallback_font, Vector2(224, 318), "SEAL BROKEN · NEXT ARENA OPEN" if complete else "CAST DURING RECOVERY · DODGE TELEGRAPHS", HORIZONTAL_ALIGNMENT_CENTER, 192, 8, Color("#c7b9c9"))
+	if arena_boss_intro > 0.0:
+		var alpha := minf(1.0, arena_boss_intro)
+		draw_rect(Rect2(0, 48, 640, 312), Color(0.02, 0.015, 0.03, alpha * 0.48))
+		draw_string(ThemeDB.fallback_font, Vector2(220, 190), titles[index], HORIZONTAL_ALIGNMENT_CENTER, 200, 16, Color(1.0, 0.92, 0.88, alpha))
+
+func _draw_arena_boss_attack() -> void:
+	if room_index < 15 or room_index > 17 or inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete"):
+		return
+	var center := Vector2(320, 150)
+	if arena_boss_windup <= 0.0:
+		if arena_boss_flash > 0.0:
+			draw_arc(center, 132.0, 0.0, TAU, 48, Color(1.0, 0.82, 0.9, arena_boss_flash), 4.0)
+		return
+	var progress := 1.0 - arena_boss_windup / (1.25 if room_index == 15 else (1.05 if room_index == 16 else 0.9))
+	var danger := Color("#9fc77d") if room_index == 15 else (Color("#9bd9ed") if room_index == 16 else Color("#ed9db6"))
+	if arena_boss_attack in ["root_bloom", "eclipse_wave"]:
+		draw_arc(center, 24.0 + progress * 140.0, 0.0, TAU, 48, Color(danger, 0.5), 3.0)
+	elif arena_boss_attack in ["root_lash", "cross", "shard_rain"]:
+		var width := 5.0 + progress * 22.0
+		draw_rect(Rect2(center.x - width, 48, width * 2.0, 312), Color(danger, 0.22 + progress * 0.2))
+		if arena_boss_attack != "root_lash":
+			draw_rect(Rect2(0, center.y - width, 640, width * 2.0), Color(danger, 0.18 + progress * 0.2))
+	elif arena_boss_attack == "mirror_split":
+		draw_line(Vector2(0, 48), Vector2(640, 360), Color(danger, 0.2 + progress * 0.4), 8.0 + progress * 18.0)
+		draw_line(Vector2(640, 48), Vector2(0, 360), Color(danger, 0.2 + progress * 0.4), 8.0 + progress * 18.0)
+	else:
+		draw_arc(arena_boss_target, 18.0 + progress * 42.0, 0.0, TAU, 32, Color(danger, 0.3 + progress * 0.45), 3.0)
+		draw_line(center, arena_boss_target, Color(danger, 0.2 + progress * 0.45), 3.0)
+
 func _draw_sixth_light_sanctum() -> void:
 	var pulse := 0.5 + 0.5 * sin(ambient_clock * 1.4)
 	draw_rect(Rect2(0, 48, 640, 312), Color("#0c1020"))
@@ -4167,6 +4368,12 @@ func _draw_sixth_light_sanctum() -> void:
 	draw_string(ThemeDB.fallback_font,Vector2(190,280),"THE SIXTH LIGHT SANCTUM",HORIZONTAL_ALIGNMENT_CENTER,260,15,Color("#e9e3ff"))
 	draw_string(ThemeDB.fallback_font,Vector2(204,306),"THE LAST PAGE IS ONLY A DOOR",HORIZONTAL_ALIGNMENT_CENTER,232,9,Color("#aebbdc"))
 	draw_rect(Rect2(20,274,40,52),Color("#39384e"))
+	if inventory_manager.has_quest_flag("ending_cycle_secret"):
+		var gate_pulse := 0.5 + 0.5 * sin(ambient_clock * 2.0)
+		draw_rect(Rect2(568, 270, 48, 58), Color("#34304d"))
+		draw_rect(Rect2(576, 276, 32, 52), Color("#74618f"))
+		draw_rect(Rect2(582, 282, 20, 46), Color(0.52, 0.58, 0.86, 0.5 + gate_pulse * 0.4))
+		draw_string(ThemeDB.fallback_font, Vector2(520, 260), "THREEFOLD TRIAL", HORIZONTAL_ALIGNMENT_CENTER, 144, 8, Color("#dcd7ff"))
 
 func _draw_afterglow_boss() -> void:
 	var sequence: Array = _ngplus_boss_sequence()
@@ -4322,6 +4529,14 @@ func _draw_secret_room() -> void:
 	draw_rect(Rect2(576, 286, 32, 3), Color("#80648c"))
 
 func _draw_floor() -> void:
+	if room_index >= 15 and room_index <= 17:
+		var arena_floors := [Color("#17241d"), Color("#18232b"), Color("#241922")]
+		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), arena_floors[room_index - 15])
+		for y in range(48, 360, TILE):
+			for x in range(0, 640, TILE):
+				var cell := (x / TILE + y / TILE) % 2
+				draw_rect(Rect2(x, y, 15, 15), arena_floors[room_index - 15].lightened(0.10 if cell == 0 else 0.035))
+		return
 	if room_index == 9:
 		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#20232b"))
 		for y in range(48, 360, TILE):
