@@ -353,7 +353,7 @@ func _build_hud() -> void:
 	postgame_box.add_theme_constant_override("separation", 5)
 	postgame_panel.add_child(postgame_box)
 	var postgame_heading := Label.new()
-	postgame_heading.text = "DEADONION · MEMORY HALL"
+	postgame_heading.text = "DEADONION · MAIN MENU"
 	postgame_heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	postgame_heading.add_theme_color_override("font_color", Color("#ead6b8"))
 	postgame_box.add_child(postgame_heading)
@@ -400,34 +400,33 @@ func _close_postgame_menu() -> void:
 
 func _show_postgame_section(section: String) -> void:
 	postgame_section = section
-	var labels := PackedStringArray()
-	var ids := PackedStringArray()
+	var labels: Array[String] = []
 	var body := ""
 	match section:
 		"main":
 			body = "The first journey is complete. Revisit every ending, recover the memories, test the Afterglow lights, and see what the five companions remember."
 			labels = ["CONTINUE JOURNEY", "ENDING GALLERY", "MEMORY ARCHIVE", "AFTERGLOW TRIALS", "STATISTICS", "ACHIEVEMENTS"]
-			ids = ["continue", "gallery", "memories", "trials", "stats", "achievements"]
+
 		"gallery":
 			body = "ENDING GALLERY\nReplay only the endings already recorded in this save slot. Unlocked endings remain available after changing rooms or restarting the game."
 			labels = ["FIRST DAWN", "RETURNING VOICES", "UNWRITTEN KEEPER", "BACK", "", ""]
-			ids = ["replay_dawn", "replay_release", "replay_secret", "back", "", ""]
+
 		"memories":
 			body = "MEMORY ARCHIVE\nThree hidden recollections can be replayed here. The archive never reveals a memory that has not been found."
 			labels = ["CANDLE WISP", "HUSH MOTH", "ROOTKEEPER", "BACK", "", ""]
-			ids = ["memory_wisp", "memory_moth", "memory_rootkeeper", "back", "", ""]
+
 		"trials":
 			var trial_one := inventory_manager.has_quest_flag("afterglow_trial_echo")
 			var trial_two := inventory_manager.has_quest_flag("afterglow_trial_bonds")
 			var trial_three := inventory_manager.has_quest_flag("afterglow_trial_final")
 			body = "AFTERGLOW CHALLENGES\nI · Three lights: right, left, centre.\nII · Bring three Devoted companions to the lower dais.\nIII · Record all endings and hidden memories, then read the final page.\n\nPROGRESS: %s / %s / %s" % ["DONE" if trial_one else "WAITING", "DONE" if trial_two else "WAITING", "DONE" if trial_three else "WAITING"]
 			labels = ["RETURN TO AFTERGLOW", "BACK", "", "", "", ""]
-			ids = ["go_afterglow", "back", "", "", "", ""]
+
 		"stats":
 			var seconds := inventory_manager.stat_value("playtime_seconds")
 			body = "JOURNEY STATISTICS\nRooms discovered: %d / 11\nKeepsakes recorded: %d\nHidden memories: %d / 3\nEndings unlocked: %d / 3\nAfterglow trials: %d / 3\nPost-finale companion moments: %d / 5\nPlay time: %02d:%02d:%02d" % [inventory_manager.stat_value("rooms_discovered"), inventory_manager.stat_value("relics_found"), inventory_manager.stat_value("memories_found"), inventory_manager.stat_value("endings_unlocked"), inventory_manager.stat_value("afterglow_trials"), inventory_manager.stat_value("epilogue_interactions"), int(seconds / 3600), int(seconds / 60) % 60, seconds % 60]
 			labels = ["BACK", "", "", "", "", ""]
-			ids = ["back", "", "", "", "", ""]
+
 		"achievements":
 			var achievement_rows := [
 				["first_steps", "FIRST STEPS"], ["five_rooms", "ROOMKEEPER"], ["all_rooms", "NO ROOM LEFT"],
@@ -443,7 +442,7 @@ func _show_postgame_section(section: String) -> void:
 				body += ("\n[x] " if inventory_manager.has_quest_flag("achievement_" + str(achievement[0])) else "\n[ ] ") + str(achievement[1])
 			body = "ACHIEVEMENTS · %d / %d%s" % [unlocked, achievement_rows.size(), body]
 			labels = ["BACK", "", "", "", "", ""]
-			ids = ["back", "", "", "", "", ""]
+
 	postgame_text.text = body
 	for index in range(postgame_action_buttons.size()):
 		var button := postgame_action_buttons[index]
@@ -945,6 +944,8 @@ func _open_ending_dialogue() -> void:
 	var release_unlocked := inventory_manager.has_quest_flag("ending_release")
 	var secret_unlocked := inventory_manager.has_quest_flag("ending_secret")
 	var secret_available := _has_all_hidden_memories() and inventory_manager.has_quest_flag("rootkeeper_secret_vow")
+	for choice_button in dialogue_choice_buttons:
+		choice_button.disabled = false
 	if dawn_unlocked and release_unlocked and secret_unlocked:
 		dialogue_text.text = "All three endings have been written. The gallery can replay each memory whenever you wish."
 		dialogue_choice_buttons[0].visible = false
@@ -957,7 +958,7 @@ func _open_ending_dialogue() -> void:
 		dialogue_choice_buttons[2].text = "SECRET ENDING" if secret_available and not secret_unlocked else "CLOSE"
 		dialogue_choice_buttons[0].disabled = dawn_unlocked
 		dialogue_choice_buttons[1].disabled = release_unlocked
-		dialogue_choice_buttons[2].disabled = not secret_available or secret_unlocked
+		dialogue_choice_buttons[2].disabled = false
 		dialogue_choice_buttons[0].visible = true
 		dialogue_choice_buttons[1].visible = true
 		dialogue_choice_buttons[2].visible = true
@@ -1660,6 +1661,8 @@ func _switch_save_slot(slot_number: int) -> void:
 	finale_cinematic_active = false
 	finale_cinematic_time = 0.0
 	finale_cinematic_stage = -1
+	postgame_panel.visible = false
+	postgame_return_after_dialogue = false
 	ambience_audio.call("set_ending_scene_phase", 0)
 	ability_cycle_index = 0
 	_init_creatures()
