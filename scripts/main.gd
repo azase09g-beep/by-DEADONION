@@ -274,7 +274,7 @@ func _build_hud() -> void:
 	hud.add_child(ability_cycle_button)
 	dialogue_panel = PanelContainer.new()
 	dialogue_panel.position = Vector2(64, 145)
-	dialogue_panel.size = Vector2(352, 112)
+	dialogue_panel.size = Vector2(352, 144)
 	dialogue_panel.visible = false
 	dialogue_panel.add_theme_stylebox_override("panel", _button_style(Color("#171321")))
 	hud.add_child(dialogue_panel)
@@ -282,7 +282,7 @@ func _build_hud() -> void:
 	dialogue_box.add_theme_constant_override("separation", 5)
 	dialogue_panel.add_child(dialogue_box)
 	dialogue_text = Label.new()
-	dialogue_text.custom_minimum_size = Vector2(328, 58)
+	dialogue_text.custom_minimum_size = Vector2(328, 82)
 	dialogue_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	dialogue_text.add_theme_font_size_override("font_size", 10)
 	dialogue_text.add_theme_color_override("font_color", Color("#ead9e8"))
@@ -628,13 +628,16 @@ func _hidden_memory_count() -> int:
 func _has_all_hidden_memories() -> bool:
 	return _hidden_memory_count() == 3
 
+func _has_named_ending() -> bool:
+	return inventory_manager.has_quest_flag("ending_memory") or inventory_manager.has_quest_flag("ending_release") or inventory_manager.has_quest_flag("ending_secret")
+
 func _open_rootkeeper_dialogue() -> void:
 	active_dialogue_id = "rootkeeper"
 	finale_emote_kind = "vow"
 	finale_emote_time = 4.0
 	dialogue_text.text = "ROOTKEEPER: “Five voices brought you here. Now let them speak once more. What do you wish to remember?”"
-	dialogue_choice_buttons[0].text = "HEAR THE FIVE VOICES"
-	dialogue_choice_buttons[1].text = "ASK WHY THE WORLD FORGOT"
+	dialogue_choice_buttons[0].text = "HEAR FIVE VOICES"
+	dialogue_choice_buttons[1].text = "WHY DID THE WORLD FORGET"
 	dialogue_choice_buttons[2].text = "THE UNWRITTEN VOW" if _has_all_hidden_memories() else "CLOSE"
 	for button in dialogue_choice_buttons:
 		button.visible = true
@@ -648,16 +651,16 @@ func _open_ending_dialogue() -> void:
 	active_dialogue_id = "ending_choice"
 	finale_emote_kind = "ending"
 	finale_emote_time = 5.0
-	if inventory_manager.has_quest_flag("rootbound_ending_complete"):
+	if _has_named_ending():
 		dialogue_text.text = "The first journey has an ending now. The five lights remain, and every room can still be revisited."
 		dialogue_choice_buttons[0].visible = false
 		dialogue_choice_buttons[1].visible = false
 		dialogue_choice_buttons[2].text = "CLOSE"
 	else:
 		dialogue_text.text = "The five memories gather at the last altar. Choose what the first dawn will become."
-		dialogue_choice_buttons[0].text = "CARRY THE DAWN FORWARD"
-		dialogue_choice_buttons[1].text = "RETURN THE VOICES TO THE WORLD"
-		dialogue_choice_buttons[2].text = "THE SECRET KEEPER’S ENDING" if _has_all_hidden_memories() and inventory_manager.has_quest_flag("rootkeeper_secret_vow") else "CLOSE"
+		dialogue_choice_buttons[0].text = "CARRY THE DAWN"
+		dialogue_choice_buttons[1].text = "RETURN THE VOICES"
+		dialogue_choice_buttons[2].text = "SECRET ENDING" if _has_all_hidden_memories() and inventory_manager.has_quest_flag("rootkeeper_secret_vow") else "CLOSE"
 		dialogue_choice_buttons[0].visible = true
 		dialogue_choice_buttons[1].visible = true
 		dialogue_choice_buttons[2].visible = true
@@ -667,7 +670,7 @@ func _open_ending_dialogue() -> void:
 	player.set_physics_process(false)
 
 func _choose_ending(choice_index: int) -> void:
-	if inventory_manager.has_quest_flag("rootbound_ending_complete"):
+	if _has_named_ending():
 		_close_dialogue()
 		return
 	if choice_index == 0:
