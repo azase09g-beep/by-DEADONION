@@ -1,9 +1,9 @@
 extends Node
 
 const MIX_RATE := 22050.0
-const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65]
-const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4]
-const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0]
+const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65, 46.25, 36.71]
+const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4, 69.3, 55.0]
+const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0, 55.0, 46.25]
 const THEME_MOTIFS := [
 	[0, 7, 12, 7],
 	[0, 3, 7, 10],
@@ -12,7 +12,9 @@ const THEME_MOTIFS := [
 	[0, 2, 7, 9],
 	[0, 5, 9, 12],
 	[0, 4, 11, 7],
-	[0, 3, 10, 15]
+	[0, 3, 10, 15],
+	[0, 7, 3, 10],
+	[0, 5, 2, 9]
 ]
 var player: AudioStreamPlayer
 var playback: AudioStreamGeneratorPlayback
@@ -27,6 +29,7 @@ var previous_theme_room := 0
 var theme_blend := 1.0
 var secret_harmony_enabled := false
 var final_harmony_enabled := false
+var ending_harmony_enabled := false
 
 func _ready() -> void:
 	var generator := AudioStreamGenerator.new()
@@ -51,6 +54,9 @@ func set_secret_harmony(enabled: bool) -> void:
 
 func set_final_harmony(enabled: bool) -> void:
 	final_harmony_enabled = enabled
+
+func set_ending_harmony(enabled: bool) -> void:
+	ending_harmony_enabled = enabled
 
 func play_sfx(kind: String) -> void:
 	match kind:
@@ -106,6 +112,14 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 1174.7
 			cue_level = 0.18
 			cue_time = 1.35
+		"keeper_wake":
+			cue_frequency = 392.0
+			cue_level = 0.17
+			cue_time = 1.8
+		"ending":
+			cue_frequency = 523.25
+			cue_level = 0.20
+			cue_time = 2.4
 		_:
 			cue_frequency = 330.0
 			cue_level = 0.10
@@ -155,9 +169,15 @@ func _process(delta: float) -> void:
 				room_motif = (sin(note_phase * 0.375) + sin(note_phase * 0.625)) * 0.0028
 			7:
 				room_motif = (sin(note_phase * 0.25) + sin(note_phase * 0.375) + sin(note_phase * 0.625)) * 0.0032
+			8:
+				room_motif = (sin(note_phase * 0.31) + sin(note_phase * 0.47)) * 0.0035
+			9:
+				room_motif = (sin(note_phase * 0.2) + sin(note_phase * 0.3) + sin(note_phase * 0.5)) * 0.0038
 		var hollow_harmony := (sin(phase * 2.41) * 0.0025 + sin(phase * 3.17) * 0.0018) if secret_harmony_enabled and theme_room == 5 else 0.0
 		var final_harmony := (sin(phase * 1.37) * 0.0028 + sin(phase * 2.09) * 0.0022 + sin(phase * 3.71) * 0.0015) if final_harmony_enabled and theme_room == 7 else 0.0
-		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony, -0.3, 0.3)
+		var keeper_harmony := (sin(phase * 1.73) * 0.0026 + sin(phase * 2.67) * 0.0019) if final_harmony_enabled and theme_room == 8 else 0.0
+		var ending_harmony := (sin(phase * 1.11) * 0.0032 + sin(phase * 1.67) * 0.0027 + sin(phase * 2.23) * 0.0018) if ending_harmony_enabled and theme_room == 9 else 0.0
+		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
 		note_phase += TAU * (fifth_hz if int(elapsed / 8.0) % 2 == 0 else root_hz * 1.5) / MIX_RATE
