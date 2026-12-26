@@ -74,3 +74,8 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [x] Two new secret keepsakes gated behind the final Root Hollow trial
 - [x] Persistent per-slot puzzle sequence and journal objectives for the Concordance
 - [x] Save-aware secret harmony layer for the Silent Conservatory music
+
+
+- [x] Seventh hidden room: Rootbound Observatory, unlocked by Fivefold Concordance
+- [x] Persistent three-pillar resonance puzzle and Starroot Lens reward
+- [x] Dedicated observatory pixel environment, ambient orbit and seventh procedural theme
