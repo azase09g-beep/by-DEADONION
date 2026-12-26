@@ -41,10 +41,13 @@
 
 ## Milestone 4 — World and atmosphere
 - [x] Echo Gallery and Rain Archive handcrafted room themes
-- [x] Five creature-specific first and repeat dialogue reactions
+- [x] Five creature-specific dialogue trees with persistent trust and clue choices
 - [x] Three-bell sequence puzzle and three-mirror alignment puzzle
 - [x] Persistent puzzle progress and journal revelations per save slot
 - [x] Procedural ambient drone, tonal music bed and interaction cues
+- [x] Distinct procedural music themes for all six rooms
+- [x] Animated pixel states for all five creatures
+- [x] Optional Silent Conservatory room and Silent Bloom secret
 - [ ] Verify dialogue, puzzles and audio in Godot Editor
 
 ## Milestone 5 — Android readiness
