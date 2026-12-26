@@ -3960,11 +3960,31 @@ func _draw_hostile_creatures() -> void:
 			draw_circle(p, 12.0, Color("#69536f"))
 		if bool(enemy.get("dying", false)):
 			continue
+		# Crisp species-specific pixel accents layered over the atlas frames.
+		var eye_glow := 0.55 + 0.25 * sin(float(enemy.anim_time) * 7.0)
+		if kind == "hollowling":
+			draw_rect(Rect2(p.x-8,p.y-15,5,3),Color(0.94,0.72,0.82,eye_glow))
+			draw_rect(Rect2(p.x+3,p.y-15,5,3),Color(0.94,0.72,0.82,eye_glow))
+			draw_line(p+Vector2(-16,-4),p+Vector2(-22,8),Color("#79627f"),2.0)
+			draw_line(p+Vector2(16,-4),p+Vector2(22,8),Color("#79627f"),2.0)
+		elif kind == "thorn":
+			for spike in range(3):
+				var sx := p.x - 12.0 + float(spike)*12.0
+				draw_colored_polygon(PackedVector2Array([Vector2(sx-3,p.y-18),Vector2(sx,p.y-27),Vector2(sx+3,p.y-18)]),Color("#9a9b69"))
+			draw_rect(Rect2(p.x-7,p.y-10,4,3),Color("#f0c77e",eye_glow))
+			draw_rect(Rect2(p.x+3,p.y-10,4,3),Color("#f0c77e",eye_glow))
+		else:
+			draw_arc(p+Vector2(0,5),18.0,PI*0.12,PI*0.88,18,Color(0.72,0.66,0.91,0.38),2.0)
+			draw_rect(Rect2(p.x-6,p.y-12,4,3),Color("#d8d1ff",eye_glow))
+			draw_rect(Rect2(p.x+2,p.y-12,4,3),Color("#d8d1ff",eye_glow))
+		if float(enemy.recovery) > 0.0:
+			draw_arc(p+Vector2(0,13),17.0,0.0,TAU,24,Color(0.75,0.68,0.88,0.18),1.0)
 		var ratio := float(enemy.hp) / float(enemy.max_hp)
 		draw_rect(Rect2(p.x-14,p.y-34,28,4),Color("#302431"))
 		draw_rect(Rect2(p.x-14,p.y-34,28.0*ratio,4),Color("#cf8295"))
 		if float(enemy.windup) > 0.0:
 			draw_arc(p,25.0,0.0,TAU,24,Color("#f08a9c"),2.0)
+			draw_rect(Rect2(p.x-2,p.y-29,4,4),Color("#ffe0d0"))
 
 func _damage_player(amount: int, reason: String) -> void:
 	if combat_invulnerability > 0.0:
