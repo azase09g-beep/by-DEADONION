@@ -501,6 +501,7 @@ func _select_startup_slot(slot_number: int) -> void:
 
 func _startup_continue() -> void:
 	startup_confirm_new_game = false
+	inventory_manager.record_event("room_seen_" + str(room_index), "Entered " + ROOM_NAMES[room_index] + ".")
 	startup_layer.visible = false
 	player.set_physics_process(true)
 	message_label.text = "THE ROOTS REMEMBER."
@@ -526,7 +527,9 @@ func _startup_new_game() -> void:
 	ambience_audio.call("set_secret_harmony", false)
 	ambience_audio.call("set_final_harmony", false)
 	ambience_audio.call("set_ending_harmony", false)
+	ambience_audio.call("set_ending_variant", "dawn")
 	ambience_audio.call("set_ending_scene_phase", 0)
+	journal_mode = "field"
 	inventory_manager.record_event("room_seen_0", "Entered " + ROOM_NAMES[0] + ".")
 	startup_confirm_new_game = false
 	startup_layer.visible = false
