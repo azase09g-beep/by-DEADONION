@@ -64,6 +64,15 @@ var companion_combat_effect_time := 0.0
 var companion_combat_effect_kind := ""
 var companion_combat_target_position := Vector2.ZERO
 var companion_combat_target_type := ""
+var hostile_creatures: Array[Dictionary] = []
+var combat_health := 5
+var combat_max_health := 5
+var combat_invulnerability := 0.0
+var combat_health_label: Label
+var boss_attack_timer := 3.2
+var boss_attack_windup := 0.0
+var boss_attack_flash := 0.0
+var companion_attack_anim := 0.0
 var ability_cooldown := 0.0
 var ability_effect_time := 0.0
 var treasure_reveal_time := 0.0
@@ -112,6 +121,7 @@ func _ready() -> void:
 	altar_used = inventory_manager.altar_used
 	_build_player()
 	_build_companion_textures()
+	_init_hostile_creatures()
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
 	ambience_audio.call("set_room_theme", room_index)
@@ -2611,6 +2621,18 @@ func _update_journal_ui() -> void:
 		lines.append("· " + inventory_manager.journal_entries[index])
 	journal_text.text = "\n".join(lines)
 
+func _init_hostile_creatures() -> void:
+	hostile_creatures = [
+		{"id":"hollowling_03","name":"Hollowling","kind":"hollowling","room":3,"origin":Vector2(470,190),"position":Vector2(470,190),"hp":3,"max_hp":3,"phase":0.0,"cooldown":0.8,"windup":0.0,"alive":true},
+		{"id":"thorn_stalker_04","name":"Thorn Stalker","kind":"thorn","room":4,"origin":Vector2(430,190),"position":Vector2(430,190),"hp":4,"max_hp":4,"phase":0.0,"cooldown":1.1,"windup":0.0,"alive":true},
+		{"id":"ash_wraith_05","name":"Ash Wraith","kind":"wraith","room":5,"origin":Vector2(500,170),"position":Vector2(500,170),"hp":3,"max_hp":3,"phase":0.0,"cooldown":1.5,"windup":0.0,"alive":true},
+		{"id":"hollowling_06","name":"Hollowling","kind":"hollowling","room":6,"origin":Vector2(470,210),"position":Vector2(470,210),"hp":3,"max_hp":3,"phase":0.0,"cooldown":1.2,"windup":0.0,"alive":true},
+		{"id":"thorn_stalker_07","name":"Thorn Stalker","kind":"thorn","room":7,"origin":Vector2(440,180),"position":Vector2(440,180),"hp":4,"max_hp":4,"phase":0.0,"cooldown":1.0,"windup":0.0,"alive":true},
+		{"id":"ash_wraith_08","name":"Ash Wraith","kind":"wraith","room":8,"origin":Vector2(490,180),"position":Vector2(490,180),"hp":4,"max_hp":4,"phase":0.0,"cooldown":1.3,"windup":0.0,"alive":true}
+	]
+	for enemy in hostile_creatures:
+		if inventory_manager.has_quest_flag("enemy_defeated_" + str(enemy.id)):
+			enemy.alive = false
 func _init_creatures() -> void:
 	creatures = [
 		{"id": "candle_wisp", "name": "Candle Wisp", "room": 0, "kind": "wisp", "origin": Vector2(220, 160), "position": Vector2(220, 160), "phase": 0.0, "discovered": false},
