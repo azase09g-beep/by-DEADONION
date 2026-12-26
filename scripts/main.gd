@@ -416,17 +416,17 @@ func _build_start_menu() -> void:
 	shade.color = Color("#090711")
 	root.add_child(shade)
 	startup_panel = PanelContainer.new()
-	startup_panel.position = Vector2(104, 24)
-	startup_panel.size = Vector2(432, 312)
+	startup_panel.position = Vector2(24, 16)
+	startup_panel.size = Vector2(432, 238)
 	startup_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
 	root.add_child(startup_panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 7)
+	box.add_theme_constant_override("separation", 4)
 	startup_panel.add_child(box)
 	var heading := Label.new()
 	heading.text = "DEADONION"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 24)
+	heading.add_theme_font_size_override("font_size", 18)
 	heading.add_theme_color_override("font_color", Color("#ead6b8"))
 	box.add_child(heading)
 	var subtitle := Label.new()
@@ -445,7 +445,7 @@ func _build_start_menu() -> void:
 	for slot_number in range(1, InventoryScript.SAVE_SLOT_COUNT + 1):
 		var slot_button := Button.new()
 		slot_button.text = "SLOT %d" % slot_number
-		slot_button.custom_minimum_size = Vector2(120, 30)
+		slot_button.custom_minimum_size = Vector2(120, 26)
 		slot_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot_button.add_theme_font_size_override("font_size", 10)
 		slot_button.add_theme_stylebox_override("normal", _button_style(Color("#30263d")))
@@ -453,26 +453,26 @@ func _build_start_menu() -> void:
 		slot_row.add_child(slot_button)
 		startup_slot_buttons.append(slot_button)
 	startup_status_label = Label.new()
-	startup_status_label.custom_minimum_size = Vector2(390, 42)
+	startup_status_label.custom_minimum_size = Vector2(390, 34)
 	startup_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	startup_status_label.add_theme_font_size_override("font_size", 9)
 	startup_status_label.add_theme_color_override("font_color", Color("#d9cde0"))
 	box.add_child(startup_status_label)
 	startup_continue_button = Button.new()
 	startup_continue_button.text = "CONTINUE"
-	startup_continue_button.custom_minimum_size = Vector2(390, 30)
+	startup_continue_button.custom_minimum_size = Vector2(390, 24)
 	startup_continue_button.add_theme_stylebox_override("normal", _button_style(Color("#49334f")))
 	startup_continue_button.pressed.connect(_startup_continue)
 	box.add_child(startup_continue_button)
 	startup_new_game_button = Button.new()
 	startup_new_game_button.text = "NEW GAME"
-	startup_new_game_button.custom_minimum_size = Vector2(390, 30)
+	startup_new_game_button.custom_minimum_size = Vector2(390, 24)
 	startup_new_game_button.add_theme_stylebox_override("normal", _button_style(Color("#49334f")))
 	startup_new_game_button.pressed.connect(_startup_new_game)
 	box.add_child(startup_new_game_button)
 	startup_ngplus_button = Button.new()
 	startup_ngplus_button.text = "NEW GAME+"
-	startup_ngplus_button.custom_minimum_size = Vector2(390, 30)
+	startup_ngplus_button.custom_minimum_size = Vector2(390, 24)
 	startup_ngplus_button.add_theme_stylebox_override("normal", _button_style(Color("#59496a")))
 	startup_ngplus_button.pressed.connect(_startup_new_game_plus)
 	box.add_child(startup_ngplus_button)
@@ -703,6 +703,8 @@ func _button_style(fill: Color) -> StyleBoxFlat:
 	return style
 
 func _process(delta: float) -> void:
+	if is_instance_valid(startup_layer) and startup_layer.visible:
+		return
 	ambient_clock += delta
 	playtime_tick += delta
 	if playtime_tick >= 1.0:
@@ -1942,6 +1944,8 @@ func _try_unlock_cycle_secret_ending() -> bool:
 	if inventory_manager.new_game_plus_cycle() < 3 or inventory_manager.has_quest_flag("ending_cycle_secret"):
 		return false
 	if not inventory_manager.has_quest_flag("ngplus_boss_complete") or not inventory_manager.has_quest_flag("ngplus_mirror_gate") or not inventory_manager.has_quest_flag("afterglow_trial_final"):
+		return false
+	if not _all_ngplus_companion_quests_complete():
 		return false
 	if not inventory_manager.can_begin_new_game_plus() or not _has_all_hidden_memories():
 		return false
