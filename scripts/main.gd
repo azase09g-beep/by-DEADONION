@@ -13,7 +13,7 @@ const PICKUPS := [
 	{"id": "dewglass_seed", "room": 5, "position": Vector2(535, 185), "color": "#b8d9a4", "requires": "conservatory_secret_open", "requires_bloom": true},
 	{"id": "echo_thimble", "room": 5, "position": Vector2(565, 205), "color": "#a9c5d8", "requires": "conservatory_secret_open", "requires_bloom": true},
 	{"id": "rootheart_lantern", "room": 5, "position": Vector2(530, 230), "color": "#b6d58b", "requires": "root_hollow_chorus_solved", "requires_bloom": true},
-	{"id": "mothsong_spindle", "room": 5, "position": Vector2(575, 230), "color": "#c8b8dc", "requires": "root_hollow_chorus_solved", "requires_bloom": true}
+	{"id": "mothsong_spindle", "room": 5, "position": Vector2(610, 220), "color": "#c8b8dc", "requires": "root_hollow_chorus_solved", "requires_bloom": true}
 ]
 var player: CharacterBody2D
 var room_index := 0
