@@ -1,9 +1,9 @@
 extends Node
 
 const MIX_RATE := 22050.0
-const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65, 46.25, 36.71, 58.27]
-const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4, 69.3, 55.0, 87.31]
-const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0, 55.0, 46.25, 69.3]
+const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65, 46.25, 36.71, 58.27, 82.41, 92.5, 41.2]
+const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4, 69.3, 55.0, 87.31, 123.47, 138.59, 61.74]
+const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0, 55.0, 46.25, 69.3, 98.0, 110.0, 49.0]
 const THEME_MOTIFS := [
 	[0, 7, 12, 7],
 	[0, 3, 7, 10],
@@ -15,7 +15,10 @@ const THEME_MOTIFS := [
 	[0, 3, 10, 15],
 	[0, 7, 3, 10],
 	[0, 5, 2, 9],
-	[0, 2, 5, 9]
+	[0, 2, 5, 9],
+	[0, 7, 12, 5],
+	[0, 3, 8, 10],
+	[0, 5, 11, 14]
 ]
 var player: AudioStreamPlayer
 var playback: AudioStreamGeneratorPlayback
@@ -69,7 +72,7 @@ func set_ending_scene_phase(phase_index: int) -> void:
 
 func play_scene_transition(from_room: int, to_room: int) -> void:
 	if from_room >= 7 and to_room >= 7 and from_room != to_room:
-		play_sfx("afterglow_transition" if to_room == 10 else "memory_transition")
+		play_sfx("afterglow_transition" if to_room >= 10 else "memory_transition")
 
 func play_sfx(kind: String) -> void:
 	match kind:
