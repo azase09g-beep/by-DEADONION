@@ -113,3 +113,13 @@ Source files were read back from GitHub after editing and static consistency che
 - Once the trial is complete, speak to the Rootkeeper to learn that the companions are the world's first memories. This opens **The Unwritten Room**, a quiet epilogue chamber.
 - Complete the final remembrance there to close the first journey. The ending is persistent but does not lock exploration: all ten rooms remain revisitable.
 - Two optional keepsakes, Keeper Thread and Dawn Remnant, mark the new discoveries. The Keeper’s Wake and Unwritten Room each have their own procedural theme; the finale gains a save-aware harmony after the ending.
+
+
+## Rootkeeper finale — three endings
+- The Rootkeeper now has a complete three-part scene: five individual companion recollections, the truth behind the fading world, and an optional unwritten vow.
+- The First Dawn Vault hides two memory sprites (Candle Wisp and Hush Moth); The Keeper’s Wake hides the Rootkeeper’s first promise. Each memory is a journal event, saved in the active slot.
+- Recover all three memories and accept the Rootkeeper’s vow to unlock **The Unwritten Keeper**, a secret alternative ending.
+- The final altar offers **The First Dawn** (carry the memories forward) or **The Returning Voices** (return the memories to the world). The secret ending is available only after the three hidden memories and vow.
+- The mage receives a pixel-spark finale emote; all five companions appear together with individual looping pixel animations in the final rooms.
+- Final-room transitions use a short musical bridge and the existing theme crossfade. Each ending has its own procedural harmony and cue. Legacy saves with the original rootbound_ending_complete flag can still choose a named ending once.
+- Endings are recorded in the existing journal flags; the three save slots, six-slot satchel, ten rooms, and existing relic data remain unchanged.
