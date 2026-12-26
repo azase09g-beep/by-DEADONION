@@ -103,3 +103,5 @@ Source files were read back from GitHub after editing and static consistency che
 - Interacting with the Lens calls the shared **Concordance Pulse**: each companion answers with a distinct observatory echo, a short movement blessing, and the hidden First Dawn Vault opens.
 - The Vault contains the Nightroot Crown and First Dawn Seed. Three memory stones answer **centre → left → right**, revealing the Last Star Fragment.
 - The First Dawn Vault has its own low, slow procedural composition, layered final harmony and a dedicated final-chord cue. Its room, puzzle and keepsakes are saved per slot.
+
+- The First Dawn theme’s companion harmony is restored from the active save slot when the game starts or the player switches slots.
