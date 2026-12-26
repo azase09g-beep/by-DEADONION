@@ -86,3 +86,11 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [x] Eighth hidden room: First Dawn Vault, unlocked by the shared ability
 - [x] Three new hidden keepsakes and a persistent final memory-stone puzzle
 - [x] Dedicated final-zone procedural theme, harmony layer and final-chord cue
+
+
+- [x] Two further hidden finale rooms: The Keeper’s Wake and The Unwritten Room
+- [x] Original pixel-art Rootkeeper guardian with animated idle presence
+- [x] Five-companion trial with five distinct seals and per-slot sequence progress
+- [x] Persistent final dialogue revelation and replayable story ending
+- [x] Keeper Thread and Dawn Remnant secret keepsakes with journal objectives
+- [x] Two new procedural themes, guardian cues and save-aware ending harmony
