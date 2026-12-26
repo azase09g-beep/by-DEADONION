@@ -115,6 +115,7 @@ func _ready() -> void:
 	if room_index == 10:
 		inventory_manager.record_event("afterglow_room_found", "The Afterglow Chamber opened only after the first ending was written.")
 	if room_index >= 11:
+		inventory_manager.mark_ngplus_room_found(room_index)
 		inventory_manager.record_event("ngplus_room_seen_" + str(room_index), "New Game+ secret chamber discovered: " + ROOM_NAMES[room_index] + ".")
 	_update_inventory_ui()
 	_update_journal_ui()
@@ -1736,6 +1737,7 @@ func _advance_ngplus_moth_trial(rune_index: int) -> void:
 		message_label.text = "Hush Moth catches the echo. %d / 3" % progress
 		if progress >= 3:
 			inventory_manager.record_event("ngplus_companion_hush_moth", "Hush Moth completed its unique three-wing echo sequence in the Fivefold Crossing.")
+			inventory_manager.mark_ngplus_companion_complete("hush_moth")
 			message_label.text = "HUSH MOTH'S MEMORY RESTORED — right, left, centre."
 	else:
 		inventory_manager.puzzle_states["ngplus_quest_hush_moth"] = 0
@@ -1780,6 +1782,7 @@ func _complete_ngplus_companion_trial(companion_id: String) -> void:
 	inventory_manager.save_game()
 	if progress >= required:
 		inventory_manager.record_event("ngplus_companion_" + companion_id, companion_id.replace("_", " ").capitalize() + " completed a unique New Game+ memory trial.")
+		inventory_manager.mark_ngplus_companion_complete(companion_id)
 		message_label.text = companion_id.replace("_", " ").capitalize() + " has restored a memory beyond the first ending."
 		ambience_audio.call("play_sfx", "memory_reveal")
 	else:
@@ -1791,6 +1794,7 @@ func _change_room(target_room: int) -> void:
 	room_index = clampi(target_room, 0, ROOM_NAMES.size() - 1)
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index >= 11:
+		inventory_manager.mark_ngplus_room_found(room_index)
 		inventory_manager.record_event("ngplus_room_seen_" + str(room_index), "New Game+ secret chamber discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index == 2:
 		inventory_manager.record_event("secret_room_found", "The Rootbound Key opened the Veiled Reliquary.")
