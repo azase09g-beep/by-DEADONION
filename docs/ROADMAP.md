@@ -94,3 +94,11 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [x] Persistent final dialogue revelation and replayable story ending
 - [x] Keeper Thread and Dawn Remnant secret keepsakes with journal objectives
 - [x] Two new procedural themes, guardian cues and save-aware ending harmony
+
+
+- [x] Full Rootkeeper scene with five individually voiced companion memories and world-revelation dialogue
+- [x] Three hidden memory sprites across First Dawn Vault and Keeper’s Wake, saved and journaled per slot
+- [x] Three ending paths: The First Dawn, The Returning Voices, and the secret Unwritten Keeper
+- [x] Pixel-art finale emote for the mage and five individual looping companion sprite animations
+- [x] Musical bridge cues, crossfaded room transitions, and distinct ending harmonies
+- [x] Compatibility path for older saves that already contain the original ending flag
