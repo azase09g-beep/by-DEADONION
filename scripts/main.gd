@@ -713,6 +713,8 @@ func _process(delta: float) -> void:
 			inventory_manager.save_game()
 	if is_instance_valid(postgame_button):
 		postgame_button.visible = _has_named_ending()
+	if is_instance_valid(ngplus_journal_button):
+		ngplus_journal_button.visible = inventory_manager.new_game_plus_cycle() > 0
 	ngplus_boss_animation += delta
 	ability_cooldown = maxf(0.0, ability_cooldown - delta)
 	ability_effect_time = maxf(0.0, ability_effect_time - delta)
@@ -1394,9 +1396,7 @@ func _try_room_interaction() -> bool:
 				if inventory_manager.has_quest_flag("ngplus_boss_complete"):
 					message_label.text = "The guardian rests. Its crown remains yours."
 					return true
-				var difficulty := inventory_manager.difficulty_level()
-				var boss_sequences := [[0, 1, 2], [0, 2, 1, 2], [2, 0, 1, 2, 0]]
-				var sequence: Array = boss_sequences[difficulty]
+						var sequence: Array = _ngplus_boss_sequence()
 				var progress := int(inventory_manager.puzzle_states.get("ngplus_boss_sequence", 0))
 				if boss_index == int(sequence[clampi(progress, 0, sequence.size() - 1)]):
 					progress += 1
@@ -1411,6 +1411,7 @@ func _try_room_interaction() -> bool:
 						inventory_manager.puzzle_states["ngplus_reward_shards"] = int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)) + 1
 						inventory_manager.save_game()
 						message_label.text = "THE AFTERGLOW CROWN IS YOURS — the guardian's last echo becomes a new dawn."
+						_try_unlock_cycle_secret_ending()
 				else:
 					inventory_manager.puzzle_states["ngplus_boss_sequence"] = 0
 					inventory_manager.save_game()
@@ -1912,7 +1913,8 @@ func _advance_ngplus_moth_trial(rune_index: int) -> void:
 		if progress >= 3:
 			inventory_manager.record_event("ngplus_companion_hush_moth", "Hush Moth completed its unique three-wing echo sequence in the Fivefold Crossing.")
 			inventory_manager.mark_ngplus_companion_complete("hush_moth")
-			message_label.text = "HUSH MOTH'S MEMORY RESTORED — right, left, centre."
+			inventory_manager.grant_ngplus_companion_reward("hush_moth")
+			message_label.text = "HUSH MOTH'S MEMORY RESTORED — its wing-trail blessing is yours."
 	else:
 		inventory_manager.puzzle_states["ngplus_quest_hush_moth"] = 0
 		inventory_manager.save_game()
@@ -1924,6 +1926,34 @@ func _all_ngplus_companion_quests_complete() -> bool:
 	for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
 		if not inventory_manager.has_quest_flag("ngplus_companion_" + companion_id):
 			return false
+	return true
+
+func _ngplus_boss_sequence() -> Array:
+	var difficulty := inventory_manager.difficulty_level()
+	var cycle_variant := posmod(maxi(0, inventory_manager.new_game_plus_cycle() - 1), 3)
+	var patterns := [
+		[[0, 1, 2], [0, 2, 1, 2], [2, 0, 1, 2, 0]],
+		[[2, 1, 0], [1, 0, 2, 1], [1, 2, 0, 2, 1]],
+		[[1, 2, 0], [2, 1, 0, 1], [0, 2, 1, 0, 2]]
+	]
+	return patterns[cycle_variant][difficulty]
+
+func _try_unlock_cycle_secret_ending() -> bool:
+	if inventory_manager.new_game_plus_cycle() < 3 or inventory_manager.has_quest_flag("ending_cycle_secret"):
+		return false
+	if not inventory_manager.has_quest_flag("ngplus_boss_complete") or not inventory_manager.has_quest_flag("ngplus_mirror_gate") or not inventory_manager.has_quest_flag("afterglow_trial_final"):
+		return false
+	if not inventory_manager.can_begin_new_game_plus() or not _has_all_hidden_memories():
+		return false
+	for room_id in [11, 12, 13]:
+		if not bool(inventory_manager.puzzle_states.get("ngplus_meta_room_" + str(room_id), false)):
+			return false
+	for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+		if not bool(inventory_manager.puzzle_states.get("ngplus_meta_companion_" + companion_id, false)):
+			return false
+	inventory_manager.record_event("ending_cycle_secret", "Secret ending unlocked: after three New Game+ cycles, every chamber, companion memory and guardian challenge revealed the Sixth Light.")
+	finale_emote_kind = "cycle_secret"
+	_start_ending_cinematic("cycle_secret")
 	return true
 
 func _complete_ngplus_companion_trial(companion_id: String) -> void:
@@ -1957,7 +1987,8 @@ func _complete_ngplus_companion_trial(companion_id: String) -> void:
 	if progress >= required:
 		inventory_manager.record_event("ngplus_companion_" + companion_id, companion_id.replace("_", " ").capitalize() + " completed a unique New Game+ memory trial.")
 		inventory_manager.mark_ngplus_companion_complete(companion_id)
-		message_label.text = companion_id.replace("_", " ").capitalize() + " has restored a memory beyond the first ending."
+		inventory_manager.grant_ngplus_companion_reward(companion_id)
+		message_label.text = companion_id.replace("_", " ").capitalize() + " restored a memory and earned a unique companion blessing."
 		ambience_audio.call("play_sfx", "memory_reveal")
 	else:
 		message_label.text = companion_id.replace("_", " ").capitalize() + " remembers another fragment. %d / %d" % [progress, required]
@@ -2143,6 +2174,8 @@ func _draw() -> void:
 	_draw_creatures()
 	if bool(inventory_manager.puzzle_states.get("ngplus_crown_unlocked", false)):
 		_draw_ngplus_crown_reward()
+	if inventory_manager.new_game_plus_cycle() > 0:
+		_draw_companion_rewards()
 	_draw_ambient()
 	_draw_puzzles()
 	_draw_hidden_memories()
@@ -2218,12 +2251,67 @@ func _activate_ability() -> void:
 	queue_redraw()
 
 func _toggle_journal() -> void:
+	journal_mode = "field"
 	journal_panel.visible = not journal_panel.visible
 	if journal_panel.visible:
 		_update_journal_ui()
 
+func _toggle_ngplus_journal() -> void:
+	if inventory_manager.new_game_plus_cycle() <= 0:
+		message_label.text = "The New Game+ task journal appears after your first cycle begins."
+		return
+	journal_mode = "ngplus"
+	journal_panel.visible = true
+	_update_journal_ui()
+
+func _update_ngplus_journal() -> void:
+	var lines := PackedStringArray()
+	var cycle := inventory_manager.new_game_plus_cycle()
+	lines.append("NEW GAME+ · CYCLE %d" % cycle)
+	lines.append("THE FIVEFOLD CROSSING")
+	var companions := [
+		["candle_wisp", "CANDLE WISP", "Touch its ember marker three times. Each answer restores one fragment.", "EMBER ORBIT"],
+		["hush_moth", "HUSH MOTH", "Touch the wing sigils RIGHT → LEFT → CENTRE. A wrong note resets the sequence.", "WING TRAIL"],
+		["rootling", "ROOTLING", "Raise its bond to TRUSTED (level 2), then interact with its root marker twice.", "ROOTSTEP"],
+		["stone_listener", "STONE LISTENER", "Complete the three-light trial in the Afterglow Chamber, then return here.", "RESONANCE PULSE"],
+		["veil_watcher", "VEIL WATCHER", "Restore Candle Wisp's memory first; the Watcher only speaks after the first ember.", "VEIL AFTERIMAGE"]
+	]
+	for entry in companions:
+		var done := inventory_manager.has_quest_flag("ngplus_companion_" + str(entry[0]))
+		lines.append(("[x] " if done else "[ ] ") + str(entry[1]))
+		lines.append("    " + str(entry[2]))
+	lines.append("")
+	lines.append("MIRROR ORCHARD")
+	lines.append(("[x] " if inventory_manager.has_quest_flag("ngplus_mirror_gate") else "[ ] ") + "Align mirrors RIGHT → LEFT → CENTRE.")
+	lines.append("The orchard opens only after all five companion memories are restored.")
+	lines.append("")
+	lines.append("HEART OF AFTERGLOW · FINAL GUARDIAN")
+	var sequence := _ngplus_boss_sequence()
+	var rune_names := ["LEFT", "CENTRE", "RIGHT"]
+	var pattern_text := ""
+	for rune in sequence:
+		pattern_text += (", " if not pattern_text.is_empty() else "") + rune_names[int(rune)]
+	lines.append(("[x] " if inventory_manager.has_quest_flag("ngplus_boss_complete") else "[ ] ") + "Resolve the guardian: " + pattern_text + ".")
+	lines.append("Difficulty: %s. The sequence changes with each cycle and difficulty." % ["STORY", "STANDARD", "ECLIPSE"][inventory_manager.difficulty_level()])
+	lines.append("")
+	lines.append("COMPANION BLESSINGS")
+	for entry in companions:
+		var reward_key := "ngplus_reward_" + str(entry[0])
+		lines.append(("[x] " if bool(inventory_manager.puzzle_states.get(reward_key, false)) else "[ ] ") + str(entry[1]) + " · " + str(entry[3]))
+	lines.append("Reward shards: %d" % int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)))
+	lines.append("")
+	lines.append("THE SIXTH LIGHT · SECRET ENDING")
+	lines.append(("[x] " if inventory_manager.has_quest_flag("ending_cycle_secret") else "[ ] ") + "Reach cycle 3+, discover all three secret chambers, complete five companion trials, finish the Afterglow page and resolve the guardian.")
+	lines.append("Status: " + ("UNLOCKED" if inventory_manager.has_quest_flag("ending_cycle_secret") else "Keep exploring across later cycles."))
+	journal_text.text = "\n".join(lines)
+
 func _update_journal_ui() -> void:
 	if not is_instance_valid(journal_text):
+		return
+	if is_instance_valid(ngplus_journal_button):
+		ngplus_journal_button.visible = inventory_manager.new_game_plus_cycle() > 0
+	if journal_mode == "ngplus":
+		_update_ngplus_journal()
 		return
 	var memory_flags := ["hidden_memory_wisp", "hidden_memory_moth", "hidden_memory_rootkeeper"]
 	for index in range(journal_memory_buttons.size()):
@@ -3057,6 +3145,20 @@ func _draw_ngplus_crown_reward() -> void:
 	draw_rect(Rect2(crown_position + Vector2(4, -4), Vector2(3, 5)), Color("#f1d69a"))
 	if shimmer == 0:
 		draw_rect(Rect2(crown_position + Vector2(-1, -9), Vector2(3, 2)), Color("#fff0c9"))
+
+func _draw_companion_rewards() -> void:
+	if not is_instance_valid(player):
+		return
+	var center := player.global_position + Vector2(0, -31)
+	var ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
+	var colors := [Color("#e6a45e"), Color("#c6b9e8"), Color("#91b879"), Color("#9bb7ca"), Color("#a58cae")]
+	for index in range(ids.size()):
+		if not bool(inventory_manager.puzzle_states.get("ngplus_reward_" + ids[index], false)):
+			continue
+		var angle := ambient_clock * 0.7 + float(index) * TAU / 5.0
+		var point := center + Vector2(cos(angle) * 17.0, sin(angle) * 7.0)
+		draw_rect(Rect2(point + Vector2(-2, -2), Vector2(5, 5)), colors[index])
+		draw_rect(Rect2(point + Vector2(-1, -4), Vector2(3, 2)), Color("#fff0c9"))
 
 func _draw_fivefold_crossing() -> void:
 	var cycle_variant := inventory_manager.new_game_plus_cycle() % 3
