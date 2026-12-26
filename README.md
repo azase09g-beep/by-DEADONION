@@ -145,3 +145,14 @@ Source files were read back from GitHub after editing and static consistency che
 - Resolving the guardian grants the pixel-art **Afterglow Crown** cosmetic, one persistent cycle reward shard and a per-cycle journal reward. The crown appears above the wanderer and remains available in later cycles.
 - Cycle count, difficulty, companion quest progress, mirror sequence, guardian progress, rewards, statistics and achievements are saved in the existing slot format. Legacy saves still load; their room index range remains valid and is expanded from 0–10 to 0–13.
 - The five companions gain additional four-frame pixel overlays during New Game+, with individual ember, wing, root, hearing-ring and veil animations.
+
+
+## Title screen, expanded New Game+ and the Sixth Light
+- A pixel-styled title screen now appears at launch. Choose one of the three independent save slots, continue that slot, start a fresh game in that slot (with a second confirmation), or begin New Game+ when all three original endings are recorded.
+- New Game+ now keeps the first-journey endings, hidden memories, relics, equipment, companion bonds, journal history, achievements and lifetime statistics. Only the active cycle's companion trials, Mirror Orchard gate and guardian sequence reset.
+- The NG+ task journal is separate from the field journal. It gives step-by-step companion trial hints, the Mirror Orchard sequence, the current guardian pattern, blessing progress and the Sixth Light requirements.
+- The Afterglow guardian now has three cycle variants in addition to Story, Standard and Eclipse difficulty. Its rune pattern changes between cycles and remains saved per slot.
+- Each of the five companion trials grants a unique pixel blessing: Ember Orbit, Wing Trail, Rootstep, Resonance Pulse or Veil Afterimage. Blessings are shown around the mage, reward shards and blessing totals persist, and the six-cell satchel is unchanged.
+- A new secret ending, **The Sixth Light**, becomes available from the third New Game+ cycle after the current cycle's five companion trials, all three secret chambers, Mirror Orchard, the guardian, all three original endings, all hidden memories and the final Afterglow page are complete. It is replayable from the Ending Gallery.
+- New Game+ and New Game remain isolated to the selected save slot. The existing three slots, six inventory cells, original relic IDs and old room indices remain compatible.
+- Verification in this environment is source-level only. Godot Editor parsing, runtime transitions, save migration and Android device checks remain pending.
