@@ -79,3 +79,10 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [x] Seventh hidden room: Rootbound Observatory, unlocked by Fivefold Concordance
 - [x] Persistent three-pillar resonance puzzle and Starroot Lens reward
 - [x] Dedicated observatory pixel environment, ambient orbit and seventh procedural theme
+
+
+- [x] Five species-specific observatory reactions for trusted companions
+- [x] Five-companion Concordance Pulse, gated by Starroot Lens and all five trusted bonds
+- [x] Eighth hidden room: First Dawn Vault, unlocked by the shared ability
+- [x] Three new hidden keepsakes and a persistent final memory-stone puzzle
+- [x] Dedicated final-zone procedural theme, harmony layer and final-chord cue
