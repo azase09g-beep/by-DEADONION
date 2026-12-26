@@ -4,7 +4,7 @@ Android-first gothic fantasy pixel adventure made with Godot 4.
 
 ## Current prototype
 - 480×270 logical canvas, nearest-neighbour pixel rendering and landscape layout.
-- Ten handcrafted rooms: Hollow Sanctum, Rootbound Vestibule, Veiled Reliquary, Echo Gallery, Rain Archive, Silent Conservatory, Rootbound Observatory, First Dawn Vault, Keeper’s Wake and the Unwritten Room.
+- Fourteen handcrafted rooms: the original eleven, plus Fivefold Crossing, Mirror Orchard and Heart of Afterglow, unlocked through New Game+.
 - 16 separate mage PNG frames (four directions × four animation frames).
 - Six-slot satchel, item descriptions, charm/focus/cloak equipment and three independent save slots.
 - Passive equipment bonuses and unique active relic abilities, selected with **NEXT RELIC** and activated with **Q · RELIC**.
@@ -134,3 +134,14 @@ Source files were read back from GitHub after editing and static consistency che
 - A post-finale main menu provides Continue, Ending Gallery, Memory Archive, Afterglow Trials, Statistics and Achievements. Five companions gain new post-ending dialogue and individual memory interactions.
 - Statistics, achievements, ending unlocks, memory discoveries and trial progress are stored in the existing per-slot save data. Missing statistics are reconstructed from old journal flags during loading.
 - The original eleven rooms, three save slots, six inventory cells and existing relic definitions remain unchanged; legacy save fields continue to load with defaults for newly added data.
+
+
+## New Game+ — the worlds after the ending
+- New Game+ becomes available after all three named endings have been recorded in the active save slot. It starts a new cycle at the Hollow Sanctum while preserving the six-slot satchel, equipped relics, collected keepsakes, companion bonds, ending gallery, memory archive, achievements and lifetime statistics.
+- Each cycle opens three additional secret chambers: **The Fivefold Crossing**, **The Mirror Orchard**, and **The Heart of Afterglow**. The three chambers use cycle-specific palette variants and dedicated procedural music themes. The original eleven rooms remain available and unchanged.
+- The Fivefold Crossing contains five separate companion memory trials. Candle Wisp restores three ember fragments; Hush Moth follows a three-wing echo sequence; Rootling needs a trusted bond and two root memories; Stone Listener asks for the Afterglow lights to be solved; Veil Watcher waits for Candle Wisp's first restored memory.
+- Completing all five companion trials opens the Mirror Orchard. Its mirrors align **right → left → centre**, revealing the Heart of Afterglow.
+- The final guardian is a symbolic memory encounter resolved through three, four or five rune responses depending on **Story**, **Standard** or **Eclipse** difficulty. The difficulty is saved per slot and changing it resets an unfinished guardian sequence.
+- Resolving the guardian grants the pixel-art **Afterglow Crown** cosmetic, one persistent cycle reward shard and a per-cycle journal reward. The crown appears above the wanderer and remains available in later cycles.
+- Cycle count, difficulty, companion quest progress, mirror sequence, guardian progress, rewards, statistics and achievements are saved in the existing slot format. Legacy saves still load; their room index range remains valid and is expanded from 0–10 to 0–13.
+- The five companions gain additional four-frame pixel overlays during New Game+, with individual ember, wing, root, hearing-ring and veil animations.
