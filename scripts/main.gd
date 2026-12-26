@@ -667,8 +667,8 @@ func _process(delta: float) -> void:
 		message_label.text = "E / TAP — Return to the Keeper’s Wake"
 		interact_button.visible = true
 	elif room_index == 9 and player.global_position.distance_to(Vector2(320, 220)) < 48.0:
-		message_label.text = "E / TAP — Choose the final remembrance" if not _has_named_ending() else "The first journey is complete"
-		interact_button.visible = not _has_named_ending()
+		message_label.text = "E / TAP — Choose another ending" if _has_named_ending() else "E / TAP — Choose the final remembrance"
+		interact_button.visible = true
 	elif room_index == 9 and player.global_position.distance_to(Vector2(580, 300)) < 48.0:
 		message_label.text = "E / TAP — Enter the Afterglow Chamber" if _has_named_ending() else "A final door waits for an ending."
 		interact_button.visible = _has_named_ending()
@@ -2639,8 +2639,10 @@ func _draw_afterglow_chamber() -> void:
 	draw_rect(Rect2(26, 280, 28, 46), Color("#191622"))
 	draw_rect(Rect2(32, 296, 4, 4), Color("#d8c3e7"))
 	var trial_points := [Vector2(180, 145), Vector2(320, 145), Vector2(460, 145)]
+	var trial_order := [2, 0, 1]
+	var trial_progress := int(inventory_manager.puzzle_states.get("afterglow_trial_sequence", 0))
 	for index in range(trial_points.size()):
-		var lit := inventory_manager.has_quest_flag("afterglow_trial_echo") or int(inventory_manager.puzzle_states.get("afterglow_trial_sequence", 0)) > index
+		var lit := inventory_manager.has_quest_flag("afterglow_trial_echo") or trial_progress > trial_order.find(index)
 		var color := Color("#d9c7ed") if lit else Color("#62536f")
 		draw_rect(Rect2(trial_points[index] - Vector2(5, 5), Vector2(10, 10)), color)
 		draw_rect(Rect2(trial_points[index] - Vector2(2, 2), Vector2(4, 4)), Color("#fff0ce"))
