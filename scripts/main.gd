@@ -2,7 +2,7 @@ extends Node2D
 
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
-const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory"]
+const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault"]
 const InventoryScript = preload("res://scripts/inventory.gd")
 const PICKUPS := [
 	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
@@ -18,7 +18,10 @@ const PICKUPS := [
 	{"id": "hush_bell_fragment", "room": 5, "position": Vector2(590, 205), "color": "#d1c3e3", "requires": "root_hollow_memory_solved", "requires_bloom": true},
 	{"id": "fivefold_seed", "room": 5, "position": Vector2(485, 322), "color": "#d8cf9b", "requires": "root_hollow_fivefold_solved", "requires_bloom": true},
 	{"id": "concordance_compass", "room": 5, "position": Vector2(570, 322), "color": "#b8c8df", "requires": "root_hollow_fivefold_solved", "requires_bloom": true},
-	{"id": "starroot_lens", "room": 6, "position": Vector2(320, 280), "color": "#d6c7ef", "requires": "root_observatory_resonance"}
+	{"id": "starroot_lens", "room": 6, "position": Vector2(320, 280), "color": "#d6c7ef", "requires": "root_observatory_resonance"},
+	{"id": "nightroot_crown", "room": 7, "position": Vector2(245, 275), "color": "#9b8dbd", "requires": "root_observatory_concordance"},
+	{"id": "first_dawn_seed", "room": 7, "position": Vector2(395, 275), "color": "#e3c88f", "requires": "root_observatory_concordance"},
+	{"id": "last_star_fragment", "room": 7, "position": Vector2(320, 285), "color": "#d5e7f0", "requires": "rootbound_final_chord"}
 ]
 var player: CharacterBody2D
 var room_index := 0
@@ -47,6 +50,7 @@ var ability_effect_time := 0.0
 var treasure_reveal_time := 0.0
 var rune_reveal_time := 0.0
 var creature_reveal_time := 0.0
+var concordance_pulse_time := 0.0
 var ambient_clock := 0.0
 var gallery_progress := 0
 var archive_progress := 0
@@ -68,7 +72,7 @@ func _ready() -> void:
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
 	gallery_progress = int(inventory_manager.puzzle_states.get("echo_gallery", 0))
 	archive_progress = int(inventory_manager.puzzle_states.get("rain_archive", 0))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 else Vector2(320, 300))
 	_build_camera()
 	_build_hud()
 	_init_creatures()
@@ -84,6 +88,10 @@ func _ready() -> void:
 		inventory_manager.record_event("secret_room_found", "The Veiled Reliquary is now part of your map.")
 	if room_index == 5:
 		inventory_manager.record_event("silent_conservatory_found", "The Silent Conservatory was found beyond the hidden reflection.")
+	if room_index == 6:
+		inventory_manager.record_event("root_observatory_found", "The Rootbound Observatory was reached through the Fivefold Concordance.")
+	if room_index == 7:
+		inventory_manager.record_event("first_dawn_vault_found", "The First Dawn Vault opened behind the Starroot Lens and the five companions' joined light.")
 	_update_inventory_ui()
 	_update_journal_ui()
 	queue_redraw()
@@ -302,8 +310,9 @@ func _process(delta: float) -> void:
 	treasure_reveal_time = maxf(0.0, treasure_reveal_time - delta)
 	rune_reveal_time = maxf(0.0, rune_reveal_time - delta)
 	creature_reveal_time = maxf(0.0, creature_reveal_time - delta)
+	concordance_pulse_time = maxf(0.0, concordance_pulse_time - delta)
 	if is_instance_valid(player):
-		player.ability_speed_bonus = 0.65 if ability_effect_time > 0.0 else 0.0
+		player.ability_speed_bonus = 0.65 if ability_effect_time > 0.0 else (0.25 if concordance_pulse_time > 0.0 else 0.0)
 	_update_creatures(delta)
 	if is_instance_valid(dialogue_panel) and dialogue_panel.visible:
 		if Input.is_action_just_pressed("interact"):
@@ -394,9 +403,21 @@ func _process(delta: float) -> void:
 	elif room_index == 6 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
 		message_label.text = "E / TAP — Return to the Silent Conservatory"
 		interact_button.visible = true
+	elif room_index == 6 and player.global_position.distance_to(Vector2(580, 300)) < 48.0:
+		message_label.text = "E / TAP — Enter the First Dawn Vault" if inventory_manager.has_quest_flag("root_observatory_concordance") else "Five companions and the Starroot Lens are needed."
+		interact_button.visible = inventory_manager.has_quest_flag("root_observatory_concordance")
+	elif room_index == 6 and player.global_position.distance_to(Vector2(320, 280)) < 44.0 and inventory_manager.has_item("starroot_lens"):
+		message_label.text = "E / TAP — Call the Fivefold Concordance"
+		interact_button.visible = true
 	elif room_index == 6 and _near_any_point([Vector2(200, 210), Vector2(320, 210), Vector2(440, 210)], 34.0):
 		message_label.text = "E / TAP — Tune the star-root pillars"
 		interact_button.visible = not inventory_manager.has_quest_flag("root_observatory_resonance")
+	elif room_index == 7 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
+		message_label.text = "E / TAP — Return to the Rootbound Observatory"
+		interact_button.visible = true
+	elif room_index == 7 and _near_any_point([Vector2(200, 175), Vector2(320, 175), Vector2(440, 175)], 34.0):
+		message_label.text = "E / TAP — Wake the final memory stone"
+		interact_button.visible = not inventory_manager.has_quest_flag("rootbound_final_chord")
 	elif gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
@@ -725,6 +746,27 @@ func _try_room_interaction() -> bool:
 		if pos.distance_to(Vector2(60, 300)) < 48.0:
 			_change_room(5)
 			return true
+		if pos.distance_to(Vector2(580, 300)) < 48.0:
+			if inventory_manager.has_quest_flag("root_observatory_concordance"):
+				_change_room(7)
+			else:
+				message_label.text = "The First Dawn Vault needs the Starroot Lens and all five trusted companions."
+			return true
+		if pos.distance_to(Vector2(320, 280)) < 44.0 and inventory_manager.has_item("starroot_lens"):
+			var all_five_trusted := true
+			for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
+				if inventory_manager.relationship_level(companion_id) < 2:
+					all_five_trusted = false
+			if not all_five_trusted:
+				message_label.text = "The Lens needs five trusted voices. Find and befriend every companion."
+			else:
+				inventory_manager.record_event("root_observatory_concordance", "All five companions answered the Starroot Lens together. Their shared ability, Concordance Pulse, opened the First Dawn Vault.")
+				concordance_pulse_time = 10.0
+				message_label.text = "CONCORDANCE PULSE — five companions join their light. The final vault opens."
+				ambience_audio.call("play_sfx", "fivefold")
+				ambience_audio.call("set_final_harmony", true)
+			queue_redraw()
+			return true
 		var observatory_points := [Vector2(200, 210), Vector2(320, 210), Vector2(440, 210)]
 		for pillar_index in range(observatory_points.size()):
 			if pos.distance_to(observatory_points[pillar_index]) < 34.0:
@@ -749,6 +791,35 @@ func _try_room_interaction() -> bool:
 					ambience_audio.call("play_sfx", "mirror")
 				queue_redraw()
 				return true
+	if room_index == 7:
+		if pos.distance_to(Vector2(60, 300)) < 48.0:
+			_change_room(6)
+			return true
+		var final_points := [Vector2(200, 175), Vector2(320, 175), Vector2(440, 175)]
+		for memory_index in range(final_points.size()):
+			if pos.distance_to(final_points[memory_index]) < 34.0:
+				if inventory_manager.has_quest_flag("rootbound_final_chord"):
+					message_label.text = "The three memories hold the first dawn."
+					return true
+				var final_sequence := [1, 0, 2]
+				var final_progress := int(inventory_manager.puzzle_states.get("rootbound_final_chord", 0))
+				if memory_index == final_sequence[clampi(final_progress, 0, 2)]:
+					final_progress += 1
+					inventory_manager.puzzle_states["rootbound_final_chord"] = final_progress
+					inventory_manager.save_game()
+					message_label.text = "A memory returns. %d / 3" % final_progress
+					ambience_audio.call("play_sfx", "star_echo")
+					if final_progress >= 3:
+						inventory_manager.record_event("rootbound_final_chord", "The First Dawn Vault's memories answered centre, left, right. The Last Star Fragment emerged from the quiet altar.")
+						message_label.text = "The final chord reveals the Last Star Fragment."
+						ambience_audio.call("play_sfx", "final_chord")
+				else:
+					inventory_manager.puzzle_states["rootbound_final_chord"] = 0
+					inventory_manager.save_game()
+					message_label.text = "The memories scatter. Begin the chord again."
+					ambience_audio.call("play_sfx", "mirror")
+				queue_redraw()
+				return true
 	return false
 
 func _try_interact() -> void:
@@ -765,7 +836,7 @@ func _try_interact() -> void:
 			inventory_manager.record_event("relic_" + item_id, "Recovered: " + inventory_manager.item_name(item_id) + ".")
 			message_label.text = "Added: " + inventory_manager.item_name(item_id)
 			if is_instance_valid(ambience_audio):
-				var pickup_cue := "secret_chime" if item_id == "rootheart_lantern" or item_id == "mothsong_spindle" else "pickup"
+				var pickup_cue := "secret_chime" if item_id == "rootheart_lantern" or item_id == "mothsong_spindle" or item_id == "nightroot_crown" or item_id == "first_dawn_seed" or item_id == "last_star_fragment" else "pickup"
 				ambience_audio.call("play_sfx", pickup_cue)
 			_update_inventory_ui()
 			queue_redraw()
@@ -801,7 +872,7 @@ func _try_interact() -> void:
 		_change_room(1 if room_index == 2 else 1 - room_index)
 
 func _change_room(target_room: int) -> void:
-	room_index = clampi(target_room, 0, 6)
+	room_index = clampi(target_room, 0, 7)
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index == 2:
 		inventory_manager.record_event("secret_room_found", "The Rootbound Key opened the Veiled Reliquary.")
@@ -817,6 +888,9 @@ func _change_room(target_room: int) -> void:
 		player.global_position = Vector2(110, 300)
 	elif room_index == 6:
 		inventory_manager.record_event("root_observatory_found", "The Rootbound Observatory was reached through the Fivefold Concordance.")
+		player.global_position = Vector2(110, 300)
+	elif room_index == 7:
+		inventory_manager.record_event("first_dawn_vault_found", "The First Dawn Vault opened behind the Starroot Lens and the five companions' joined light.")
 		player.global_position = Vector2(110, 300)
 	else:
 		player.global_position = Vector2(320, 82)
@@ -861,7 +935,7 @@ func _switch_save_slot(slot_number: int) -> void:
 	_close_dialogue()
 	ambience_audio.call("set_room_theme", room_index)
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
-	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 else Vector2(320, 300))
+	player.global_position = Vector2(320, 82) if room_index == 0 else (Vector2(110, 300) if room_index == 2 or room_index == 5 or room_index == 6 or room_index == 7 else Vector2(320, 300))
 	player.velocity = Vector2.ZERO
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
 	ability_cooldown = 0.0
@@ -920,6 +994,9 @@ func _draw() -> void:
 		_draw_silent_conservatory()
 	elif room_index == 6:
 		_draw_root_observatory()
+		_draw_observatory_companion_echoes()
+	elif room_index == 7:
+		_draw_first_dawn_vault()
 	_draw_pickups()
 	_draw_chests()
 	_draw_creatures()
@@ -1221,7 +1298,15 @@ func _draw_companion_animation(creature: Dictionary, p: Vector2, frame: int) -> 
 			draw_line(p + Vector2(-8, 13), p + Vector2(0, 18 + pulse * 2.0), Color("#a18bad"), 1.0)
 
 func _draw_ambient() -> void:
-	if room_index == 6:
+	if room_index == 7:
+		for i in range(22):
+			var drift_x := fposmod(float(i * 29) + ambient_clock * (4.0 + float(i % 4)), 620.0) + 10.0
+			var drift_y := 78.0 + fposmod(float(i * 41) + ambient_clock * (7.0 + float(i % 3)), 250.0)
+			draw_rect(Rect2(drift_x, drift_y, 2, 2), Color("#e2d5b4") if i % 3 == 0 else Color("#aebdd0"))
+		for i in range(5):
+			var ray_x := 100.0 + float(i) * 110.0
+			draw_line(Vector2(ray_x, 50), Vector2(ray_x + sin(ambient_clock * 0.25 + float(i)) * 14.0, 150), Color(0.82, 0.79, 0.68, 0.12), 2.0)
+	elif room_index == 6:
 		for i in range(12):
 			var star_angle := ambient_clock * 0.12 + float(i) * TAU / 12.0
 			var star_x := 320.0 + cos(star_angle) * (95.0 + sin(ambient_clock * 0.6 + float(i)) * 9.0)
@@ -1303,7 +1388,17 @@ func _draw_pickups() -> void:
 		draw_rect(Rect2(point.x - 2, point.y + 2, 4, 2), Color("#4b354f"))
 
 func _draw_puzzles() -> void:
-	if room_index == 6:
+	if room_index == 7:
+		var final_progress := int(inventory_manager.puzzle_states.get("rootbound_final_chord", 0))
+		for i in range(3):
+			var memory_point := Vector2(200 + i * 120, 175)
+			var lit := inventory_manager.has_quest_flag("rootbound_final_chord") or i < final_progress
+			draw_circle(memory_point, 16.0 + sin(ambient_clock * 2.2 + float(i)) * 2.0, Color(0.76, 0.83, 0.9, 0.10))
+			draw_rect(Rect2(memory_point.x - 7, memory_point.y - 16, 14, 32), Color("#3a4054"))
+			draw_rect(Rect2(memory_point.x - 3, memory_point.y - 12, 6, 24), Color("#d7e7ed") if lit else Color("#586073"))
+		if inventory_manager.has_quest_flag("rootbound_final_chord"):
+			draw_circle(Vector2(320, 260), 30.0 + sin(ambient_clock * 2.0) * 3.0, Color(0.82, 0.79, 0.68, 0.16))
+	elif room_index == 6:
 		var observatory_progress := int(inventory_manager.puzzle_states.get("root_observatory_echo", 0))
 		for i in range(3):
 			var point := Vector2(200 + i * 120, 210)
@@ -1314,6 +1409,9 @@ func _draw_puzzles() -> void:
 			draw_rect(Rect2(point.x - 2, point.y - 5, 4, 10), Color("#f0dba8") if active else Color("#343047"))
 		if inventory_manager.has_quest_flag("root_observatory_resonance"):
 			draw_circle(Vector2(320, 280), 26.0 + sin(ambient_clock * 2.5) * 3.0, Color(0.78, 0.69, 0.92, 0.14))
+		if inventory_manager.has_quest_flag("root_observatory_concordance"):
+			draw_rect(Rect2(564, 276, 52, 40), Color("#4a465e"))
+			draw_rect(Rect2(572, 282, 36, 5), Color("#d8c9a5"))
 	elif room_index == 3:
 		for i in range(3):
 			var point := Vector2(200 + i * 120, 210)
@@ -1423,6 +1521,53 @@ func _draw_root_observatory() -> void:
 	draw_rect(Rect2(316, 268, 8, 24), Color("#e6d7ad"))
 	draw_string(ThemeDB.fallback_font, Vector2(275, 326), "STARROOT LENS", HORIZONTAL_ALIGNMENT_CENTER, 90.0, 8, Color("#d5c7ec"))
 
+func _draw_observatory_companion_echoes() -> void:
+	var companion_ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
+	var echo_points := [Vector2(142, 112), Vector2(498, 112), Vector2(142, 250), Vector2(498, 250), Vector2(320, 88)]
+	for i in range(companion_ids.size()):
+		if inventory_manager.relationship_level(companion_ids[i]) < 2:
+			continue
+		var p: Vector2 = echo_points[i]
+		var pulse := sin(ambient_clock * 2.0 + float(i))
+		draw_circle(p, 12.0 + pulse * 2.0, Color(0.72, 0.72, 0.9, 0.10))
+		match companion_ids[i]:
+			"candle_wisp":
+				for spark in range(4):
+					var a := ambient_clock * 1.6 + float(spark) * TAU / 4.0
+					draw_rect(Rect2(p + Vector2(cos(a) * 8.0, sin(a) * 8.0), Vector2(2, 2)), Color("#ffe0a0"))
+				draw_rect(Rect2(p.x - 2, p.y - 5, 4, 10), Color("#e9d8aa"))
+			"hush_moth":
+				var wing := 5.0 + absf(pulse) * 5.0
+				draw_rect(Rect2(p.x - 11, p.y - wing * 0.5, 9, wing), Color("#a998c5"))
+				draw_rect(Rect2(p.x + 2, p.y - wing * 0.5, 9, wing), Color("#c0afd9"))
+				draw_line(p + Vector2(-3, 0), p + Vector2(3, 0), Color("#f0dfb9"), 2.0)
+			"rootling":
+				for root_arm in range(3):
+					var dx := float(root_arm - 1) * 7.0
+					draw_line(p + Vector2(0, 8), p + Vector2(dx, -5.0 - absf(dx)), Color("#8ca878"), 2.0)
+			"stone_listener":
+				draw_arc(p, 7.0 + fposmod(ambient_clock * 8.0, 8.0), 0.0, TAU, 16, Color("#b6c4df"), 1.0)
+				draw_arc(p, 13.0 + fposmod(ambient_clock * 8.0, 8.0), 0.0, TAU, 16, Color(0.65, 0.75, 0.9, 0.35), 1.0)
+			"veil_watcher":
+				draw_line(p + Vector2(-7, -7), p + Vector2(0, 8), Color("#88789f"), 2.0)
+				draw_line(p + Vector2(7, -7), p + Vector2(0, 8), Color("#88789f"), 2.0)
+				draw_rect(Rect2(p.x - 2, p.y - 2, 4, 4), Color("#e8d9ad"))
+	if inventory_manager.has_quest_flag("root_observatory_concordance"):
+		draw_circle(Vector2(320, 280), 42.0 + sin(ambient_clock * 3.0) * 4.0, Color(0.82, 0.77, 0.96, 0.16))
+
+func _draw_first_dawn_vault() -> void:
+	draw_rect(Rect2(0, 48, 640, 312), Color("#171d2b"))
+	for x in range(32, 624, 32):
+		draw_rect(Rect2(x, 72, 2, 248), Color("#30394a"))
+		if x % 64 == 0:
+			draw_rect(Rect2(x + 5, 92, 5, 180), Color("#4b5261"))
+	for y in range(96, 336, 32):
+		draw_rect(Rect2(48, y, 544, 2), Color("#394354"))
+	draw_rect(Rect2(264, 242, 112, 22), Color("#4a4655"))
+	draw_rect(Rect2(280, 234, 80, 8), Color("#b5a88e"))
+	draw_circle(Vector2(320, 230), 26.0 + sin(ambient_clock * 1.5) * 2.0, Color(0.86, 0.78, 0.6, 0.12))
+	draw_string(ThemeDB.fallback_font, Vector2(250, 316), "THE FIRST DAWN", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 9, Color("#d8d2c2"))
+
 func _draw_secret_room() -> void:
 	draw_rect(Rect2(0, 48, 640, 312), Color("#15111f"))
 	for x in range(32, 624, 32):
@@ -1439,6 +1584,13 @@ func _draw_secret_room() -> void:
 	draw_rect(Rect2(576, 286, 32, 3), Color("#80648c"))
 
 func _draw_floor() -> void:
+	if room_index == 7:
+		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#202536"))
+		for y in range(48, 360, TILE):
+			for x in range(0, 640, TILE):
+				var tile_color := Color("#414653") if (x / TILE + y / TILE) % 2 == 0 else Color("#303849")
+				draw_rect(Rect2(x, y, 15, 15), tile_color)
+		return
 	if room_index == 6:
 		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#17172a"))
 		for y in range(48, 360, TILE):
@@ -1473,6 +1625,12 @@ func _draw_floor() -> void:
 				draw_rect(Rect2(x + 7, y + 9, 4, 1), Color("#6d5260"))
 
 func _draw_back_wall() -> void:
+	if room_index == 7:
+		draw_rect(Rect2(0, 0, 640, 48), Color("#171d2b"))
+		for x in range(32, 624, 64):
+			draw_rect(Rect2(x, 7, 30, 34), Color("#454c5b"))
+			draw_rect(Rect2(x + 5, 12, 20, 2), Color("#c2bda9"))
+		return
 	if room_index == 6:
 		draw_rect(Rect2(0, 0, 640, 48), Color("#121222"))
 		for x in range(32, 624, 64):
@@ -1526,7 +1684,12 @@ func _draw_pillars_and_roots() -> void:
 		draw_rect(Rect2(x + 2, 82, 8, 3), Color("#51403f"))
 
 func _draw_props() -> void:
-	if room_index == 6:
+	if room_index == 7:
+		for x in [112, 496]:
+			draw_rect(Rect2(x, 120, 28, 116), Color("#414656"))
+			draw_rect(Rect2(x - 5, 114, 38, 8), Color("#a79d8e"))
+			draw_rect(Rect2(x + 9, 132, 10, 84), Color("#5d6572"))
+	elif room_index == 6:
 		for x in [184, 304, 424]:
 			draw_rect(Rect2(x, 174, 32, 68), Color("#39324d"))
 			draw_rect(Rect2(x + 5, 168, 22, 8), Color("#9a88b5"))
