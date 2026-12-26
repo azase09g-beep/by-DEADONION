@@ -223,7 +223,8 @@ func _process(delta: float) -> void:
 		var cinematic_harmony := 0.0
 		if ending_scene_phase > 0:
 			var scene_root := [1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0][ending_scene_phase]
-			cinematic_harmony = sin(phase * scene_root) * 0.0022 + sin(phase * scene_root * 1.5) * 0.0013
+			var ending_scale := 1.0 if ending_variant == "dawn" else (1.18 if ending_variant == "release" else 1.42)
+			cinematic_harmony = sin(phase * scene_root * ending_scale) * 0.0022 + sin(phase * scene_root * ending_scale * 1.5) * 0.0013
 		var afterglow_tone := (sin(note_phase * 0.18) + sin(note_phase * 0.27)) * 0.003 if theme_room == 10 else 0.0
 		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone + cinematic_harmony + afterglow_tone, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
