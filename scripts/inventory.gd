@@ -18,7 +18,9 @@ const ITEMS := {
 	"rootheart_lantern": {"name": "Rootheart Lantern", "description": "A seed lantern lit by the Rootling's oldest memory.", "kind": "quest", "effect": "Secret keepsake: its glow remembers paths through living stone."},
 	"mothsong_spindle": {"name": "Mothsong Spindle", "description": "A silver spindle wound with a single unbroken note.", "kind": "quest", "effect": "Secret keepsake: it holds the Hush Moth's hidden lullaby."},
 	"silver_fern_heart": {"name": "Silver Fern Heart", "description": "A pale heart-shaped fern pressed between two layers of glass.", "kind": "quest", "effect": "Secret keepsake: it preserves the final chord of the Conservatory."},
-	"hush_bell_fragment": {"name": "Hush Bell Fragment", "description": "A broken bell shard that rings only when the room is empty.", "kind": "quest", "effect": "Secret keepsake: it remembers the companions' joined call."}
+	"hush_bell_fragment": {"name": "Hush Bell Fragment", "description": "A broken bell shard that rings only when the room is empty.", "kind": "quest", "effect": "Secret keepsake: it remembers the companions' joined call."},
+	"fivefold_seed": {"name": "Fivefold Seed", "description": "A seed with five tiny chambers, each holding a different companion's warmth.", "kind": "quest", "effect": "Secret keepsake: it carries the shared rhythm of five trusted presences."},
+	"concordance_compass": {"name": "Concordance Compass", "description": "A small compass whose needle points toward the nearest remembered voice.", "kind": "quest", "effect": "Secret keepsake: it remembers the path made by companions acting together."}
 }
 var items: Array[String] = []
 var equipped: Dictionary = {"charm": "", "focus": "", "cloak": ""}
