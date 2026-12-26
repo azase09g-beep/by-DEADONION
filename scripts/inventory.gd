@@ -5,6 +5,9 @@ const MAX_SLOTS := 6
 const SAVE_SLOT_COUNT := 3
 const SAVE_PREFIX := "user://deadonion_slot_"
 const ITEMS := {
+	"ashglass_heart": {"name": "Ashglass Heart", "description": "A cinder-heart sealed inside smoky violet glass.", "kind": "charm", "effect": "Rare victory relic: steadies the bearer against hostile strikes."},
+	"thornbound_sigil": {"name": "Thornbound Sigil", "description": "A living sigil grown from the Thorn Stalker's crown.", "kind": "focus", "effect": "Rare victory relic: sharpens the timing of active relic casts."},
+	"wraithveil_cloak": {"name": "Wraithveil Cloak", "description": "A pale veil that remembers the shape of the Ash Wraith.", "kind": "cloak", "effect": "Rare victory relic: grants a brief veil-step after an ability."},
 	"sealed_relic": {"name": "Sealed Relic", "description": "A violet seal hums softly. It steadies nearby runes.", "kind": "focus", "effect": "Passive: +8% movement. Active: Seal Unbound reveals inscriptions."},
 	"ash_coin": {"name": "Ashen Coin", "description": "A coin warmed by a forgotten ember.", "kind": "charm", "effect": "Passive: +5% movement. Active: Coinsong marks hidden treasure."},
 	"moon_shard": {"name": "Moon Shard", "description": "A pale crystal that catches absent moonlight.", "kind": "focus", "effect": "Passive: +8% movement. Active: Moon Echo outlines creatures."},
