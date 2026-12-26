@@ -432,7 +432,7 @@ func _show_postgame_section(section: String) -> void:
 			labels = ["BEGIN NEW CYCLE", "BACK", "", "", "", "", "", ""]
 		"stats":
 			var seconds := inventory_manager.stat_value("playtime_seconds")
-			body = "JOURNEY STATISTICS\nRooms discovered: %d / 11\nKeepsakes recorded: %d\nHidden memories: %d / 3\nEndings unlocked: %d / 3\nAfterglow trials: %d / 3\nPost-finale companion moments: %d / 5\nPlay time: %02d:%02d:%02d" % [inventory_manager.stat_value("rooms_discovered"), inventory_manager.stat_value("relics_found"), inventory_manager.stat_value("memories_found"), inventory_manager.stat_value("endings_unlocked"), inventory_manager.stat_value("afterglow_trials"), inventory_manager.stat_value("epilogue_interactions"), int(seconds / 3600), int(seconds / 60) % 60, seconds % 60]
+			body = "JOURNEY STATISTICS\nRooms discovered: %d / 14\nKeepsakes recorded: %d\nHidden memories: %d / 3\nEndings unlocked: %d / 3\nAfterglow trials: %d / 3\nPost-finale companion moments: %d / 5\nNew Game+ chambers: %d / 3\nCompanion trials: %d / 5\nAfterglow guardians resolved: %d\nNew Game+ cycles: %d\nPlay time: %02d:%02d:%02d" % [inventory_manager.stat_value("rooms_discovered"), inventory_manager.stat_value("relics_found"), inventory_manager.stat_value("memories_found"), inventory_manager.stat_value("endings_unlocked"), inventory_manager.stat_value("afterglow_trials"), inventory_manager.stat_value("epilogue_interactions"), inventory_manager.stat_value("ngplus_secret_rooms"), inventory_manager.stat_value("ngplus_companion_quests"), inventory_manager.stat_value("ngplus_bosses"), inventory_manager.new_game_plus_cycle(), int(seconds / 3600), int(seconds / 60) % 60, seconds % 60]
 			labels = ["BACK", "", "", "", "", ""]
 
 		"achievements":
@@ -441,7 +441,8 @@ func _show_postgame_section(section: String) -> void:
 				["first_keepsake", "A SMALL LIGHT"], ["relic_archivist", "RELIC ARCHIVIST"], ["first_memory", "REMEMBERED"],
 				["all_memories", "THREE PROMISES"], ["first_ending", "THE PAGE TURNS"], ["all_endings", "THREE WAYS HOME"],
 				["afterglow_found", "BEYOND THE PAGE"], ["afterglow_trials", "AFTERGLOW TESTED"], ["five_devoted", "FIVE DEVOTED"],
-				["epilogue_circle", "STILL TOGETHER"]
+				["epilogue_circle", "STILL TOGETHER"], ["first_cycle", "SECOND STORY"], ["five_companion_trials", "FIVE PROMISES"],
+				["afterglow_boss", "THE LAST ECHO"], ["two_cycles", "WORLDS WITHIN WORLDS"], ["three_secrets", "HIDDEN HORIZONS"]
 			]
 			var unlocked := 0
 			for achievement in achievement_rows:
@@ -452,11 +453,6 @@ func _show_postgame_section(section: String) -> void:
 			labels = ["BACK", "", "", "", "", ""]
 
 	postgame_text.text = body
-	if section == "main":
-		postgame_action_buttons[6].disabled = not (inventory_manager.has_quest_flag("ending_memory") and inventory_manager.has_quest_flag("ending_release") and inventory_manager.has_quest_flag("ending_secret"))
-	if section == "difficulty":
-		for difficulty_index in range(3):
-			postgame_action_buttons[difficulty_index].disabled = difficulty_index == inventory_manager.difficulty_level()
 	for index in range(postgame_action_buttons.size()):
 		var button := postgame_action_buttons[index]
 		button.text = str(labels[index]) if index < labels.size() else ""
@@ -468,6 +464,10 @@ func _show_postgame_section(section: String) -> void:
 		elif section == "memories" and index < 3:
 			var memory_flags := ["hidden_memory_wisp", "hidden_memory_moth", "hidden_memory_rootkeeper"]
 			button.disabled = not inventory_manager.has_quest_flag(memory_flags[index])
+		elif section == "main" and index == 6:
+			button.disabled = not (inventory_manager.has_quest_flag("ending_memory") and inventory_manager.has_quest_flag("ending_release") and inventory_manager.has_quest_flag("ending_secret"))
+		elif section == "difficulty" and index < 3:
+			button.disabled = index == inventory_manager.difficulty_level()
 
 func _postgame_action(action_index: int) -> void:
 	if action_index < 0 or action_index >= postgame_action_buttons.size():
@@ -540,6 +540,7 @@ func _process(delta: float) -> void:
 			inventory_manager.save_game()
 	if is_instance_valid(postgame_button):
 		postgame_button.visible = _has_named_ending()
+	ngplus_boss_animation += delta
 	ability_cooldown = maxf(0.0, ability_cooldown - delta)
 	ability_effect_time = maxf(0.0, ability_effect_time - delta)
 	treasure_reveal_time = maxf(0.0, treasure_reveal_time - delta)
@@ -714,7 +715,7 @@ func _process(delta: float) -> void:
 	elif room_index == 10 and player.global_position.distance_to(Vector2(580, 300)) < 48.0 and bool(inventory_manager.puzzle_states.get("ngplus_active", false)):
 		message_label.text = "E / TAP — Enter the Fivefold Crossing · Cycle %d" % inventory_manager.new_game_plus_cycle()
 		interact_button.visible = true
-	elif room_index == 11 and _near_any_point([Vector2(120, 180), Vector2(220, 180), Vector2(320, 180), Vector2(420, 180), Vector2(520, 180)], 32.0):
+	elif room_index == 11 and _near_any_point([Vector2(120, 180), Vector2(208, 180), Vector2(220, 180), Vector2(232, 180), Vector2(320, 180), Vector2(420, 180), Vector2(520, 180)], 32.0):
 		message_label.text = "E / TAP — Begin a companion memory trial"
 		interact_button.visible = true
 	elif room_index == 11 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
@@ -1159,9 +1160,16 @@ func _try_room_interaction() -> bool:
 			else:
 				message_label.text = "Five companion trials remain. The orchard is still folded."
 			return true
+		var moth_runes := [Vector2(208, 180), Vector2(220, 180), Vector2(232, 180)]
+		for rune_index in range(moth_runes.size()):
+			if pos.distance_to(moth_runes[rune_index]) < 19.0:
+				_advance_ngplus_moth_trial(rune_index)
+				return true
 		var companion_points := [Vector2(120, 180), Vector2(220, 180), Vector2(320, 180), Vector2(420, 180), Vector2(520, 180)]
 		var companion_ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
 		for companion_index in range(companion_points.size()):
+			if companion_index == 1:
+				continue
 			if pos.distance_to(companion_points[companion_index]) < 32.0:
 				_complete_ngplus_companion_trial(companion_ids[companion_index])
 				return true
@@ -1713,6 +1721,27 @@ func _try_interact() -> void:
 	elif room_index < 7 and player.global_position.distance_to(Vector2(320, 65)) < 58.0:
 		_change_room(1 if room_index == 2 else 1 - room_index)
 
+func _advance_ngplus_moth_trial(rune_index: int) -> void:
+	if inventory_manager.has_quest_flag("ngplus_companion_hush_moth"):
+		message_label.text = "Hush Moth's three-wing memory is already restored."
+		return
+	var sequence := [2, 0, 1]
+	var progress := int(inventory_manager.puzzle_states.get("ngplus_quest_hush_moth", 0))
+	if rune_index == sequence[clampi(progress, 0, 2)]:
+		progress += 1
+		inventory_manager.puzzle_states["ngplus_quest_hush_moth"] = progress
+		inventory_manager.save_game()
+		message_label.text = "Hush Moth catches the echo. %d / 3" % progress
+		if progress >= 3:
+			inventory_manager.record_event("ngplus_companion_hush_moth", "Hush Moth completed its unique three-wing echo sequence in the Fivefold Crossing.")
+			message_label.text = "HUSH MOTH'S MEMORY RESTORED — right, left, centre."
+	else:
+		inventory_manager.puzzle_states["ngplus_quest_hush_moth"] = 0
+		inventory_manager.save_game()
+		message_label.text = "The wing echoes scatter. Follow right, left, centre."
+	ambience_audio.call("play_sfx", "moth_echo")
+	queue_redraw()
+
 func _all_ngplus_companion_quests_complete() -> bool:
 	for companion_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
 		if not inventory_manager.has_quest_flag("ngplus_companion_" + companion_id):
@@ -1728,8 +1757,6 @@ func _complete_ngplus_companion_trial(companion_id: String) -> void:
 	var required := 1
 	match companion_id:
 		"candle_wisp":
-			required = 3
-		"hush_moth":
 			required = 3
 		"rootling":
 			required = 2
