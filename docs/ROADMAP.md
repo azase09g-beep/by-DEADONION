@@ -128,3 +128,18 @@ Only source-level implementation is marked complete. Runtime verification remain
 - [x] Save migration and room-index compatibility extended to fourteen rooms without changing the three-slot / six-cell limits
 - [ ] Verify all New Game+ routes, companion trials, difficulty patterns and reward persistence in Godot Editor
 - [ ] Test old save migration and all three save slots on Android
+
+
+## Milestone 7 — Title screen, cycle journal and Sixth Light
+- [x] Launch title screen with three-slot selection, Continue, New Game and gated New Game+
+- [x] Confirm-before-reset for New Game; reset only the selected slot
+- [x] Preserve original endings, hidden memories, relics, equipment, bonds, journal and achievements between NG+ cycles
+- [x] Separate New Game+ task journal with companion, mirror and guardian hints
+- [x] Three guardian pattern variants layered over Story / Standard / Eclipse difficulty
+- [x] Five distinct companion blessings with pixel overlays and persistent reward shards
+- [x] Sixth Light secret ending gated behind the third cycle and full postgame completion
+- [x] Add the Sixth Light to the ending gallery and achievements
+- [ ] Verify all 14 room transitions in Godot Editor
+- [ ] Test old-save migration and all three save slots in Godot Editor
+- [ ] Test title-screen scaling, journal scrolling and touch input on Android
+- [ ] Run Godot parser/runtime and Android export checks
