@@ -2316,6 +2316,9 @@ func _draw_afterglow_chamber() -> void:
 	draw_rect(Rect2(298, 178, 44, 18), Color("#c3a7d3"))
 	draw_rect(Rect2(310, 166, 20, 12), Color("#f0d9a8"))
 	draw_circle(Vector2(320, 174), 42.0 + sin(ambient_clock) * 3.0, Color(0.78, 0.66, 0.92, 0.09))
+	draw_rect(Rect2(20, 274, 40, 52), Color("#3d344b"))
+	draw_rect(Rect2(26, 280, 28, 46), Color("#191622"))
+	draw_rect(Rect2(32, 296, 4, 4), Color("#d8c3e7"))
 	draw_string(ThemeDB.fallback_font, Vector2(250, 292), "AFTERGLOW", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 11, Color("#e0cde9"))
 	draw_string(ThemeDB.fallback_font, Vector2(245, 318), "A ROOM BEYOND THE LAST PAGE", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 8, Color("#a99ab8"))
 
@@ -2334,6 +2337,13 @@ func _draw_unwritten_room() -> void:
 	draw_circle(Vector2(320, 190), 38.0 + sin(ambient_clock * 1.1) * 3.0, Color(0.88, 0.82, 0.68, 0.10))
 	if inventory_manager.has_quest_flag("rootbound_ending_complete"):
 		draw_string(ThemeDB.fallback_font, Vector2(250, 270), "THE END", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 12, Color("#e9d9b5"))
+		draw_rect(Rect2(556, 264, 52, 62), Color("#3d344b"))
+		draw_rect(Rect2(562, 270, 40, 56), Color("#78618d"))
+		draw_rect(Rect2(568, 276, 28, 50), Color("#171522"))
+		draw_rect(Rect2(578, 294, 4, 4), Color("#ead7a5"))
+		draw_string(ThemeDB.fallback_font, Vector2(548, 258), "AFTERGLOW", HORIZONTAL_ALIGNMENT_CENTER, 68.0, 7, Color("#d9c4e8"))
+	draw_rect(Rect2(20, 278, 34, 48), Color("#343040"))
+	draw_rect(Rect2(25, 284, 24, 42), Color("#191622"))
 	draw_string(ThemeDB.fallback_font, Vector2(246, 326), "THE UNWRITTEN ROOM", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 9, Color("#d8d2c2"))
 
 func _draw_secret_room() -> void:
