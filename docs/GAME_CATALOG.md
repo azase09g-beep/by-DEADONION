@@ -1,0 +1,223 @@
+# DEADONION — полный игровой каталог
+
+> Справочник сверяется с `scripts/main.gd` и `scripts/inventory.gd` ветки `main`. Условия ниже отражают текущую реализацию исходников. Если точка получения не найдена, это прямо отмечено, а не заменено догадкой.
+
+**Обновлено:** 27 декабря 2026  
+**Проверенная версия исходников на момент подготовки:** `main`  
+**Реестр предметов:** 41 записей · **Комнаты:** 22 · **Спутники:** 5 · **Враждебные вида:** 3 · **Боссы:** 6
+
+## 1. Предметы и реликвии
+
+Сумка ограничена шестью ячейками. Экипировка имеет три слота: charm, focus, cloak. Пассивный бонус скорости суммируется по экипированным предметам с общим пределом +35%. Активные способности доступны только у соответствующих экипируемых реликвий.
+
+| ID в сохранении | Название | Тип | Эффект из реестра | Как получить / условие |
+|---|---|---|---|---|
+| `ashglass_heart` | **Ashglass Heart** | амулет | Rare victory relic: steadies the bearer against hostile strikes. | В текущем `main.gd` не найдено активного подбора или наградного триггера; предмет присутствует в реестре данных. |
+| `thornbound_sigil` | **Thornbound Sigil** | фокус | Rare victory relic: sharpens the timing of active relic casts. | В текущем `main.gd` не найдено активного подбора или наградного триггера; предмет присутствует в реестре данных. |
+| `wraithveil_cloak` | **Wraithveil Cloak** | плащ | Rare victory relic: grants a brief veil-step after an ability. | В текущем `main.gd` не найдено активного подбора или наградного триггера; предмет присутствует в реестре данных. |
+| `verdant_heart` | **Verdant Heart** | амулет | Arena victory relic: its quiet pulse strengthens the bearer. | Победа над THE ROOT-CROWNED (комната 15); награда ожидает получения у печати арены, если сумка заполнена. |
+| `prism_of_silence` | **Prism of Silence** | фокус | Arena victory relic: a shard of the Abbess’s reflected memory. | Победа над THE MIRROR ABBESS (комната 16); награда ожидает получения у печати арены, если сумка заполнена. |
+| `eclipse_mantle` | **Eclipse Mantle** | плащ | Arena victory relic: a mantle woven from the edge of the eclipse. | Победа над THE ECLIPSE SERAPH (комната 17); награда ожидает получения у печати арены, если сумка заполнена. |
+| `root_crown_essence` | **Crownroot Essence** | амулет | Equipped passive: +10% movement speed; shares the charm slot. | Безупречная победа над THE ROOT-CROWNED; отдельная награда арены. |
+| `abbess_reflection` | **The Abbess’s True Reflection** | фокус | Equipped passive: +8% movement speed; shares the focus slot. | Безупречная победа над THE MIRROR ABBESS; отдельная награда арены. |
+| `seraph_starheart` | **Seraph Starheart** | плащ | Equipped passive: +15% movement speed; shares the cloak slot. | Безупречная победа над THE ECLIPSE SERAPH; отдельная награда арены. |
+| `crownroot_tear` | **Crownroot Tear** | амулет | Rare post-arena relic: a quiet pulse strengthens the bearer after a flawless strike. | Завершить рунное испытание комнаты 18: ЛЕВО → ЦЕНТР → ПРАВО; затем взаимодействовать с центральной печатью. |
+| `abbess_mirrorheart` | **Abbess Mirrorheart** | фокус | Rare post-arena relic: reveals a brief glimmer after a successful dodge. | Завершить рунное испытание комнаты 19: ПРАВО → ЛЕВО → ЦЕНТР; затем взаимодействовать с центральной печатью. |
+| `seraph_choir_ember` | **Seraph Choir Ember** | плащ | Rare post-arena relic: leaves a short veil of starlight after an ability. | Завершить рунное испытание комнаты 20: ЦЕНТР → ПРАВО → ЛЕВО; затем взаимодействовать с центральной печатью. |
+| `crownroot_warden` | **Crownroot Warden** | амулет | Secret boss relic: +12% movement speed. | Победить CROWNROOT WARDEN в комнате 18. |
+| `glass_choir_matron` | **Glass Choir Matron** | фокус | Secret boss relic: +12% movement speed. | Победить GLASS CHOIR MATRON в комнате 19. |
+| `nullstar_archon` | **Nullstar Archon** | плащ | Secret boss relic: +12% movement speed. | Победить NULLSTAR ARCHON в комнате 20. |
+| `triune_coda` | **Triune Coda** | фокус | Exclusive gallery reward: +12% movement speed and a permanent record of the three secret endings. | Победить всех трёх секретных боссов; награда открывается автоматически при регистрации всех трёх их концовок. |
+| `threefold_seal` | **Threefold Seal** | амулет | Exclusive gallery reward: +10% movement speed; its mark opens the fourth page. | Победить всех трёх секретных боссов; выдаётся вместе с Triune Coda. |
+| `unwritten_star` | **Unwritten Star** | плащ | Fourth ending keepsake: +18% movement speed. | Открыть четвёртую страницу после трёх секретных концовок и полностью пересмотреть сцену THE UNWRITTEN STAR. |
+| `witness_lantern` | **Witness Lantern** | фокус | Final chamber keepsake: +12% movement speed when equipped. | Завершить три испытания в The Unwritten Throne и полностью пересмотреть финальную сцену THE FIRST WITNESS. |
+| `sealed_relic` | **Sealed Relic** | фокус | Passive: +8% movement. Active: Seal Unbound reveals inscriptions. | Подбор в The Hollow Sanctum (комната 0). |
+| `ash_coin` | **Ashen Coin** | амулет | Passive: +5% movement. Active: Coinsong marks hidden treasure. | Подбор в The Hollow Sanctum (комната 0). |
+| `moon_shard` | **Moon Shard** | фокус | Passive: +8% movement. Active: Moon Echo outlines creatures. | Подбор в The Rootbound Vestibule (комната 1). |
+| `root_key` | **Rootbound Key** | сюжетный предмет | Reveals the sealed passage. | Подбор в The Rootbound Vestibule (комната 1); открывает проход в Veiled Reliquary. |
+| `old_charm` | **Old Charm** | амулет | Passive: +5% movement. Active: Quiet Ward reveals runes. | Подбор в The Rootbound Vestibule (комната 1). |
+| `ember_locket` | **Ember Locket** | амулет | Passive: +15% movement. Active: Ember Heart grants a speed surge. | Содержимое сундука Sanctum Cache в The Hollow Sanctum. |
+| `dusk_focus` | **Dusk Focus** | фокус | Passive: +8% movement. Active: Dusk Map outlines creature paths. | Содержимое сундука Root Cache в The Rootbound Vestibule. |
+| `rootweave_cloak` | **Rootweave Mantle** | плащ | Passive: +15% movement. Active: Mothstep grants a swift passage. | Содержимое сундука Reliquary Cache в The Veiled Reliquary. |
+| `dewglass_seed` | **Dewglass Seed** | сюжетный предмет | Secret keepsake: its light records the Root Hollow's quiet growth. | Подбор в Silent Conservatory после открытия скрытой оранжереи и проявления Silent Bloom. |
+| `echo_thimble` | **Echo Thimble** | сюжетный предмет | Secret keepsake: it preserves a fragment of the Hush Moth's song. | Подбор в Silent Conservatory после открытия скрытой оранжереи и проявления Silent Bloom. |
+| `rootheart_lantern` | **Rootheart Lantern** | сюжетный предмет | Secret keepsake: its glow remembers paths through living stone. | После совместного испытания Root Ward + Echo Chime в Root Hollow. |
+| `mothsong_spindle` | **Mothsong Spindle** | сюжетный предмет | Secret keepsake: it holds the Hush Moth's hidden lullaby. | После совместного испытания Root Ward + Echo Chime в Root Hollow. |
+| `silver_fern_heart` | **Silver Fern Heart** | сюжетный предмет | Secret keepsake: it preserves the final chord of the Conservatory. | После загадки Glass Leaf Memory в Root Hollow. |
+| `hush_bell_fragment` | **Hush Bell Fragment** | сюжетный предмет | Secret keepsake: it remembers the companions' joined call. | После загадки Glass Leaf Memory в Root Hollow. |
+| `fivefold_seed` | **Fivefold Seed** | сюжетный предмет | Secret keepsake: it carries the shared rhythm of five trusted presences. | После Fivefold Concordance в Root Hollow. |
+| `concordance_compass` | **Concordance Compass** | сюжетный предмет | Secret keepsake: it remembers the path made by companions acting together. | После Fivefold Concordance в Root Hollow. |
+| `starroot_lens` | **Starroot Lens** | сюжетный предмет | Secret keepsake: it reveals the quiet geometry of the Rootbound Observatory. | После резонанса трёх столпов в Rootbound Observatory: ЛЕВО → ПРАВО → ЦЕНТР. |
+| `nightroot_crown` | **Nightroot Crown** | сюжетный предмет | Secret keepsake: it remembers the five companions’ vigil. | После Concordance Pulse пяти доверенных спутников, в First Dawn Vault. |
+| `first_dawn_seed` | **First Dawn Seed** | сюжетный предмет | Secret keepsake: it carries the opening note of the final theme. | После Concordance Pulse пяти доверенных спутников, в First Dawn Vault. |
+| `last_star_fragment` | **Last Star Fragment** | сюжетный предмет | Secret keepsake: it completes the First Dawn Vault’s memory chord. | После последовательности камней памяти в First Dawn Vault: ЦЕНТР → ЛЕВО → ПРАВО. |
+| `keeper_thread` | **Keeper Thread** | сюжетный предмет | Secret keepsake: it binds the five companion seals into one memory. | После Fivefold Trial Rootkeeper в The Keeper’s Wake. |
+| `dawn_remnant` | **Dawn Remnant** | сюжетный предмет | Secret keepsake: proof that the first journey reached its ending. | После записи первой концовки в The Unwritten Room. |
+
+### Активные способности экипируемых реликвий
+
+| Предмет | Активная способность | Действие |
+|---|---|---|
+| Ember Locket | Ember Heart | Кратковременный рывок скорости. |
+| Ashen Coin | Coinsong | Помечает ближайшие скрытые сокровища. |
+| Old Charm | Quiet Ward | Проявляет слабые руны. |
+| Sealed Relic | Seal Unbound | Проявляет надписи. |
+| Moon Shard | Moon Echo | Подсвечивает ближайших существ. |
+| Dusk Focus | Dusk Map | Показывает следы существ. |
+| Rootweave Mantle | Mothstep | Кратковременное ускорение/быстрый проход. |
+
+**Важно о каталоге:** три предмета Ashglass Heart, Thornbound Sigil и Wraithveil Cloak есть в реестре `ITEMS`, но для них не найден действующий путь выдачи в текущем `main.gd`. Они перечислены, чтобы не потерять данные, но пока не считаются гарантированно доступными в прохождении.
+
+## 2. Существа и спутники
+
+Пять дружелюбных существ создаются в начале игры и сохраняют открытие в журнале. Первое наблюдение фиксируется, когда игрок подходит достаточно близко. Уровни отношений: Unknown (0), Familiar (1), Trusted (2), Devoted (3). Доверенные существа могут следовать за магом и участвовать в совместных испытаниях.
+
+| ID | Существо | Первая область | Поведение в коде | Роль / особые условия |
+|---|---|---|---|---|
+| `candle_wisp` | **Candle Wisp** | The Hollow Sanctum (0) | Парит вокруг точки появления, оставляет искры. | Хранит тему тепла; NG+ испытание — три ember-маркера; благословение Ember Orbit. |
+| `hush_moth` | **Hush Moth** | The Hollow Sanctum (0) | Летает по широкой орбите и отдаляется при приближении игрока. | Связана с тишиной и эхом; NG+ последовательность ПРАВО → ЛЕВО → ЦЕНТР; Wing Trail. |
+| `rootling` | **Rootling** | The Rootbound Vestibule (1) | Двигается вдоль корневой дорожки, отступает при слишком близком подходе; при доверии следует за игроком. | Участвует в Root Ward; для NG+ личного испытания нужен Trusted (уровень 2); Rootstep. |
+| `stone_listener` | **Stone Listener** | The Veiled Reliquary (2) | При приближении медленно подходит к игроку и реагирует кольцами слуха. | Его NG+ испытание требует сначала пройти три огня Afterglow; Resonance Pulse. |
+| `veil_watcher` | **Veil Watcher** | The Veiled Reliquary (2) | Почти неподвижно наблюдает из тени, отступает при сближении. | Подсказывает скрытый проход из Rain Archive; в NG+ ждёт восстановления памяти Candle Wisp; Veil Afterimage. |
+
+### Система спутников
+- Положительные ответы в диалогах повышают доверие; уровни и выборы сохраняются в активном слоте.
+- При Familiar существо начинает вести себя дружелюбнее; при Trusted/Devoted может следовать за магом.
+- У каждого спутника есть отдельные диалоги, визуальные состояния, звуковые ответы и личное воспоминание.
+- Все пять нужны для Concordance Pulse и некоторых поздних испытаний.
+- NG+ награды: Ember Orbit, Wing Trail, Rootstep, Resonance Pulse, Veil Afterimage.
+
+## 3. Враждебные существа
+
+В текущем коде есть три вида противников, размещённые в шести комнатных экземплярах. Побеждённые враги отмечаются флагами `enemy_defeated_<id>`.
+
+| Вид | Экземпляры / комнаты | HP при создании | Поведение и атака |
+|---|---|---:|---|
+| **Hollowling** | `hollowling_03` (Echo Gallery, 3), `hollowling_06` (Rootbound Observatory, 6) | 3 | Преследует игрока; на близкой дистанции готовит короткий рывок. |
+| **Thorn Stalker** | `thorn_stalker_04` (Rain Archive, 4), `thorn_stalker_07` (First Dawn Vault, 7) | 4 | Преследует игрока и выпускает направленный шип. |
+| **Ash Wraith** | `ash_wraith_05` (Silent Conservatory, 5), `ash_wraith_08` (The Keeper’s Wake, 8) | 3 / 4 | Преследует и совершает скачок к позиции игрока. |
+
+Враг начинает действовать при приближении. Для Thorn Stalker есть отдельный летящий снаряд; у Ash Wraith — скачок к рассчитанной точке. Повторный запуск комнаты не возвращает врага, если его флаг победы сохранён.
+
+## 4. Все комнаты
+
+Индексы — значения `ROOM_NAMES` и `room_index` в игре. Некоторые области открываются только через сюжетные флаги, загадки или New Game+.
+
+| № | Комната | Назначение | Условие доступа / ключевое открытие |
+|---:|---|---|---|
+| 0 | **The Hollow Sanctum** | Стартовая область, алтарь, первый сундук, Candle Wisp и Hush Moth. | Начало новой игры. |
+| 1 | **The Rootbound Vestibule** | Центральный ранний узел, Rootling, второй сундук. | Выход из стартовой комнаты. |
+| 2 | **The Veiled Reliquary** | Тайная ранняя комната, Stone Listener, Veil Watcher и сундук. | Rootbound Key открывает проход из комнаты 1. |
+| 3 | **The Echo Gallery** | Колокольная загадка и первый Hollowling. | Боковой проход из Rootbound Vestibule. |
+| 4 | **The Rain Archive** | Зеркальная загадка и Thorn Stalker. | Решить колокольную загадку в Echo Gallery: ПРАВО → ЛЕВО → ЦЕНТР. |
+| 5 | **The Silent Conservatory** | Silent Bloom, Ash Wraith и ранние памятные предметы. | Найти скрытый шов в Rain Archive после подсказки Veil Watcher. |
+| 6 | **The Rootbound Observatory** | Звёздные столпы и Hollowling. | Завершить Fivefold Concordance в Root Hollow. |
+| 7 | **The First Dawn Vault** | Пять спутников, скрытые воспоминания и Thorn Stalker. | Starroot Lens + Concordance Pulse всех пяти доверенных спутников. |
+| 8 | **The Keeper’s Wake** | Rootkeeper, пять печатей и Ash Wraith. | Открывается после воспоминаний First Dawn Vault. |
+| 9 | **The Unwritten Room** | Выбор первой концовки и Dawn Remnant. | Открывается после откровения Rootkeeper. |
+| 10 | **The Afterglow Chamber** | Послесюжетная страница и три испытания Afterglow. | После первой записанной концовки. |
+| 11 | **The Fivefold Crossing** | Пять личных NG+ испытаний спутников. | New Game+ после всех трёх основных концовок. |
+| 12 | **The Mirror Orchard** | Зеркальная последовательность. | Все пять NG+ испытаний спутников. |
+| 13 | **The Heart of Afterglow** | Финальный страж NG+ и Afterglow Crown. | Зеркала комнаты 12: ПРАВО → ЛЕВО → ЦЕНТР. |
+| 14 | **The Sixth Light Sanctum** | Поздняя область шестого света и путь к аренам. | Третий цикл и выполнение всех NG+ требований, включая испытания, три тайные комнаты, Afterglow page и стража. |
+| 15 | **The Root Cathedral** | Арена THE ROOT-CROWNED. | Проход из Sixth Light Sanctum после появления `sixth_light_scene_seen`. |
+| 16 | **The Glass Ossuary** | Арена THE MIRROR ABBESS. | Победа в Root Cathedral открывает следующий проход. |
+| 17 | **The Eclipse Crucible** | Арена THE ECLIPSE SERAPH. | Победа в Glass Ossuary открывает следующий проход. |
+| 18 | **The Crownroot Reliquary** | Тайная камера CROWNROOT WARDEN. | Победить THE ROOT-CROWNED; скрытый портал арены ведёт в эту комнату. |
+| 19 | **The Shattered Reflection** | Тайная камера GLASS CHOIR MATRON. | Победить THE MIRROR ABBESS. |
+| 20 | **The Starless Choir** | Тайная камера NULLSTAR ARCHON и портал к четвёртой странице. | Победить THE ECLIPSE SERAPH. |
+| 21 | **The Unwritten Throne** | THE FIRST WITNESS и три рунических воспоминания. | Полностью пройти сцену четвёртой концовки THE UNWRITTEN STAR. |
+
+## 5. Загадки, последовательности и награды
+
+| Область | Загадка / последовательность | Условие | Результат |
+|---|---|---|---|
+| Echo Gallery (3) | Колокола: **ПРАВО → ЛЕВО → ЦЕНТР** | Ввести без ошибки; прогресс сохраняется. | Открывает Rain Archive. |
+| Rain Archive (4) | Зеркала: **ЦЕНТР → ПРАВО → ЛЕВО** | Решить после колоколов. | Запись в журнал и скрытый путь к Conservatory с подсказкой Watcher. |
+| Silent Conservatory (5) | Rootling + Hush Moth | Получить доверие обоих и взаимодействовать с живой стеной / Silent Bloom. | Root Hollow, Dewglass Seed, Echo Thimble. |
+| Root Hollow | Root Ward → Echo Chime | Rootling и Hush Moth должны быть Trusted; активировать способности в указанном порядке. | Rootheart Lantern, Mothsong Spindle. |
+| Root Hollow | Glass Leaf Memory: **ПРАВО → ЛЕВО → ЦЕНТР** | Завершить первое совместное испытание. | Silver Fern Heart, Hush Bell Fragment. |
+| Root Hollow | Fivefold Concordance: **ПРАВО → ЦЕНТР → ЛЕВО** | Нужны три доверенных спутника. | Fivefold Seed, Concordance Compass; путь к Observatory. |
+| Rootbound Observatory (6) | Столпы: **ЛЕВО → ПРАВО → ЦЕНТР** | Активировать три звёздных столпа. | Starroot Lens. |
+| Observatory → First Dawn Vault | Concordance Pulse | Starroot Lens и Trusted-отношения со всеми пятью спутниками. | Открывает First Dawn Vault; Nightroot Crown и First Dawn Seed. |
+| First Dawn Vault (7) | Камни памяти: **ЦЕНТР → ЛЕВО → ПРАВО** | После Concordance Pulse. | Last Star Fragment; открывается путь к Keeper’s Wake. |
+| The Keeper’s Wake (8) | Печати: **Wisp → Rootling → Watcher → Moth → Listener** | Все пять спутников должны быть Trusted. | Rootkeeper раскрывает природу пяти воспоминаний; Keeper Thread. |
+| The Unwritten Room (9) | Выбор концовки | Первая концовка доступна после Rootkeeper. Тайная требует все три скрытые памяти и Rootkeeper’s vow. | The First Dawn / The Returning Voices / The Unwritten Keeper. |
+| Afterglow Chamber (10) | Три послесюжетных испытания | Испытания света, связей спутников и финальной страницы; для последнего нужны все три основные концовки и скрытые памяти. | Путь в New Game+. |
+| Fivefold Crossing (11) | Пять персональных испытаний | Все пять спутников; индивидуальные условия перечислены в NG+ журнале. | Пять благословений и путь к Mirror Orchard. |
+| Mirror Orchard (12) | **ПРАВО → ЛЕВО → ЦЕНТР** | Все пять личных испытаний NG+. | Открывает Heart of Afterglow. |
+| Heart of Afterglow (13) | Последовательность стража | 3/4/5 рун для Story/Standard/Eclipse; паттерн также меняется по циклу. | Afterglow Crown и shard цикла. |
+| Sixth Light Sanctum (14) | Финальная проверка цикла | Цикл 3+, три NG+ комнаты, пять личных квестов, зеркала, Afterglow page, страж, три основных концовки и все скрытые памяти; также должны быть сохранены мета-флаги открытия комнат и спутников по циклам. | Sixth Light. |
+| The Crownroot Reliquary (18) | **ЛЕВО → ЦЕНТР → ПРАВО** | После победы над Root-Crowned. | Crownroot Tear. |
+| The Shattered Reflection (19) | **ПРАВО → ЛЕВО → ЦЕНТР** | После победы над Mirror Abbess. | Abbess Mirrorheart. |
+| The Starless Choir (20) | **ЦЕНТР → ПРАВО → ЛЕВО** | После победы над Eclipse Seraph. | Seraph Choir Ember. |
+| The Unwritten Throne (21) | Root: **ЛЕВО → ПРАВО → ЦЕНТР**; Reflection: **ЦЕНТР → ЛЕВО → ПРАВО → ЦЕНТР**; Star: **ПРАВО → ЦЕНТР → ЛЕВО → ПРАВО → ЛЕВО** | Доступ после четвёртой концовки; неверный символ сбрасывает текущую последовательность. | После трёх испытаний First Witness открывает финальную сцену и Witness Lantern. |
+
+## 6. Боссы и стражи
+
+### Главные боссы арен
+
+| Босс | Арена | Фазы | Атаки | Обычная награда | Безупречная награда |
+|---|---|---:|---|---|---|
+| **THE ROOT-CROWNED** | The Root Cathedral (15) | 3 обычные + условная секретная четвёртая | Root Bloom, Root Lash, Seedfall | Verdant Heart | Crownroot Essence |
+| **THE MIRROR ABBESS** | The Glass Ossuary (16) | 3 обычные + условная секретная четвёртая | Mirror Lance, Mirror Split, Shard Rain | Prism of Silence | The Abbess’s True Reflection |
+| **THE ECLIPSE SERAPH** | The Eclipse Crucible (17) | 3 обычные + условная секретная четвёртая | Eclipse Wave, Cross, Starfall | Eclipse Mantle | Seraph Starheart |
+
+Доступ к следующей арене и соответствующей тайной камере открывается после победы над текущим боссом. Безупречный трофей связан с тем, что игрок не получил урон во время боя; точное состояние хранится в логике боя.
+
+### Секретные боссы
+
+| Босс | Камера | HP / фазы | Атаки | Награда за победу |
+|---|---|---|---|---|
+| **CROWNROOT WARDEN** | The Crownroot Reliquary (18) | 12 HP, 3 фазы: >8, >4, затем финальная | Crown Bloom, Thorn Arc, Root Cage | Предмет Crownroot Warden + концовка The Root Remembers |
+| **GLASS CHOIR MATRON** | The Shattered Reflection (19) | 12 HP, 3 фазы | Glass Chorus, Mirror Step, Shard Hymn | Предмет Glass Choir Matron + The Last True Reflection |
+| **NULLSTAR ARCHON** | The Starless Choir (20) | 12 HP, 3 фазы | Null Pulse, Void Orbit, Starfall | Предмет Nullstar Archon + The Quiet Between Stars |
+
+После победы в тайной камере появляется трёхрунное испытание; только после него можно забрать отдельную редкую реликвию камеры. Если сумка заполнена, награда остаётся ожидающей у центральной печати.
+
+### Страж New Game+
+
+**THE LAST ECHO / Afterglow Guardian** — символическое испытание, а не один из трёх боссов арен. Последовательность зависит от сложности (Story, Standard, Eclipse) и варианта цикла. Победа открывает Afterglow Crown и один shard текущего цикла.
+
+## 7. Концовки и повторный просмотр
+
+В игре есть две связанные, но разные сюжетные линии концовок.
+
+### Первая история — Rootkeeper
+| Концовка | Флаг сохранения | Условие | Содержание |
+|---|---|---|---|
+| **The First Dawn** | `ending_memory` | Завершить путь Rootkeeper и выбрать сохранение воспоминаний. | Маг несёт память пяти спутников дальше. |
+| **The Returning Voices** | `ending_release` | Завершить путь Rootkeeper и выбрать возвращение голосов миру. | Спутники становятся частью света и звуков мира. |
+| **The Unwritten Keeper** | `ending_secret` | Найти три скрытые памяти и принять Rootkeeper’s Secret Vow. | Тайная версия завершения с новым светом за пределами карты. |
+
+Три названные концовки нужны для New Game+. Они сохраняются отдельно и могут быть открыты в одном слоте.
+
+### Секретная история трёх камер
+| Сцена | Флаг галереи | Условие открытия | Повтор |
+|---|---|---|---|
+| **The Root Remembers** | `secret_ending_crownroot` | Победить CROWNROOT WARDEN. | Да, 9 секунд. |
+| **The Last True Reflection** | `secret_ending_glass_choir` | Победить GLASS CHOIR MATRON. | Да, 9 секунд. |
+| **The Quiet Between Stars** | `secret_ending_nullstar` | Победить NULLSTAR ARCHON. | Да, 9 секунд. |
+| **The Unwritten Star** | `secret_ending_fourth_unlocked` / завершение `secret_ending_fourth_complete` | Открывается после трёх предыдущих секретных концовок; четвёртая сцена длится 18 секунд. | Да, пять этапов. |
+| **The First Witness** | `unwritten_witness_complete` | Завершить три испытания Unwritten Throne и финальную сцену; сцена длится 22 секунды. | Да, шесть этапов. |
+
+За все три первые секретные концовки выдаются Triune Coda и Threefold Seal. Полный просмотр The Unwritten Star даёт Unwritten Star; полный просмотр The First Witness — Witness Lantern. Если сумка полна, предмет сохраняется как ожидающая награда.
+
+### The Sixth Light
+Флаг — `ending_cycle_secret`. Это отдельная финальная сцена New Game+, а не один из пяти пунктов текущей галереи секретных камер. Требует цикл 3+, все три основные Rootkeeper-концовки, все скрытые воспоминания, пять NG+ испытаний, три NG+ комнаты, Mirror Orchard, Afterglow page и победу над стражем; дополнительно проверяются сохранённые мета-открытия всех комнат и спутников в циклах.
+
+## 8. Сохранение и прогресс
+
+- Три независимых слота; сумка — шесть ячеек.
+- Флаги комнат, врагов, сундуков, отношений, загадок, наград и концовок сохраняются на слот.
+- Неверный ответ в большинстве последовательностей сбрасывает текущий прогресс, но не удаляет уже завершённые испытания.
+- Старое сохранение переносится в слот 1.
+- Индекс комнаты должен поддерживать весь диапазон 0–21. Исправление загрузчика в этой версии документации устраняет старое ограничение, которое отбрасывало комнату 21 при загрузке сохранения.
+
+## 9. Проверка и точность каталога
+
+**Проверено по исходникам:** 41 запись `ITEMS`; 22 названия комнат; пять дружелюбных существ; три вида противников (шесть размещённых экземпляров); три босса арен; три секретных босса; три основные концовки, три концовки секретных боссов, четвёртая сцена, сцена Первого Свидетеля и отдельная Sixth Light.
+
+**Не подтверждено запуском:** Godot Editor parse, реальный игровой маршрут от начала до конца, баланс боёв, фактическое выпадение предметов на устройстве, сохранение/загрузка всех трёх слотов на Android. Документация не подменяет runtime-тестирование.
+
+**Правило дальнейшего ведения:** при добавлении любого предмета, существа, комнаты, босса, загадки или концовки обновлять этот каталог и основную [GAME_WIKI.md](GAME_WIKI.md). Не помечать как доступное то, для чего в исходниках нет пути открытия или выдачи.
