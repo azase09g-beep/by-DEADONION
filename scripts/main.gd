@@ -2,7 +2,7 @@ extends Node2D
 
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
-const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow", "The Sixth Light Sanctum", "The Root Cathedral", "The Glass Ossuary", "The Eclipse Crucible", "The Crownroot Reliquary", "The Shattered Reflection", "The Starless Choir"]
+const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow", "The Sixth Light Sanctum", "The Root Cathedral", "The Glass Ossuary", "The Eclipse Crucible", "The Crownroot Reliquary", "The Shattered Reflection", "The Starless Choir", "The Unwritten Throne"]
 const InventoryScript = preload("res://scripts/inventory.gd")
 const CHARACTER_ATLAS = preload("res://assets/sprites/deadonion_character_atlas.png")
 const ROOT_BOSS_ATLAS = preload("res://assets/sprites/deadonion_root_boss_atlas.svg")
@@ -83,6 +83,7 @@ const ENDING_ROOT_ART: Texture2D = preload("res://assets/endings/ending_root_rem
 const ENDING_GLASS_ART: Texture2D = preload("res://assets/endings/ending_true_reflection.svg")
 const ENDING_NULL_ART: Texture2D = preload("res://assets/endings/ending_quiet_between_stars.svg")
 const ENDING_FOURTH_ART: Texture2D = preload("res://assets/endings/ending_unwritten_star.svg")
+const ENDING_WITNESS_ART: Texture2D = preload("res://assets/endings/ending_first_witness.svg")
 var secret_boss_timer := 3.2
 var secret_boss_windup := 0.0
 var secret_boss_flash := 0.0
@@ -190,6 +191,8 @@ var ending_gallery_replay_time := 0.0
 var ending_gallery_replay_elapsed := 0.0
 var ending_gallery_replay_index := -1
 var ending_gallery_restore_player := false
+var ending_gallery_replay_return_to_gallery := true
+var unwritten_cinematic_stage := 0
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
@@ -205,11 +208,15 @@ func _ready() -> void:
 	mirror_boss_atlas = MIRROR_BOSS_ATLAS
 	eclipse_boss_atlas = ECLIPSE_BOSS_ATLAS
 	secret_boss_atlases = [CROWNROOT_SECRET_ATLAS, GLASS_CHOIR_SECRET_ATLAS, NULLSTAR_SECRET_ATLAS]
-	ending_gallery_textures = [ENDING_ROOT_ART, ENDING_GLASS_ART, ENDING_NULL_ART, ENDING_FOURTH_ART]
+	ending_gallery_textures = [ENDING_ROOT_ART, ENDING_GLASS_ART, ENDING_NULL_ART, ENDING_FOURTH_ART, ENDING_WITNESS_ART]
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
 	ambience_audio.call("set_room_theme", room_index)
 	ambience_audio.call("set_sixth_light", room_index == 14)
+	if room_index == 21:
+		ambience_audio.call("play_secret_gallery_theme", 4)
+	elif previous_room == 21:
+		ambience_audio.call("stop_secret_gallery_theme")
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
 	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
 	ambience_audio.call("set_ending_harmony", inventory_manager.has_quest_flag("rootbound_ending_complete"))
@@ -581,14 +588,14 @@ func _build_ending_gallery_ui(hud: Control) -> void:
 	ending_gallery_status.add_theme_color_override("font_color", Color("#d6bd8b"))
 	details.add_child(ending_gallery_status)
 	var selection_grid := GridContainer.new()
-	selection_grid.columns = 4
+	selection_grid.columns = 5
 	selection_grid.add_theme_constant_override("h_separation", 4)
 	gallery_box.add_child(selection_grid)
-	var ending_labels := ["ROOT REMEMBERS", "TRUE REFLECTION", "QUIET BETWEEN STARS", "THE FOURTH PAGE"]
-	for index in range(4):
+	var ending_labels := ["ROOT", "MIRROR", "STAR", "FOURTH", "WITNESS"]
+	for index in range(5):
 		var ending_button := Button.new()
 		ending_button.text = ending_labels[index]
-		ending_button.custom_minimum_size = Vector2(122, 28)
+		ending_button.custom_minimum_size = Vector2(98, 28)
 		ending_button.add_theme_font_size_override("font_size", 8)
 		ending_button.add_theme_stylebox_override("normal", _button_style(Color("#30263d")))
 		ending_button.pressed.connect(_select_secret_ending.bind(index))
@@ -2242,6 +2249,23 @@ func _try_room_interaction() -> bool:
 	return false
 
 func _try_interact() -> void:
+	if room_index == 20 and inventory_manager.has_quest_flag("secret_ending_fourth_complete") and player.global_position.distance_to(Vector2(320, 86)) < 48.0:
+		_change_room(21)
+		return
+	if room_index == 21:
+		if player.global_position.distance_to(Vector2(320, 326)) < 46.0:
+			_change_room(20)
+			return
+		if player.global_position.distance_to(Vector2(320, 116)) < 48.0:
+			_interact_first_witness()
+			return
+		var trial_points := [Vector2(180, 218), Vector2(320, 218), Vector2(460, 218)]
+		for rune_index in range(trial_points.size()):
+			if player.global_position.distance_to(trial_points[rune_index]) < 30.0:
+				_advance_unwritten_trial(rune_index)
+				return
+		message_label.text = "The Witness waits at the centre. The three memory runes are farther ahead."
+		return
 	var nearby_creature := _get_nearby_creature()
 	if not nearby_creature.is_empty():
 		_talk_to_creature(nearby_creature)
@@ -2470,6 +2494,9 @@ func _change_room(target_room: int) -> void:
 			ambience_audio.call("play_sfx", intro_cues[room_index - 18])
 			inventory_manager.record_event("secret_boss_intro_" + str(room_index), "Witnessed the awakening of " + str(_secret_boss_names()[room_index - 18]) + ".")
 		inventory_manager.record_event("post_arena_room_" + str(room_index), "Discovered the hidden post-victory chamber: " + ROOM_NAMES[room_index] + ".")
+	elif room_index == 21:
+		player.global_position = Vector2(320, 312)
+		inventory_manager.record_event("unwritten_throne_found", "Beyond the fourth ending, the Unwritten Throne appeared. The First Witness waits among three memory trials.")
 	else:
 		player.global_position = Vector2(320, 82)
 	player.velocity = Vector2.ZERO
@@ -2621,6 +2648,13 @@ func _draw() -> void:
 	elif room_index >= 18 and room_index <= 20:
 		_draw_post_arena_chamber()
 		_draw_secret_arena_boss()
+		if room_index == 20 and inventory_manager.has_quest_flag("secret_ending_fourth_complete"):
+			var portal_pulse := 0.5 + 0.5 * sin(ambient_clock * 1.4)
+			draw_arc(Vector2(320, 86), 23.0 + portal_pulse * 5.0, 0.0, TAU, 36, Color("#d9c5ed", 0.9), 3.0)
+			draw_arc(Vector2(320, 86), 15.0 + portal_pulse * 3.0, 0.0, TAU, 28, Color("#a9d8e6", 0.75), 2.0)
+			draw_circle(Vector2(320, 86), 7.0 + portal_pulse * 2.0, Color("#e8d9f4", 0.24))
+	elif room_index == 21:
+		_draw_unwritten_throne()
 	if room_index == 8 or room_index == 9 or (room_index >= 11 and room_index <= 14):
 		_draw_finale_companions()
 	if finale_emote_time > 0.0:
@@ -3225,6 +3259,13 @@ func _update_journal_ui() -> void:
 		["secret_gallery_reward_triune_coda", "Claim the Triune Coda"],
 		["secret_gallery_reward_threefold_seal", "Claim the Threefold Seal"],
 		["secret_gallery_reward_unwritten_star", "Claim the Unwritten Star"],
+		["unwritten_throne_found", "Find the Unwritten Throne"],
+		["unwritten_trial_1", "Complete the First Witness trial: Root"],
+		["unwritten_trial_2", "Complete the First Witness trial: Reflection"],
+		["unwritten_trial_3", "Complete the First Witness trial: Star"],
+		["unwritten_trials_complete", "Complete all three memory trials"],
+		["unwritten_witness_complete", "Witness the First Witness finale"],
+		["secret_gallery_reward_witness_lantern", "Claim the Witness Lantern"],
 		["altar_awakened", "Awaken the forgotten altar"],
 		["room_seen_1", "Explore the Rootbound Vestibule"],
 		["secret_room_found", "Find the Veiled Reliquary"],
@@ -3311,6 +3352,8 @@ func _update_journal_ui() -> void:
 	lines.append(("[x] " if inventory_manager.has_quest_flag("secret_ending_nullstar") else "[ ] ") + "The Quiet Between Stars")
 	lines.append(("[x] " if inventory_manager.has_quest_flag("secret_ending_fourth_complete") else "[ ] ") + "The Unwritten Star · " + ("AVAILABLE" if inventory_manager.has_quest_flag("secret_ending_fourth_unlocked") else "SEALED"))
 	lines.append("Gallery keepsakes: Triune Coda · Threefold Seal · Unwritten Star")
+	lines.append(("[x] " if inventory_manager.has_quest_flag("unwritten_trials_complete") else "[ ] ") + "Unwritten Throne trials · " + ("COMPLETE" if inventory_manager.has_quest_flag("unwritten_trials_complete") else "INCOMPLETE"))
+	lines.append(("[x] " if inventory_manager.has_quest_flag("unwritten_witness_complete") else "[ ] ") + "The First Witness · " + ("REMEMBERED" if inventory_manager.has_quest_flag("unwritten_witness_complete") else "UNSEEN"))
 	lines.append("")
 	lines.append("RELATIONSHIPS")
 	for creature_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
@@ -5497,6 +5540,15 @@ func _draw_floor() -> void:
 			for x in range(0, 640, TILE):
 				var cell := (x / TILE + y / TILE) % 2
 				draw_rect(Rect2(x, y, 15, 15), arena_floors[room_index - 15].lightened(0.10 if cell == 0 else 0.035))
+		return
+	if room_index == 21:
+		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#0a0c1a"))
+		for y in range(48, 360, TILE):
+			for x in range(0, 640, TILE):
+				var tile_color := Color("#28243b") if (x / TILE + y / TILE) % 2 == 0 else Color("#19182b")
+				draw_rect(Rect2(x, y, 15, 15), tile_color)
+		for ring in range(5):
+			draw_arc(Vector2(320, 205), 38.0 + float(ring) * 29.0, 0.0, TAU, 48, Color("#76668f", 0.12 + float(ring) * 0.025), 1.0)
 		return
 	if room_index == 9:
 		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#20232b"))
