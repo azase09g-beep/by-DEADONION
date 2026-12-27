@@ -5620,7 +5620,7 @@ func _draw_hostile_creatures() -> void:
 		if bool(enemy.get("dying", false)):
 			continue
 		# Crisp species-specific pixel accents layered over the atlas frames.
-		var eye_glow := 0.55 + 0.25 * sin(float(enemy.anim_time) * 7.0)
+		var eye_glow := 0.55 + 0.25 * sin(float(enemy.get("anim_time", 0.0)) * 7.0)
 		if kind == "hollowling":
 			draw_rect(Rect2(p.x-8,p.y-15,5,3),Color(0.94,0.72,0.82,eye_glow))
 			draw_rect(Rect2(p.x+3,p.y-15,5,3),Color(0.94,0.72,0.82,eye_glow))
