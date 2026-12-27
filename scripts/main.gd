@@ -51,6 +51,8 @@ var journal_button: Button
 var journal_panel: PanelContainer
 var journal_text: Label
 var journal_scroll: ScrollContainer
+var journal_bestiary_button: Button
+var journal_page := "field"
 var ability_cycle_button: Button
 var ability_cycle_index := 0
 var creatures: Array[Dictionary] = []
@@ -227,6 +229,7 @@ func _ready() -> void:
 	_init_creatures()
 	player.equipment_speed_bonus = inventory_manager.movement_bonus()
 	inventory_manager.record_event("room_seen_" + str(room_index), "Entered " + ROOM_NAMES[room_index] + ".")
+	_record_bestiary_room_discovery()
 	for item_id in inventory_manager.items:
 		inventory_manager.record_event("relic_" + item_id, "Recovered: " + inventory_manager.item_name(item_id) + ".")
 	if altar_used:
@@ -433,6 +436,13 @@ func _build_hud() -> void:
 	var journal_box := VBoxContainer.new()
 	journal_box.add_theme_constant_override("separation", 3)
 	journal_panel.add_child(journal_box)
+	journal_bestiary_button = Button.new()
+	journal_bestiary_button.text = "FIELD NOTES · BESTIARY"
+	journal_bestiary_button.custom_minimum_size = Vector2(204, 20)
+	journal_bestiary_button.add_theme_font_size_override("font_size", 8)
+	journal_bestiary_button.add_theme_stylebox_override("normal", _button_style(Color("#40334b")))
+	journal_bestiary_button.pressed.connect(_toggle_bestiary_journal)
+	journal_box.add_child(journal_bestiary_button)
 	journal_scroll = ScrollContainer.new()
 	journal_scroll.custom_minimum_size = Vector2(204, 154)
 	journal_box.add_child(journal_scroll)
@@ -1796,6 +1806,8 @@ func _try_room_interaction() -> bool:
 					ambience_audio.call("play_sfx", "fivefold")
 					if progress >= sequence.size():
 						inventory_manager.record_event("ngplus_boss_complete", "The Afterglow guardian was resolved through the five companions shared memory. The Afterglow Crown and a cycle reward were recorded.")
+						if journal_panel.visible and journal_page == "bestiary":
+							_update_journal_ui()
 						inventory_manager.record_event("ngplus_reward_cycle_" + str(inventory_manager.new_game_plus_cycle()), "New Game+ cycle reward: the Afterglow Crown was earned.")
 						inventory_manager.puzzle_states["ngplus_crown_unlocked"] = true
 						guardian_transformation_time = 0.0
@@ -2430,6 +2442,7 @@ func _change_room(target_room: int) -> void:
 		arena_boss_cinematic_time = 0.0
 		arena_boss_cinematic_kind = ""
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
+	_record_bestiary_room_discovery()
 	if room_index >= 11 and room_index <= 13:
 		inventory_manager.mark_ngplus_room_found(room_index)
 		inventory_manager.record_event("ngplus_room_seen_" + str(room_index), "New Game+ secret chamber discovered: " + ROOM_NAMES[room_index] + ".")
@@ -2919,6 +2932,8 @@ func _apply_companion_guardian_strike(companion_id: String, boss_index: int, tar
 			boss_attack_windup = 0.0
 			boss_attack_timer = 999.0
 			inventory_manager.record_event("ngplus_boss_complete", "The Afterglow guardian was resolved through companion combat abilities and the five companions shared memory.")
+			if journal_panel.visible and journal_page == "bestiary":
+				_update_journal_ui()
 			inventory_manager.record_event("ngplus_reward_cycle_" + str(inventory_manager.new_game_plus_cycle()), "New Game+ cycle reward: the Afterglow Crown was earned.")
 			inventory_manager.puzzle_states["ngplus_crown_unlocked"] = true
 			inventory_manager.puzzle_states["ngplus_reward_shards"] = int(inventory_manager.puzzle_states.get("ngplus_reward_shards", 0)) + 1
@@ -3325,15 +3340,23 @@ func _draw_first_witness_sprite(center: Vector2, pulse: float) -> void:
 
 func _toggle_journal() -> void:
 	journal_mode = "field"
+	journal_page = "field"
 	journal_panel.visible = not journal_panel.visible
 	if journal_panel.visible:
 		_update_journal_ui()
+
+func _toggle_bestiary_journal() -> void:
+	journal_mode = "field"
+	journal_page = "bestiary" if journal_page != "bestiary" else "field"
+	journal_panel.visible = true
+	_update_journal_ui()
 
 func _toggle_ngplus_journal() -> void:
 	if inventory_manager.new_game_plus_cycle() <= 0:
 		message_label.text = "The New Game+ task journal appears after your first cycle begins."
 		return
 	journal_mode = "ngplus"
+	journal_page = "field"
 	journal_panel.visible = true
 	_update_journal_ui()
 
@@ -3383,6 +3406,9 @@ func _update_journal_ui() -> void:
 		return
 	if is_instance_valid(ngplus_journal_button):
 		ngplus_journal_button.visible = inventory_manager.new_game_plus_cycle() > 0
+	if journal_page == "bestiary":
+		_update_bestiary_journal()
+		return
 	if journal_mode == "ngplus":
 		_update_ngplus_journal()
 		return
@@ -3517,6 +3543,50 @@ func _update_journal_ui() -> void:
 	var start := maxi(0, inventory_manager.journal_entries.size() - 5)
 	for index in range(start, inventory_manager.journal_entries.size()):
 		lines.append("· " + inventory_manager.journal_entries[index])
+	journal_text.text = "\n".join(lines)
+
+func _record_bestiary_room_discovery() -> void:
+	if room_index == 13:
+		inventory_manager.record_event("bestiary_seen_afterglow_guardian", "A presence answered from the Heart of Afterglow. Its form changes with the remembered sequence.")
+	elif room_index >= 15 and room_index <= 17:
+		var names := ["THE ROOT-CROWNED", "THE MIRROR ABBESS", "THE ECLIPSE SERAPH"]
+		inventory_manager.record_event("bestiary_seen_arena_" + str(room_index), "First encounter recorded: " + names[room_index - 15] + " in " + ROOM_NAMES[room_index] + ".")
+	elif room_index >= 18 and room_index <= 20:
+		var names := ["CROWNROOT WARDEN", "GLASS CHOIR MATRON", "NULLSTAR ARCHON"]
+		inventory_manager.record_event("bestiary_seen_secret_" + str(room_index), "First encounter recorded: " + names[room_index - 18] + " in " + ROOM_NAMES[room_index] + ".")
+
+func _update_bestiary_journal() -> void:
+	var lines := PackedStringArray()
+	lines.append("BESTIARY · FIELD ENCYCLOPEDIA")
+	lines.append("First encounter opens field notes; victory completes the record.")
+	lines.append("")
+	var entries := [
+		{"name":"HOLLOWLING","seen":"bestiary_seen_hollowling","defeated":["enemy_defeated_hollowling_03","enemy_defeated_hollowling_06"],"first":"A hollow-bodied pursuer was observed in the Echo Gallery or Rootbound Observatory.","full":"VITALITY · 3 HP. Pursues within 190 px at about 21 px/s. At close range it prepares a short dash after a 0.58 s wind-up; cooldown about 1.8 s, recovery about 0.72 s. VISUALS · idle, wind-up, hit flash and dissolving death frames. WEAKNESS · cast after its attack, during recovery; Ember Locket or Sealed Relic deals 2 damage instead of 1. REWARD · 2 Ash Shards and Ashglass Heart; a full satchel sends the relic to pending rewards."},
+		{"name":"THORN STALKER","seen":"bestiary_seen_thorn","defeated":["enemy_defeated_thorn_stalker_04","enemy_defeated_thorn_stalker_07"],"first":"A thorn-crowned hunter was observed in the Rain Archive or First Dawn Vault.","full":"VITALITY · 4 HP. Pursues at about 27 px/s. ATTACK · 0.72 s wind-up, then a targeted thorn shard at 105 px/s with 1.7 s lifetime; cooldown about 2 s and recovery about 0.72 s. VISUALS · three crown spikes, bright eyes, wind-up ring, hit flash and dissolve. WEAKNESS · leave the projectile line, then cast during recovery; Ember Locket or Sealed Relic deals 2 damage. REWARD · 3 Ash Shards and Thornbound Sigil; full satchel stores the relic as pending."},
+		{"name":"ASH WRAITH","seen":"bestiary_seen_wraith","defeated":["enemy_defeated_ash_wraith_05","enemy_defeated_ash_wraith_08"],"first":"A pale veil-shape was observed in the Silent Conservatory or Keeper’s Wake.","full":"VITALITY · 3 HP in room 5, 4 HP in room 8. Moves at about 18 px/s. ATTACK · 0.9 s wind-up, then a veil-step beyond the player's position; a close landing can strike. Cooldown about 1.8 s, recovery about 0.72 s. VISUALS · drifting arc, pale eyes, wind-up flash and dissolving motes. WEAKNESS · leave the marked landing point, then cast during recovery; Ember Locket or Sealed Relic deals 2 damage. REWARD · 4 Ash Shards and Wraithveil Cloak; full satchel stores the relic as pending."},
+		{"name":"THE ROOT-CROWNED","seen":"bestiary_seen_arena_15","defeated":["arena_boss_15_complete"],"first":"The keeper of the Root Cathedral has awakened. Its sealed aspect remains unknown.","full":"ARENA · The Root Cathedral (15). VITALITY · Story 8, Standard 10, Eclipse 12 HP. PHASES · thresholds above 2/3, above 1/3, then final third; flawless play can awaken phase IV at 2 HP or less. ATTACKS · Root Bloom (radial pulse), Root Lash (cross-shaped root lanes), Seedfall (falling seed pattern). VISUALS · green four-frame atlas, idle / telegraph / hit; crown and root-lane arena motifs. WEAKNESS · strike after wind-up; Ember Locket or Sealed Relic deals 2 damage. REWARDS · Verdant Heart; flawless victory also grants Crownroot Essence. Victory opens its hidden chamber."},
+		{"name":"THE MIRROR ABBESS","seen":"bestiary_seen_arena_16","defeated":["arena_boss_16_complete"],"first":"A reflected keeper watches from the Glass Ossuary. Its attacks are being studied.","full":"ARENA · The Glass Ossuary (16). VITALITY · Story 8, Standard 10, Eclipse 12 HP. PHASES · three vitality bands; flawless play can reveal phase IV at 2 HP or less. ATTACKS · Mirror Lance (aimed line), Mirror Split (diagonal crossing shards), Shard Rain (falling glass). VISUALS · pale-blue four-frame atlas, mirror pillars and orbiting shards. WEAKNESS · cast after its telegraph resolves; Ember Locket or Sealed Relic deals 2 damage. REWARDS · Prism of Silence; flawless victory also grants The Abbess’s True Reflection. Victory opens The Shattered Reflection."},
+		{"name":"THE ECLIPSE SERAPH","seen":"bestiary_seen_arena_17","defeated":["arena_boss_17_complete"],"first":"The eclipse keeper has been encountered in the final arena. Its complete pattern is not yet known.","full":"ARENA · The Eclipse Crucible (17). VITALITY · Story 8, Standard 10, Eclipse 12 HP. PHASES · three vitality bands; flawless play can reveal phase IV at 2 HP or less. ATTACKS · Eclipse Wave (expanding field), Cross (intersecting lanes), Starfall (targeted impact). VISUALS · rose-red four-frame atlas, orbiting eclipse shards and dark crucible pillars. WEAKNESS · cast after its telegraph resolves; Ember Locket or Sealed Relic deals 2 damage. REWARDS · Eclipse Mantle; flawless victory also grants Seraph Starheart. Victory opens The Starless Choir."},
+		{"name":"CROWNROOT WARDEN","seen":"bestiary_seen_secret_18","defeated":["secret_boss_18_complete"],"first":"A buried crown has awakened in The Crownroot Reliquary. Its three-phase form is still unknown.","full":"CHAMBER · The Crownroot Reliquary (18). VITALITY · 12 HP, three phases (12–9, 8–5, 4–1). ATTACKS · Crown Bloom (radial pulse), Thorn Arc (diagonal sweep), Root Cage (narrow central trap); patterns become denser in later phases. VISUALS · green 12-frame SVG atlas, root crown, wind-up and hit states. WEAKNESS · evade the telegraph, then cast after the attack; Ember Locket or Sealed Relic deals 2 damage. REWARDS · Crownroot Warden relic and The Root Remembers; LEFT → CENTRE → RIGHT runes grant Crownroot Tear."},
+		{"name":"GLASS CHOIR MATRON","seen":"bestiary_seen_secret_19","defeated":["secret_boss_19_complete"],"first":"A many-voiced reflection waits in The Shattered Reflection.","full":"CHAMBER · The Shattered Reflection (19). VITALITY · 12 HP, three phases. ATTACKS · Glass Chorus (radial glass pulse), Mirror Step (strike at the recorded target), Shard Hymn (crossing diagonal lanes). Later phases mix all three. VISUALS · icy-blue 12-frame SVG atlas, crystal silhouette and shard telegraphs. WEAKNESS · leave the recorded target and diagonal lanes; cast after wind-up; Ember Locket or Sealed Relic deals 2 damage. REWARDS · Glass Choir Matron relic and The Last True Reflection; RIGHT → LEFT → CENTRE grants Abbess Mirrorheart."},
+		{"name":"NULLSTAR ARCHON","seen":"bestiary_seen_secret_20","defeated":["secret_boss_20_complete"],"first":"A keeper of the starless ring has appeared in The Starless Choir.","full":"CHAMBER · The Starless Choir (20). VITALITY · 12 HP, three phases. ATTACKS · Null Pulse (radial pulse), Void Orbit (dangerous circular ring), Starfall (targeted impact around the recorded position). Later phases combine patterns. VISUALS · violet 12-frame SVG atlas, orbiting void geometry and star-like hit flash. WEAKNESS · avoid the pulse radius, orbit ring and marked Starfall point; cast after wind-up; Ember Locket or Sealed Relic deals 2 damage. REWARDS · Nullstar Archon relic and The Quiet Between Stars; CENTRE → RIGHT → LEFT grants Seraph Choir Ember."},
+		{"name":"AFTERGLOW GUARDIAN","seen":"bestiary_seen_afterglow_guardian","defeated":["ngplus_boss_complete"],"first":"A guardian answers from the Heart of Afterglow. Its three remembered forms have appeared, but the full trial remains sealed.","full":"ARENA · Heart of Afterglow (13). This is a rune-and-companion trial, not an HP damage boss. PHASES · sequence progress shifts the forms ROOTKEEPER ECHO, MIRROR MATRIARCH and AFTERGLOW GUARDIAN. ATTACKS · I: Root Bloom / Root Lash; II: Mirror Lance / Mirror Split; III: Eclipse Wave / Cross / Seeking. TELEGRAPHS · about 1.25 s in phase I and 1.05 s later; intervals shorten from about 5 s to 3.1 s, with difficulty modifiers. WEAKNESS · follow the current NG+ journal sequence; matching runes and bonded companion strikes advance the trial. REWARD · Afterglow Crown and a cycle reward shard; cycle 3+ with all other requirements may unlock Sixth Light."}
+	]
+	for entry in entries:
+		if not inventory_manager.has_quest_flag(str(entry.seen)):
+			lines.append("UNRECORDED PRESENCE")
+			lines.append("A field record appears after the first encounter in its domain.")
+			lines.append("")
+			continue
+		var defeated := false
+		for flag in entry.defeated:
+			if inventory_manager.has_quest_flag(str(flag)):
+				defeated = true
+				break
+		lines.append(str(entry.name) + (" · COMPLETE" if defeated else " · FIELD NOTES"))
+		lines.append(str(entry.full) if defeated else str(entry.first) + "\nFurther combat details and rewards are recorded after victory.")
+		lines.append("")
+	lines.append("RECORDS COMPLETE · DEFEAT EACH PRESENCE TO REVEAL ITS FULL ENTRY.")
 	journal_text.text = "\n".join(lines)
 
 func _init_hostile_creatures() -> void:
@@ -4586,6 +4656,8 @@ func _grant_combat_reward(enemy: Dictionary) -> void:
 		if is_instance_valid(ambience_audio):
 			ambience_audio.call("play_sfx", "rare_relic")
 	inventory_manager.record_event(flag, str(enemy.name) + " defeated. Earned %d Ash Shards%s." % [reward, " and " + inventory_manager.item_name(rare_item) if item_added else " · relic waiting in journal"])
+	if journal_panel.visible and journal_page == "bestiary":
+		_update_journal_ui()
 	inventory_manager.save_game()
 	message_label.text = "VICTORY · +%d ASH SHARDS%s" % [reward, " · " + inventory_manager.item_name(rare_item) if item_added else " · RARE RELIC STORED"]
 
@@ -4629,6 +4701,13 @@ func _update_hostile_creatures(delta: float) -> void:
 			enemy.recovery = maxf(0.0, float(enemy.recovery) - delta)
 		var position: Vector2 = enemy.position
 		var distance := position.distance_to(player.global_position)
+		if distance <= 190.0:
+			var bestiary_flag := "bestiary_seen_" + str(enemy.kind)
+			if not inventory_manager.has_quest_flag(bestiary_flag):
+				var species_name := "Hollowling" if str(enemy.kind) == "hollowling" else ("Thorn Stalker" if str(enemy.kind) == "thorn" else "Ash Wraith")
+				inventory_manager.record_event(bestiary_flag, "First field encounter: " + species_name + ". The bestiary has begun a new entry.")
+				if journal_panel.visible and journal_page == "bestiary":
+					_update_journal_ui()
 		if float(enemy.windup) > 0.0:
 			enemy.windup = maxf(0.0, float(enemy.windup) - delta)
 			if float(enemy.windup) <= 0.0:
@@ -4884,6 +4963,8 @@ func _damage_arena_boss(relic_id: String) -> void:
 	ambience_audio.call("play_sfx", "boss_strike")
 	if hp <= 0:
 		inventory_manager.record_event(flag, _arena_boss_name() + " was defeated in its own sealed arena.")
+		if journal_panel.visible and journal_page == "bestiary":
+			_update_journal_ui()
 		var reward := _arena_boss_reward()
 		if inventory_manager.add_item(reward):
 			inventory_manager.record_event("arena_reward_" + reward, "Victory relic recovered: " + inventory_manager.item_name(reward) + ".")
@@ -5073,6 +5154,8 @@ func _damage_secret_arena_boss(relic_id: String) -> void:
 		secret_boss_player_frozen = true
 		player.set_physics_process(false)
 		inventory_manager.record_event(flag, str(_secret_boss_names()[boss_index]) + " was defeated in the secret arena.")
+		if journal_panel.visible and journal_page == "bestiary":
+			_update_journal_ui()
 		inventory_manager.record_event(ending_ids[boss_index], secret_boss_ending_caption)
 		_refresh_secret_endings_unlocks()
 		var ending_cues := ["secret_root_ending", "secret_glass_ending", "secret_null_ending"]
