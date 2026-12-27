@@ -24,6 +24,7 @@ const ITEMS := {
 	"triune_coda": {"name": "Triune Coda", "description": "Three remembered endings braided into one quiet refrain.", "kind": "focus", "effect": "Exclusive gallery reward: +12% movement speed and a permanent record of the three secret endings."},
 	"threefold_seal": {"name": "Threefold Seal", "description": "A seal formed when root, reflection and star answered together.", "kind": "charm", "effect": "Exclusive gallery reward: +10% movement speed; its mark opens the fourth page."},
 	"unwritten_star": {"name": "Unwritten Star", "description": "The first light beyond all three endings, carried from the hidden fourth page.", "kind": "cloak", "effect": "Fourth ending keepsake: +18% movement speed."},
+	"witness_lantern": {"name": "Witness Lantern", "description": "A small lantern entrusted by the First Witness, carrying the light of a world that has not yet been written.", "kind": "focus", "effect": "Final chamber keepsake: +12% movement speed when equipped."},
 	"sealed_relic": {"name": "Sealed Relic", "description": "A violet seal hums softly. It steadies nearby runes.", "kind": "focus", "effect": "Passive: +8% movement. Active: Seal Unbound reveals inscriptions."},
 	"ash_coin": {"name": "Ashen Coin", "description": "A coin warmed by a forgotten ember.", "kind": "charm", "effect": "Passive: +5% movement. Active: Coinsong marks hidden treasure."},
 	"moon_shard": {"name": "Moon Shard", "description": "A pale crystal that catches absent moonlight.", "kind": "focus", "effect": "Passive: +8% movement. Active: Moon Echo outlines creatures."},
@@ -405,6 +406,7 @@ func movement_bonus() -> float:
 				"crownroot_tear", "crownroot_warden", "glass_choir_matron", "nullstar_archon", "triune_coda": bonus += 0.12
 				"threefold_seal": bonus += 0.10
 				"unwritten_star": bonus += 0.18
+				"witness_lantern": bonus += 0.12
 				_: bonus += 0.05
 	return minf(bonus, 0.35)
 
