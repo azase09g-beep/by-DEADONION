@@ -4550,7 +4550,7 @@ func _draw_secret_arena_boss() -> void:
 	var pulse := 0.5 + 0.5 * sin(secret_boss_animation * (1.7 + float(index) * 0.25))
 	var complete := inventory_manager.has_quest_flag("secret_boss_" + str(room_index) + "_complete")
 	var hp := _secret_boss_hp()
-	draw_rect(Rect2(0, 48, 640, 312), Color("#101a16") if index == 0 else (Color("#111b27") if index == 1 else Color("#160f22")))
+	draw_rect(Rect2(0, 48, 640, 312), Color(0.035, 0.025, 0.045, 0.42))
 	for ring in range(5):
 		draw_arc(center, 38.0 + ring * 24.0 + pulse * 5.0, 0.0, TAU, 48, Color(palette, 0.10 + pulse * 0.08), 2.0)
 	var atlas: Texture2D = secret_boss_atlases[index]
