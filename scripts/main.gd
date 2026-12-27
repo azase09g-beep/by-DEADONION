@@ -3654,21 +3654,36 @@ func _bestiary_visible_indices() -> Array[int]:
 			result.append(index)
 	return result
 
+func _animate_bestiary_selection(next_index: int) -> void:
+	if not is_instance_valid(journal_bestiary_portrait):
+		journal_bestiary_index = next_index
+		_update_journal_ui()
+		return
+	var hide_tween := create_tween()
+	hide_tween.tween_property(journal_bestiary_portrait, "scale", Vector2(0.52, 0.52), 0.10).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	hide_tween.tween_callback(_apply_bestiary_selection.bind(next_index))
+
+func _apply_bestiary_selection(next_index: int) -> void:
+	journal_bestiary_index = next_index
+	_update_journal_ui()
+
 func _cycle_bestiary_filter() -> void:
 	var filters := ["all", "creatures", "arena", "secret", "guardian"]
 	var next_index := posmod(filters.find(journal_bestiary_filter) + 1, filters.size())
 	journal_bestiary_filter = filters[next_index]
 	var visible_indices := _bestiary_visible_indices()
 	if not visible_indices.is_empty():
-		journal_bestiary_index = visible_indices[0]
-	_update_journal_ui()
+		_animate_bestiary_selection(visible_indices[0])
+	else:
+		_update_journal_ui()
 
 func _toggle_bestiary_lore_pages() -> void:
 	journal_bestiary_lore_page = not journal_bestiary_lore_page
 	var visible_indices := _bestiary_visible_indices()
 	if not visible_indices.is_empty():
-		journal_bestiary_index = visible_indices[0]
-	_update_journal_ui()
+		_animate_bestiary_selection(visible_indices[0])
+	else:
+		_update_journal_ui()
 
 func _step_bestiary_selection(direction: int) -> void:
 	var visible_indices := _bestiary_visible_indices()
@@ -3677,8 +3692,7 @@ func _step_bestiary_selection(direction: int) -> void:
 	var current_position := visible_indices.find(journal_bestiary_index)
 	if current_position < 0:
 		current_position = 0
-	journal_bestiary_index = visible_indices[posmod(current_position + direction, visible_indices.size())]
-	_update_journal_ui()
+	_animate_bestiary_selection(visible_indices[posmod(current_position + direction, visible_indices.size())])
 
 func _update_bestiary_portrait() -> void:
 	if not is_instance_valid(journal_bestiary_portrait):
