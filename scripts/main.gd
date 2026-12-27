@@ -6631,8 +6631,8 @@ func _draw_room_details() -> void:
 		Color("#c5b4e8"), Color("#d0c4e0")
 	]
 	var crystal_tint: Color = crystal_tints[row]
-	var torch_left := Vector2(104, 158)
-	var torch_right := Vector2(536, 158)
+	var torch_left := Vector2(136, 158)
+	var torch_right := Vector2(504, 158)
 	var crystal_left := Vector2(190, 286)
 	var crystal_right := Vector2(450, 286)
 	var flicker_left := 0.82 + 0.18 * sin(ambient_clock * 9.0 + float(row))
@@ -6651,8 +6651,8 @@ func _draw_room_details() -> void:
 	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(166, 266, 44, 44), Rect2(crystal_frame * 32, row * 32, 32, 32))
 	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(430, 266, 44, 44), Rect2(crystal_frame * 32, row * 32, 32, 32))
 	# Wall sconces use alternating flame silhouettes, with separate pixel-light halos.
-	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(88, 136, 32, 40), Rect2(torch_frame * 32, row * 32, 32, 32))
-	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(520, 136, 32, 40), Rect2(torch_frame * 32, row * 32, 32, 32))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(120, 142, 32, 32), Rect2(torch_frame * 32, row * 32, 32, 32))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(488, 142, 32, 32), Rect2(torch_frame * 32, row * 32, 32, 32))
 	# Slow motes drift through every chamber; deterministic positions avoid random flicker.
 	for mote_index in range(14):
 		var mote_x := fposmod(float(mote_index * 47 + row * 19) + ambient_clock * (2.0 + float(mote_index % 4)), 604.0) + 18.0
