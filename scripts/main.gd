@@ -4,6 +4,7 @@ const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
 const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow", "The Sixth Light Sanctum", "The Root Cathedral", "The Glass Ossuary", "The Eclipse Crucible", "The Crownroot Reliquary", "The Shattered Reflection", "The Starless Choir", "The Unwritten Throne"]
 const InventoryScript = preload("res://scripts/inventory.gd")
+const SettingsScript = preload("res://scripts/settings_manager.gd")
 const CHARACTER_ATLAS = preload("res://assets/sprites/deadonion_character_atlas.png")
 const ENVIRONMENT_ATLAS: Texture2D = preload("res://assets/environment/deadonion_environment_atlas.svg")
 const ROOM_DETAIL_ATLAS: Texture2D = preload("res://assets/environment/deadonion_room_detail_atlas.svg")
@@ -39,6 +40,17 @@ var player: CharacterBody2D
 var room_index := 0
 var altar_used := false
 var inventory_manager: DeadonionInventory
+var settings_manager: RefCounted
+var settings_layer: CanvasLayer
+var settings_root: Control
+var settings_panel: PanelContainer
+var quality_selector: OptionButton
+var settings_status_label: Label
+var settings_binding_buttons: Dictionary = {}
+var pending_rebind_action := ""
+var settings_previous_player_processing := false
+var key_rebind_event_consumed := false
+var aim_direction := Vector2.ZERO
 var message_label: Label
 var inventory_label: Label
 var interact_button: Button
@@ -305,6 +317,8 @@ func _draw_interactive_pixel_effect(kind: int, point: Vector2, size: Vector2, li
 					draw_rect(Rect2(mote.round(), Vector2(2, 2)), Color("#f4e3bf", 0.75))
 
 func _ready() -> void:
+	settings_manager = SettingsScript.new()
+	settings_manager.call("load_settings")
 	inventory_manager = InventoryScript.new()
 	inventory_manager.load_game()
 	room_index = clampi(inventory_manager.room_index, 0, ROOM_NAMES.size() - 1)
@@ -798,7 +812,7 @@ func _build_start_menu() -> void:
 	root.add_child(shade)
 	startup_panel = PanelContainer.new()
 	startup_panel.position = Vector2(8, 8)
-	startup_panel.size = Vector2(464, 254)
+	startup_panel.size = Vector2(464, 276)
 	startup_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
 	root.add_child(startup_panel)
 	var box := VBoxContainer.new()
@@ -863,8 +877,202 @@ func _build_start_menu() -> void:
 	bestiary_gallery_button.add_theme_stylebox_override("normal", _button_style(Color("#51405f")))
 	bestiary_gallery_button.pressed.connect(_open_bestiary_gallery)
 	box.add_child(bestiary_gallery_button)
+	var options_button := Button.new()
+	options_button.text = "OPTIONS · GRAPHICS / PC CONTROLS"
+	options_button.custom_minimum_size = Vector2(390, 22)
+	options_button.add_theme_stylebox_override("normal", _button_style(Color("#49334f")))
+	options_button.pressed.connect(_open_settings)
+	box.add_child(options_button)
 	_build_bestiary_gallery(root)
+	_build_settings_panel()
 	_refresh_start_menu()
+
+func _build_settings_panel() -> void:
+	settings_layer = CanvasLayer.new()
+	settings_layer.layer = 60
+	add_child(settings_layer)
+	settings_root = Control.new()
+	settings_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	settings_root.visible = false
+	settings_layer.add_child(settings_root)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.025, 0.018, 0.04, 0.94)
+	settings_root.add_child(shade)
+	settings_panel = PanelContainer.new()
+	settings_panel.position = Vector2(12, 10)
+	settings_panel.size = Vector2(616, 340)
+	settings_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
+	settings_root.add_child(settings_panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 3)
+	settings_panel.add_child(box)
+	var heading := Label.new()
+	heading.text = "DEADONION · OPTIONS"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 14)
+	heading.add_theme_color_override("font_color", Color("#ead6b8"))
+	box.add_child(heading)
+	var quality_row := HBoxContainer.new()
+	quality_row.add_theme_constant_override("separation", 8)
+	box.add_child(quality_row)
+	var quality_label := Label.new()
+	quality_label.text = "GRAPHICS QUALITY"
+	quality_label.custom_minimum_size = Vector2(150, 22)
+	quality_label.add_theme_color_override("font_color", Color("#d8b9dc"))
+	quality_row.add_child(quality_label)
+	quality_selector = OptionButton.new()
+	quality_selector.custom_minimum_size = Vector2(150, 22)
+	quality_selector.add_item("LOW")
+	quality_selector.add_item("MEDIUM")
+	quality_selector.add_item("HIGH")
+	quality_selector.item_selected.connect(_on_quality_selected)
+	quality_row.add_child(quality_selector)
+	var explanation := Label.new()
+	explanation.text = "LOW reduces ambient density and redraw rate · MEDIUM is balanced · HIGH adds more background detail and glow."
+	explanation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	explanation.add_theme_font_size_override("font_size", 8)
+	explanation.add_theme_color_override("font_color", Color("#bcaec7"))
+	box.add_child(explanation)
+	settings_status_label = Label.new()
+	settings_status_label.text = "Select a control, then press a new key. ESC cancels rebinding."
+	settings_status_label.add_theme_font_size_override("font_size", 8)
+	settings_status_label.add_theme_color_override("font_color", Color("#d9cde0"))
+	box.add_child(settings_status_label)
+	var control_heading := Label.new()
+	control_heading.text = "PC CONTROLS · WASD MOVE · ARROWS AIM · SPACE RELIC · Q SWITCH RELIC"
+	control_heading.add_theme_font_size_override("font_size", 9)
+	control_heading.add_theme_color_override("font_color", Color("#e5c88d"))
+	box.add_child(control_heading)
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 12)
+	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(columns)
+	var left_column := VBoxContainer.new()
+	left_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_column.add_theme_constant_override("separation", 1)
+	columns.add_child(left_column)
+	var right_column := VBoxContainer.new()
+	right_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_column.add_theme_constant_override("separation", 1)
+	columns.add_child(right_column)
+	var left_actions: Array[String] = ["move_up", "move_left", "move_down", "move_right", "aim_up", "aim_left", "aim_down", "aim_right"]
+	var right_actions: Array[String] = ["ability", "ability_cycle", "interact", "inventory_toggle", "journal_toggle", "drop_item", "pause", "fullscreen_toggle"]
+	_add_settings_binding_rows(left_column, left_actions)
+	_add_settings_binding_rows(right_column, right_actions)
+	var close_button := Button.new()
+	close_button.text = "CLOSE · ESC"
+	close_button.custom_minimum_size = Vector2(0, 22)
+	close_button.add_theme_stylebox_override("normal", _button_style(Color("#49334f")))
+	close_button.pressed.connect(_close_settings)
+	box.add_child(close_button)
+	_refresh_settings_panel()
+
+func _add_settings_binding_rows(parent: Control, actions: Array[String]) -> void:
+	var action_labels := {
+		"move_up": "MOVE UP", "move_left": "MOVE LEFT", "move_down": "MOVE DOWN", "move_right": "MOVE RIGHT",
+		"aim_up": "AIM UP", "aim_left": "AIM LEFT", "aim_down": "AIM DOWN", "aim_right": "AIM RIGHT",
+		"ability": "USE RELIC", "ability_cycle": "SWITCH RELIC", "interact": "INTERACT",
+		"inventory_toggle": "INVENTORY", "journal_toggle": "JOURNAL", "drop_item": "DROP SELECTED",
+		"pause": "OPTIONS / PAUSE", "fullscreen_toggle": "FULLSCREEN"
+	}
+	for action in actions:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 3)
+		parent.add_child(row)
+		var label := Label.new()
+		label.text = str(action_labels.get(action, action.to_upper()))
+		label.custom_minimum_size = Vector2(116, 20)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		label.add_theme_font_size_override("font_size", 8)
+		label.add_theme_color_override("font_color", Color("#cfc2d7"))
+		row.add_child(label)
+		var key_button := Button.new()
+		key_button.custom_minimum_size = Vector2(72, 20)
+		key_button.add_theme_font_size_override("font_size", 8)
+		key_button.add_theme_stylebox_override("normal", _button_style(Color("#30263d")))
+		key_button.pressed.connect(_begin_key_rebind.bind(action))
+		row.add_child(key_button)
+		settings_binding_buttons[action] = key_button
+
+func _refresh_settings_panel() -> void:
+	if not is_instance_valid(settings_manager):
+		return
+	if is_instance_valid(quality_selector):
+		var quality_names := ["LOW", "MEDIUM", "HIGH"]
+		var selected_quality := str(settings_manager.get("quality"))
+		quality_selector.select(maxi(0, quality_names.find(selected_quality)))
+	for action in settings_binding_buttons.keys():
+		var key_button := settings_binding_buttons[action] as Button
+		if is_instance_valid(key_button):
+			key_button.text = str(settings_manager.call("get_binding_label", str(action)))
+
+func _on_quality_selected(index: int) -> void:
+	var quality_names := ["LOW", "MEDIUM", "HIGH"]
+	var quality_name := quality_names[clampi(index, 0, quality_names.size() - 1)]
+	var saved := bool(settings_manager.call("set_quality", quality_name))
+	settings_status_label.text = "GRAPHICS PRESET SAVED · " + quality_name if saved else "Could not save graphics settings."
+	ambient_redraw_accumulator = 0.0
+	queue_redraw()
+
+func _begin_key_rebind(action: String) -> void:
+	pending_rebind_action = action
+	settings_status_label.text = "PRESS A NEW KEY FOR " + action.replace("_", " ").to_upper() + " · ESC CANCELS"
+
+func _input(event: InputEvent) -> void:
+	if pending_rebind_action.is_empty() or not is_instance_valid(settings_root) or not settings_root.visible:
+		return
+	if not (event is InputEventKey):
+		return
+	var key_event := event as InputEventKey
+	if not key_event.pressed or key_event.echo:
+		return
+	key_rebind_event_consumed = true
+	if key_event.keycode == KEY_ESCAPE:
+		pending_rebind_action = ""
+		settings_status_label.text = "KEY CHANGE CANCELLED."
+		_refresh_settings_panel()
+	elif key_event.keycode in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]:
+		settings_status_label.text = "Choose a regular key, not a modifier by itself."
+	else:
+		var chosen_key := int(key_event.physical_keycode)
+		if chosen_key == 0:
+			chosen_key = int(key_event.keycode)
+		var action := pending_rebind_action
+		var saved := bool(settings_manager.call("set_binding", action, chosen_key))
+		pending_rebind_action = ""
+		if saved:
+			settings_status_label.text = "SAVED · " + action.replace("_", " ").to_upper()
+		else:
+			settings_status_label.text = "That key is already assigned or cannot be used. Choose another."
+		_refresh_settings_panel()
+	get_viewport().set_input_as_handled()
+
+func _open_settings() -> void:
+	if not is_instance_valid(settings_root) or settings_root.visible:
+		return
+	settings_previous_player_processing = is_instance_valid(player) and player.is_physics_processing()
+	if is_instance_valid(player):
+		player.set_physics_process(false)
+	settings_root.visible = true
+	pending_rebind_action = ""
+	_refresh_settings_panel()
+
+func _close_settings() -> void:
+	if not is_instance_valid(settings_root):
+		return
+	settings_root.visible = false
+	pending_rebind_action = ""
+	if settings_previous_player_processing and is_instance_valid(player):
+		player.set_physics_process(true)
+	settings_previous_player_processing = false
+
+func _toggle_fullscreen() -> void:
+	if OS.has_feature("mobile") or OS.has_feature("web"):
+		return
+	var current_mode := DisplayServer.window_get_mode()
+	var next_mode := DisplayServer.WINDOW_MODE_WINDOWED if current_mode == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(next_mode)
 
 func _build_bestiary_gallery(parent: Control) -> void:
 	bestiary_gallery_panel = PanelContainer.new()
@@ -1522,12 +1730,23 @@ func _button_style(fill: Color) -> StyleBoxFlat:
 	return style
 
 func _process(delta: float) -> void:
+	if key_rebind_event_consumed:
+		key_rebind_event_consumed = false
+	elif Input.is_action_just_pressed("pause"):
+		if is_instance_valid(settings_root) and settings_root.visible:
+			_close_settings()
+		else:
+			_open_settings()
+	if is_instance_valid(settings_root) and settings_root.visible:
+		return
 	if is_instance_valid(startup_layer) and startup_layer.visible:
 		return
 	ambient_clock += delta
 	ambient_redraw_accumulator += delta
-	if ambient_redraw_accumulator >= 0.08:
-		ambient_redraw_accumulator = fposmod(ambient_redraw_accumulator, 0.08)
+	var quality_profile: Dictionary = settings_manager.call("get_quality_profile")
+	var redraw_interval := float(quality_profile.get("redraw_interval", 0.08))
+	if ambient_redraw_accumulator >= redraw_interval:
+		ambient_redraw_accumulator = fposmod(ambient_redraw_accumulator, redraw_interval)
 		queue_redraw()
 	if bestiary_notification_time > 0.0:
 		bestiary_notification_time = maxf(0.0, bestiary_notification_time - delta)
@@ -1665,6 +1884,20 @@ func _process(delta: float) -> void:
 		return
 	if secret_boss_intro_time > 0.0 or secret_boss_death_time > 0.0:
 		return
+	var aim_input := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down")
+	if aim_input.length_squared() > 0.01:
+		if absf(aim_input.x) > absf(aim_input.y):
+			aim_direction = Vector2(signf(aim_input.x), 0.0)
+		else:
+			aim_direction = Vector2(0.0, signf(aim_input.y))
+		if is_instance_valid(player):
+			player.facing = aim_direction
+	if Input.is_action_just_pressed("ability_cycle"):
+		_cycle_equipped_ability()
+	if Input.is_action_just_pressed("drop_item") and is_instance_valid(inventory_panel) and inventory_panel.visible:
+		_drop_selected()
+	if Input.is_action_just_pressed("fullscreen_toggle"):
+		_toggle_fullscreen()
 	if Input.is_action_just_pressed("ability"):
 		_activate_ability()
 	if Input.is_action_just_pressed("journal_toggle"):
@@ -1677,7 +1910,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(combat_health_label):
 		combat_health_label.text = "VITALITY  %d / %d" % [combat_health, combat_max_health]
 	if is_instance_valid(ability_button):
-		ability_button.text = "Q · RELIC" if ability_cooldown <= 0.0 else "WAIT %.1f" % ability_cooldown
+		ability_button.text = "SPACE · RELIC" if ability_cooldown <= 0.0 else "WAIT %.1f" % ability_cooldown
 		ability_button.disabled = ability_cooldown > 0.0 or _equipped_ability_kind().is_empty()
 	if is_instance_valid(ability_cycle_button):
 		ability_cycle_button.disabled = _equipped_ability_ids().size() < 2
@@ -3456,8 +3689,8 @@ func _activate_ability() -> void:
 			message_label.text = "MOTHSTEP — slip swiftly between the old stones."
 			inventory_manager.record_event("ability_mothstep", "Rootweave Mantle awakened: Mothstep grants a brief swift passage.")
 	_trigger_companion_concordance(relic_id)
-	_perform_combat_cast(relic_id)
-	_execute_companion_target_action()
+	_perform_combat_cast(relic_id, aim_direction)
+	_execute_companion_target_action(aim_direction)
 	_update_journal_ui()
 	queue_redraw()
 
@@ -3500,7 +3733,15 @@ func _get_bonded_companion_ids() -> Array[String]:
 			result.append(creature_id)
 	return result
 
-func _execute_companion_target_action() -> void:
+func _is_inside_aim_arc(target_position: Vector2, direction: Vector2) -> bool:
+	if direction.length_squared() <= 0.01:
+		return true
+	var offset := target_position - player.global_position
+	if offset.length_squared() <= 0.01:
+		return true
+	return direction.normalized().dot(offset.normalized()) >= 0.35
+
+func _execute_companion_target_action(direction: Vector2 = Vector2.ZERO) -> void:
 	var bonded_ids := _get_bonded_companion_ids()
 	if bonded_ids.is_empty():
 		return
@@ -3511,6 +3752,8 @@ func _execute_companion_target_action() -> void:
 		var target_index := -1
 		var target_distance := 100000.0
 		for index in range(boss_points.size()):
+			if not _is_inside_aim_arc(boss_points[index], direction):
+				continue
 			var distance := player.global_position.distance_to(boss_points[index])
 			if distance < target_distance:
 				target_distance = distance
@@ -3523,6 +3766,8 @@ func _execute_companion_target_action() -> void:
 	for index in range(hostile_creatures.size()):
 		var enemy: Dictionary = hostile_creatures[index]
 		if not bool(enemy.alive) or int(enemy.room) != room_index:
+			continue
+		if not _is_inside_aim_arc(enemy.position, direction):
 			continue
 		var distance := player.global_position.distance_to(enemy.position)
 		if distance < hostile_distance:
@@ -3569,6 +3814,8 @@ func _execute_companion_target_action() -> void:
 	for creature in creatures:
 		var creature_id := str(creature.id)
 		if int(creature.room) != room_index or not bonded_ids.has(creature_id):
+			continue
+		if not _is_inside_aim_arc(creature.position, direction):
 			continue
 		var distance := player.global_position.distance_to(creature.position)
 		if distance < nearest_distance:
@@ -3693,7 +3940,7 @@ func _draw_companion_target_effect() -> void:
 		draw_line(center + Vector2(-18, -18), center + Vector2(18, 18), Color(tint.r, tint.g, tint.b, 0.75 * strength), 2.0)
 		draw_line(center + Vector2(18, -18), center + Vector2(-18, 18), Color(tint.r, tint.g, tint.b, 0.75 * strength), 2.0)
 
-func _perform_combat_cast(relic_id: String) -> void:
+func _perform_combat_cast(relic_id: String, direction: Vector2 = Vector2.ZERO) -> void:
 	if room_index >= 15 and room_index <= 17:
 		_damage_arena_boss(relic_id)
 		return
@@ -3707,6 +3954,8 @@ func _perform_combat_cast(relic_id: String) -> void:
 	for index in range(hostile_creatures.size()):
 		var enemy: Dictionary = hostile_creatures[index]
 		if not bool(enemy.alive) or int(enemy.room) != room_index:
+			continue
+		if not _is_inside_aim_arc(enemy.position, direction):
 			continue
 		var distance := player.global_position.distance_to(enemy.position)
 		if distance < best_distance:
@@ -6631,6 +6880,8 @@ func _draw_props() -> void:
 			draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(shard_x, 272, 32, 32), Rect2(13 * 32, atlas_row * 32, 32, 32))
 
 func _draw_room_details() -> void:
+	var quality_profile: Dictionary = settings_manager.call("get_quality_profile")
+	var glow_strength := float(quality_profile.get("glow_strength", 1.0))
 	var row: int = clampi(room_index, 0, 21)
 	var plant_frame: int = 2 + posmod(int(floor(ambient_clock * 3.2)), 2)
 	var crystal_frame: int = 4 + posmod(int(floor(ambient_clock * 2.4)), 2)
@@ -6650,10 +6901,10 @@ func _draw_room_details() -> void:
 	var crystal_right := Vector2(450, 286)
 	var flicker_left := 0.82 + 0.18 * sin(ambient_clock * 9.0 + float(row))
 	var flicker_right := 0.84 + 0.16 * sin(ambient_clock * 8.1 + float(row) * 0.7)
-	_draw_pixel_light(torch_left, Color("#f0a45f"), flicker_left, 30.0)
-	_draw_pixel_light(torch_right, Color("#f0a45f"), flicker_right, 30.0)
-	_draw_pixel_light(crystal_left, crystal_tint, 0.72 + 0.18 * sin(ambient_clock * 3.1), 25.0)
-	_draw_pixel_light(crystal_right, crystal_tint, 0.70 + 0.20 * sin(ambient_clock * 2.7 + 1.2), 25.0)
+	_draw_pixel_light(torch_left, Color("#f0a45f"), flicker_left * glow_strength, 30.0)
+	_draw_pixel_light(torch_right, Color("#f0a45f"), flicker_right * glow_strength, 30.0)
+	_draw_pixel_light(crystal_left, crystal_tint, (0.72 + 0.18 * sin(ambient_clock * 3.1)) * glow_strength, 25.0)
+	_draw_pixel_light(crystal_right, crystal_tint, (0.70 + 0.20 * sin(ambient_clock * 2.7 + 1.2)) * glow_strength, 25.0)
 	# Signature relics and wall ornaments unique to the room's atlas row.
 	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(68, 116, 48, 48), Rect2(0, row * 32, 32, 32))
 	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(524, 116, 48, 48), Rect2(32, row * 32, 32, 32))
@@ -6667,7 +6918,9 @@ func _draw_room_details() -> void:
 	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(120, 142, 32, 32), Rect2(torch_frame * 32, row * 32, 32, 32))
 	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(488, 142, 32, 32), Rect2(torch_frame * 32, row * 32, 32, 32))
 	# Slow motes drift through every chamber; deterministic positions avoid random flicker.
-	for mote_index in range(14):
+	for mote_index in range(18):
+		if mote_index >= int(quality_profile.get("room_motes", 14)):
+			continue
 		var mote_x := fposmod(float(mote_index * 47 + row * 19) + ambient_clock * (2.0 + float(mote_index % 4)), 604.0) + 18.0
 		var mote_y := 88.0 + fposmod(float(mote_index * 31 + row * 13) - ambient_clock * (3.0 + float(mote_index % 3)), 244.0)
 		var mote_alpha := 0.20 + 0.18 * (0.5 + 0.5 * sin(ambient_clock * 2.0 + float(mote_index)))
@@ -6676,72 +6929,81 @@ func _draw_room_details() -> void:
 
 
 func _draw_environmental_motion() -> void:
-	# Four-step pixel animation cycles. All motion is deterministic and draw-only.
-	var water_rooms: Array[int] = [3, 4, 10, 12, 16, 19]
+	# Bounded deterministic effects. Quality changes draw counts, never gameplay state.
+	var quality_profile: Dictionary = settings_manager.call("get_quality_profile")
+	var glow_strength := float(quality_profile.get("glow_strength", 1.0))
 	var root_rooms: Array[int] = [1, 5, 8, 11, 12, 15, 18, 21]
 	var mushroom_rooms: Array[int] = [2, 5, 7, 9, 11, 18, 20, 21]
 	var reflection_rooms: Array[int] = [3, 4, 6, 12, 16, 19, 20]
 	var waterfall_rooms: Array[int] = [4, 10, 12, 16, 19]
 	var room_phase := float(room_index) * 0.37
 	var animation_tick := int(floor(ambient_clock * 6.0))
-	# Four-frame fog loop: each sheet advances on a stepped pixel grid.
-	for fog_index in range(3):
+	for fog_index in range(4):
+		if fog_index >= int(quality_profile.get("fog_layers", 3)):
+			continue
 		var fog_frame := posmod(animation_tick + fog_index * 2, 4)
 		var fog_x := fposmod(float(fog_index * 211) + float(animation_tick / 2) * (1.0 + float(fog_index)), 760.0) - 60.0
 		var fog_y := 292.0 + float(fog_index % 2) * 23.0 + float(fog_frame - 1) * 2.0
-		var fog_alpha := 0.035 + float(fog_frame) * 0.006
+		var fog_alpha := (0.035 + float(fog_frame) * 0.006) * glow_strength
 		draw_rect(Rect2(roundf(fog_x), fog_y, 150.0, 5.0), Color(0.60, 0.63, 0.78, fog_alpha))
 		draw_rect(Rect2(roundf(fog_x) + 18.0, fog_y + 5.0, 94.0, 3.0), Color(0.60, 0.63, 0.78, fog_alpha * 0.7))
-	# A small fixed pool of dust motes; positions are functions of time, never random.
-	for dust_index in range(8):
+	for dust_index in range(14):
+		if dust_index >= int(quality_profile.get("dust_motes", 8)):
+			continue
 		var dust_x := fposmod(float(dust_index * 83) + ambient_clock * (2.0 + float(dust_index % 3)), 600.0) + 20.0
 		var dust_y := 104.0 + fposmod(float(dust_index * 47) - ambient_clock * (3.0 + float(dust_index % 2)), 205.0)
-		var dust_alpha := 0.16 + 0.16 * (0.5 + 0.5 * sin(ambient_clock * 1.8 + float(dust_index)))
+		var dust_alpha := (0.16 + 0.16 * (0.5 + 0.5 * sin(ambient_clock * 1.8 + float(dust_index)))) * glow_strength
 		draw_rect(Rect2(roundf(dust_x), roundf(dust_y), 2.0, 2.0), Color("#d8c8a9") if dust_index % 3 == 0 else Color(0.68, 0.72, 0.83, dust_alpha))
-	# Four-frame root sway changes silhouette by whole pixels, never gameplay anchors.
 	if root_rooms.has(room_index):
-		for root_index in range(4):
+		for root_index in range(5):
+			if root_index >= int(quality_profile.get("root_count", 4)):
+				continue
 			var root_frame := posmod(animation_tick + root_index + room_index, 4)
-			var root_x := 54.0 + float(root_index) * 176.0
+			var root_x := 54.0 + float(root_index) * 132.0
 			var root_sway := float(root_frame - 1) * 2.0
 			draw_line(Vector2(root_x, 48.0), Vector2(root_x + root_sway, 92.0), Color("#394a3d", 0.82), 4.0)
 			draw_line(Vector2(root_x + root_sway, 88.0), Vector2(root_x + root_sway + 7.0, 112.0), Color("#65744d", 0.76), 2.0)
 			draw_rect(Rect2(root_x + root_sway + 4.0, 106.0, 4.0, 3.0), Color("#8d9560", 0.78))
-	# Four-frame mushroom cycle changes cap profile and glow in discrete pixel steps.
 	if mushroom_rooms.has(room_index):
-		for mushroom_index in range(4):
+		for mushroom_index in range(5):
+			if mushroom_index >= int(quality_profile.get("mushroom_count", 4)):
+				continue
 			var mushroom_frame := posmod(animation_tick + mushroom_index * 2 + room_index, 4)
-			var mushroom_x := 72.0 + float(mushroom_index) * 164.0
+			var mushroom_x := 50.0 + float(mushroom_index) * 132.0
 			var mushroom_y := 306.0 + float(mushroom_index % 2) * 12.0
 			var cap_lift := float(mushroom_frame / 2)
-			var mushroom_glow := 0.52 + float(mushroom_frame) * 0.09
+			var mushroom_glow := (0.52 + float(mushroom_frame) * 0.09) * glow_strength
 			draw_rect(Rect2(mushroom_x + 3.0, mushroom_y, 3.0, 8.0), Color("#b9b69a", 0.82))
 			draw_rect(Rect2(mushroom_x - float(mushroom_frame % 2), mushroom_y - 3.0 - cap_lift, 9.0 + float(mushroom_frame % 2), 4.0), Color(0.47, 0.78, 0.64, mushroom_glow))
-			draw_rect(Rect2(mushroom_x + 2.0, mushroom_y - 4.0 - cap_lift, 2.0, 2.0), Color("#d8f3c4", 0.55 + float(mushroom_frame) * 0.10))
-			_draw_pixel_light(Vector2(mushroom_x + 4.0, mushroom_y), Color("#8bd5b2"), 0.18 + float(mushroom_frame) * 0.05, 12.0)
-	# Waterfalls use a four-frame cascade; the narrow strips remain behind the play lane.
+			draw_rect(Rect2(mushroom_x + 2.0, mushroom_y - 4.0 - cap_lift, 2.0, 2.0), Color("#d8f3c4", (0.55 + float(mushroom_frame) * 0.10) * glow_strength))
+			_draw_pixel_light(Vector2(mushroom_x + 4.0, mushroom_y), Color("#8bd5b2"), (0.18 + float(mushroom_frame) * 0.05) * glow_strength, 12.0)
 	if waterfall_rooms.has(room_index):
 		for fall_index in range(2):
+			if fall_index >= int(quality_profile.get("waterfall_count", 2)):
+				continue
 			var water_frame := posmod(animation_tick + fall_index * 2 + room_index, 4)
 			var fall_x := 42.0 + float(fall_index) * 556.0
-			draw_rect(Rect2(fall_x, 78.0, 5.0, 172.0), Color(0.31, 0.57, 0.68, 0.12))
-			draw_rect(Rect2(fall_x + 2.0, 78.0, 2.0, 172.0), Color(0.60, 0.80, 0.84, 0.16 + float(water_frame) * 0.025))
-			for drop_index in range(4):
+			draw_rect(Rect2(fall_x, 78.0, 5.0, 172.0), Color(0.31, 0.57, 0.68, 0.12 * glow_strength))
+			draw_rect(Rect2(fall_x + 2.0, 78.0, 2.0, 172.0), Color(0.60, 0.80, 0.84, (0.16 + float(water_frame) * 0.025) * glow_strength))
+			for drop_index in range(6):
+				if drop_index >= int(quality_profile.get("drops_per_waterfall", 4)):
+					continue
 				var drop_frame := posmod(water_frame + drop_index, 4)
 				var drop_y := 82.0 + float(posmod(drop_frame * 41 + drop_index * 17, 164))
 				var drop_x := fall_x + float((drop_index + water_frame) % 2) * 2.0
-				draw_rect(Rect2(drop_x, drop_y, 2.0, 5.0 + float(drop_frame % 2) * 2.0), Color(0.72, 0.88, 0.91, 0.40 + float(water_frame) * 0.035))
-			draw_rect(Rect2(fall_x - 5.0, 247.0, 14.0, 2.0), Color(0.52, 0.78, 0.82, 0.18 + float(water_frame) * 0.025))
-	# Four-frame broken reflections ripple by integer pixels; no blur or shader pass.
+				draw_rect(Rect2(drop_x, drop_y, 2.0, 5.0 + float(drop_frame % 2) * 2.0), Color(0.72, 0.88, 0.91, (0.40 + float(water_frame) * 0.035) * glow_strength))
+			draw_rect(Rect2(fall_x - 5.0, 247.0, 14.0, 2.0), Color(0.52, 0.78, 0.82, (0.18 + float(water_frame) * 0.025) * glow_strength))
 	if reflection_rooms.has(room_index):
 		var reflection_y := 322.0
-		for reflection_index in range(7):
+		for reflection_index in range(9):
+			if reflection_index >= int(quality_profile.get("reflection_count", 7)):
+				continue
 			var reflection_frame := posmod(animation_tick + reflection_index + room_index, 4)
-			var reflection_x := 76.0 + float(reflection_index) * 78.0
+			var reflection_x := 42.0 + float(reflection_index) * 68.0
 			var reflection_shift := float(reflection_frame - 1) * 2.0
 			var reflection_width := 10.0 + float(reflection_index % 3) * 5.0
-			draw_rect(Rect2(reflection_x + reflection_shift, reflection_y + float(reflection_index % 2) * 4.0, reflection_width, 1.0), Color(0.57, 0.76, 0.84, 0.13 + float(reflection_frame) * 0.025))
-			draw_rect(Rect2(reflection_x - reflection_shift, reflection_y + 8.0 + float(reflection_index % 3) * 3.0, reflection_width * 0.6, 1.0), Color(0.70, 0.78, 0.89, 0.08 + float(reflection_frame) * 0.015))
+			draw_rect(Rect2(reflection_x + reflection_shift, reflection_y + float(reflection_index % 2) * 4.0, reflection_width, 1.0), Color(0.57, 0.76, 0.84, (0.13 + float(reflection_frame) * 0.025) * glow_strength))
+			draw_rect(Rect2(reflection_x - reflection_shift, reflection_y + 8.0 + float(reflection_index % 3) * 3.0, reflection_width * 0.6, 1.0), Color(0.70, 0.78, 0.89, (0.08 + float(reflection_frame) * 0.015) * glow_strength))
 
 func _draw_pixel_light(center: Vector2, tint: Color, strength: float, radius: float) -> void:
 	var power := clampf(strength, 0.0, 1.2)
