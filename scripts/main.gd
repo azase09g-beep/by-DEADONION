@@ -3747,6 +3747,7 @@ func _update_bestiary_journal() -> void:
 		{"name":"NULLSTAR ARCHON","seen":"bestiary_seen_secret_20","defeated":["secret_boss_20_complete"],"first":"A keeper of the starless ring has appeared in The Starless Choir.","full":"CHAMBER · The Starless Choir (20). VITALITY · 12 HP, three phases. ATTACKS · Null Pulse (radial pulse), Void Orbit (dangerous circular ring), Starfall (targeted impact around the recorded position). Later phases combine patterns. VISUALS · violet 12-frame SVG atlas, orbiting void geometry and star-like hit flash. WEAKNESS · avoid the pulse radius, orbit ring and marked Starfall point; cast after wind-up; Ember Locket or Sealed Relic deals 2 damage. REWARDS · Nullstar Archon relic and The Quiet Between Stars; CENTRE → RIGHT → LEFT grants Seraph Choir Ember."},
 		{"name":"AFTERGLOW GUARDIAN","seen":"bestiary_seen_afterglow_guardian","defeated":["ngplus_boss_complete"],"first":"A guardian answers from the Heart of Afterglow. Its three remembered forms have appeared, but the full trial remains sealed.","full":"ARENA · Heart of Afterglow (13). This is a rune-and-companion trial, not an HP damage boss. PHASES · sequence progress shifts the forms ROOTKEEPER ECHO, MIRROR MATRIARCH and AFTERGLOW GUARDIAN. ATTACKS · I: Root Bloom / Root Lash; II: Mirror Lance / Mirror Split; III: Eclipse Wave / Cross / Seeking. TELEGRAPHS · about 1.25 s in phase I and 1.05 s later; intervals shorten from about 5 s to 3.1 s, with difficulty modifiers. WEAKNESS · follow the current NG+ journal sequence; matching runes and bonded companion strikes advance the trial. REWARD · Afterglow Crown and a cycle reward shard; cycle 3+ with all other requirements may unlock Sixth Light."}
 	]
+	var origin_ids := ["hollowling", "thorn_stalker", "ash_wraith", "root_crowned", "mirror_abbess", "eclipse_seraph", "crownroot_warden", "glass_choir_matron", "nullstar_archon", "afterglow_guardian"]
 	var discovered_count := 0
 	var defeated_count := 0
 	var origin_count := 0
@@ -3790,7 +3791,6 @@ func _update_bestiary_journal() -> void:
 		"NULLSTAR ARCHON": "The Archon guarded the silent interval between the last extinguished star and the first light that followed it.",
 		"AFTERGLOW GUARDIAN": "The Guardian is the combined echo of three completed cycles. It changes form because no single memory can contain the whole of it."
 	}
-	var origin_ids := ["hollowling", "thorn_stalker", "ash_wraith", "root_crowned", "mirror_abbess", "eclipse_seraph", "crownroot_warden", "glass_choir_matron", "nullstar_archon", "afterglow_guardian"]
 	var visible_indices := _bestiary_visible_indices()
 	for entry_index in range(entries.size()):
 		if not visible_indices.has(entry_index):
