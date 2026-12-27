@@ -826,14 +826,14 @@ func _build_bestiary_gallery(parent: Control) -> void:
 	content.add_theme_constant_override("separation", 8)
 	box.add_child(content)
 	museum_diorama = TextureRect.new()
-	museum_diorama.custom_minimum_size = Vector2(220, 116)
+	museum_diorama.custom_minimum_size = Vector2(170, 96)
 	museum_diorama.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	museum_diorama.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	museum_diorama.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	museum_diorama.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	content.add_child(museum_diorama)
 	bestiary_gallery_portrait = TextureRect.new()
-	bestiary_gallery_portrait.custom_minimum_size = Vector2(170, 140)
+	bestiary_gallery_portrait.custom_minimum_size = Vector2(88, 96)
 	bestiary_gallery_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bestiary_gallery_portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	bestiary_gallery_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -841,15 +841,26 @@ func _build_bestiary_gallery(parent: Control) -> void:
 	bestiary_gallery_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	content.add_child(bestiary_gallery_portrait)
 	var side := VBoxContainer.new()
-	side.custom_minimum_size = Vector2(196, 0)
+	side.custom_minimum_size = Vector2(150, 0)
 	side.add_theme_constant_override("separation", 2)
 	content.add_child(side)
 	bestiary_gallery_details = Label.new()
-	bestiary_gallery_details.custom_minimum_size = Vector2(192, 68)
+	bestiary_gallery_details.custom_minimum_size = Vector2(146, 44)
 	bestiary_gallery_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bestiary_gallery_details.add_theme_font_size_override("font_size", 8)
 	bestiary_gallery_details.add_theme_color_override("font_color", Color("#cfc2d7"))
 	side.add_child(bestiary_gallery_details)
+	museum_trophy_icon = TextureRect.new()
+	museum_trophy_icon.custom_minimum_size = Vector2(28, 22)
+	museum_trophy_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	museum_trophy_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	museum_trophy_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	museum_trophy_icon.texture = load("res://assets/bestiary/museum_trophy.svg") as Texture2D
+	side.add_child(museum_trophy_icon)
+	museum_hall_status = Label.new()
+	museum_hall_status.add_theme_font_size_override("font_size", 7)
+	museum_hall_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side.add_child(museum_hall_status)
 	bestiary_gallery_status = Label.new()
 	bestiary_gallery_status.add_theme_font_size_override("font_size", 8)
 	bestiary_gallery_status.add_theme_color_override("font_color", Color("#d9bd8c"))
@@ -957,15 +968,16 @@ func _update_bestiary_gallery(animate_secret: bool = false) -> void:
 	var index := clampi(bestiary_gallery_index, 0, ids.size() - 1)
 	var seen := _bestiary_gallery_seen(index)
 	var defeated := _bestiary_gallery_defeated(index)
+	var rare := _museum_rare_record_unlocked(index)
 	bestiary_gallery_portrait.texture = load("res://assets/bestiary/" + ids[index] + "_atlas.svg") as Texture2D
 	bestiary_gallery_portrait.region_enabled = true
 	bestiary_gallery_portrait.region_rect = Rect2(bestiary_gallery_frame * 64, 0, 64, 64)
-	bestiary_gallery_portrait.modulate = Color.WHITE if seen else Color(0.16, 0.14, 0.20, 1.0)
+	bestiary_gallery_portrait.modulate = (Color("#ffe6a5") if rare else Color.WHITE) if seen else Color(0.16, 0.14, 0.20, 1.0)
 	bestiary_gallery_portrait.scale = Vector2.ONE * bestiary_gallery_zoom_value
-	bestiary_gallery_portrait.pivot_offset = Vector2(85, 70)
+	bestiary_gallery_portrait.pivot_offset = Vector2(44, 48)
 	var frame_names := ["PORTRAIT", "PHASE I", "PHASE II", "PHASE III", "ATTACK I", "ATTACK II"]
 	bestiary_gallery_title.text = "%s  ·  %s" % [names[index], "ARCHIVE COMPLETE" if defeated else ("DISCOVERED" if seen else "UNIDENTIFIED")]
-	bestiary_gallery_status.text = "PAGE %02d / 10  ·  %s  ·  FRAME %d / 6" % [index + 1, frame_names[bestiary_gallery_frame], bestiary_gallery_frame + 1]
+	bestiary_gallery_status.text = "PAGE %02d / 10  ·  %s  ·  FRAME %d / 6%s" % [index + 1, frame_names[bestiary_gallery_frame], bestiary_gallery_frame + 1, " · RARE" if rare else ""]
 	var trophy_names := ["Crownroot Sigil", "Abbess Shard", "Seraph Star", "Warden Thorn", "Choir Prism", "Nullstar Seal", "Afterglow Crest"]
 	if index >= 3 and _bestiary_gallery_defeated(index):
 		bestiary_gallery_details.text = "TROPHY · " + trophy_names[index - 3] + "\nPermanent victory proof, saved to this slot."
@@ -985,6 +997,14 @@ func _update_bestiary_gallery(animate_secret: bool = false) -> void:
 		bestiary_gallery_panel.scale = Vector2.ONE
 		bestiary_gallery_panel.modulate = Color.WHITE
 
+func _museum_rare_record_unlocked(index: int) -> bool:
+	if not _bestiary_gallery_defeated(index):
+		return false
+	if index < 3:
+		var repeat_flags := [["enemy_defeated_hollowling_03", "enemy_defeated_hollowling_06"], ["enemy_defeated_thorn_stalker_04", "enemy_defeated_thorn_stalker_07"], ["enemy_defeated_ash_wraith_05", "enemy_defeated_ash_wraith_08"]]
+		return inventory_manager.has_quest_flag(repeat_flags[index][0]) and inventory_manager.has_quest_flag(repeat_flags[index][1])
+	return inventory_manager.new_game_plus_cycle() >= 2 or inventory_manager.has_quest_flag("museum_repeat_" + _bestiary_gallery_ids()[index])
+
 func _museum_select_hall(hall_index: int) -> void:
 	museum_hall_index = clampi(hall_index, 0, 3)
 	var ranges := [[0, 1, 2], [3, 4, 5, 9], [6, 7, 8], []]
@@ -997,6 +1017,8 @@ func _museum_select_hall(hall_index: int) -> void:
 	bestiary_gallery_frame = 0
 	_update_bestiary_gallery(true)
 	_update_museum_exhibition()
+	var hall_cues := ["bestiary_museum_common", "bestiary_museum_boss", "bestiary_museum_secret", "bestiary_museum_crown"]
+	ambience_audio.call("play_sfx", hall_cues[museum_hall_index])
 
 func _update_museum_exhibition() -> void:
 	if not is_instance_valid(museum_diorama):
