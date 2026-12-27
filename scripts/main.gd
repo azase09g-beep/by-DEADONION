@@ -79,6 +79,10 @@ var eclipse_boss_atlas: Texture2D
 const CROWNROOT_SECRET_ATLAS: Texture2D = preload("res://assets/sprites/secret_bosses/crownroot_warden.svg")
 const GLASS_CHOIR_SECRET_ATLAS: Texture2D = preload("res://assets/sprites/secret_bosses/glass_choir_matron.svg")
 const NULLSTAR_SECRET_ATLAS: Texture2D = preload("res://assets/sprites/secret_bosses/nullstar_archon.svg")
+const ENDING_ROOT_ART: Texture2D = preload("res://assets/endings/ending_root_remembers.svg")
+const ENDING_GLASS_ART: Texture2D = preload("res://assets/endings/ending_true_reflection.svg")
+const ENDING_NULL_ART: Texture2D = preload("res://assets/endings/ending_quiet_between_stars.svg")
+const ENDING_FOURTH_ART: Texture2D = preload("res://assets/endings/ending_unwritten_star.svg")
 var secret_boss_timer := 3.2
 var secret_boss_windup := 0.0
 var secret_boss_flash := 0.0
@@ -172,6 +176,20 @@ var startup_selected_slot := 1
 var startup_confirm_new_game := false
 var journal_mode := "field"
 var ngplus_journal_button: Button
+var ending_gallery_button: Button
+var ending_gallery_panel: PanelContainer
+var ending_gallery_image: TextureRect
+var ending_gallery_title: Label
+var ending_gallery_description: Label
+var ending_gallery_status: Label
+var ending_gallery_buttons: Array[Button] = []
+var ending_gallery_replay_button: Button
+var ending_gallery_selected := 0
+var ending_gallery_textures: Array[Texture2D] = []
+var ending_gallery_replay_time := 0.0
+var ending_gallery_replay_elapsed := 0.0
+var ending_gallery_replay_index := -1
+var ending_gallery_restore_player := false
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
@@ -187,6 +205,7 @@ func _ready() -> void:
 	mirror_boss_atlas = MIRROR_BOSS_ATLAS
 	eclipse_boss_atlas = ECLIPSE_BOSS_ATLAS
 	secret_boss_atlases = [CROWNROOT_SECRET_ATLAS, GLASS_CHOIR_SECRET_ATLAS, NULLSTAR_SECRET_ATLAS]
+	ending_gallery_textures = [ENDING_ROOT_ART, ENDING_GLASS_ART, ENDING_NULL_ART, ENDING_FOURTH_ART]
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
 	ambience_audio.call("set_room_theme", room_index)
@@ -392,6 +411,14 @@ func _build_hud() -> void:
 	ngplus_journal_button.pressed.connect(_toggle_ngplus_journal)
 	ngplus_journal_button.visible = false
 	hud.add_child(ngplus_journal_button)
+	ending_gallery_button = Button.new()
+	ending_gallery_button.text = "ENDINGS"
+	ending_gallery_button.position = Vector2(382, 198)
+	ending_gallery_button.size = Vector2(86, 27)
+	ending_gallery_button.add_theme_font_size_override("font_size", 9)
+	ending_gallery_button.add_theme_stylebox_override("normal", _button_style(Color("#493d50")))
+	ending_gallery_button.pressed.connect(_open_ending_gallery)
+	hud.add_child(ending_gallery_button)
 	journal_panel = PanelContainer.new()
 	journal_panel.position = Vector2(246, 104)
 	journal_panel.size = Vector2(222, 246)
@@ -507,6 +534,84 @@ func _build_hud() -> void:
 		action_button.pressed.connect(_postgame_action.bind(action_index))
 		postgame_grid.add_child(action_button)
 		postgame_action_buttons.append(action_button)
+	_build_ending_gallery_ui(hud)
+
+func _build_ending_gallery_ui(hud: Control) -> void:
+	ending_gallery_panel = PanelContainer.new()
+	ending_gallery_panel.position = Vector2(58, 22)
+	ending_gallery_panel.size = Vector2(524, 316)
+	ending_gallery_panel.visible = false
+	ending_gallery_panel.z_index = 45
+	ending_gallery_panel.add_theme_stylebox_override("panel", _button_style(Color("#15111f")))
+	hud.add_child(ending_gallery_panel)
+	var gallery_box := VBoxContainer.new()
+	gallery_box.add_theme_constant_override("separation", 5)
+	ending_gallery_panel.add_child(gallery_box)
+	var heading := Label.new()
+	heading.text = "THE LAST PAGES · SECRET ENDINGS"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 14)
+	heading.add_theme_color_override("font_color", Color("#ead6b8"))
+	gallery_box.add_child(heading)
+	var preview_row := HBoxContainer.new()
+	preview_row.add_theme_constant_override("separation", 8)
+	gallery_box.add_child(preview_row)
+	ending_gallery_image = TextureRect.new()
+	ending_gallery_image.custom_minimum_size = Vector2(248, 140)
+	ending_gallery_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ending_gallery_image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ending_gallery_image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	preview_row.add_child(ending_gallery_image)
+	var details := VBoxContainer.new()
+	details.custom_minimum_size = Vector2(238, 140)
+	details.add_theme_constant_override("separation", 5)
+	preview_row.add_child(details)
+	ending_gallery_title = Label.new()
+	ending_gallery_title.add_theme_font_size_override("font_size", 12)
+	ending_gallery_title.add_theme_color_override("font_color", Color("#d9c4e8"))
+	details.add_child(ending_gallery_title)
+	ending_gallery_description = Label.new()
+	ending_gallery_description.custom_minimum_size = Vector2(232, 82)
+	ending_gallery_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ending_gallery_description.add_theme_font_size_override("font_size", 9)
+	ending_gallery_description.add_theme_color_override("font_color", Color("#d9cde0"))
+	details.add_child(ending_gallery_description)
+	ending_gallery_status = Label.new()
+	ending_gallery_status.add_theme_font_size_override("font_size", 9)
+	ending_gallery_status.add_theme_color_override("font_color", Color("#d6bd8b"))
+	details.add_child(ending_gallery_status)
+	var selection_grid := GridContainer.new()
+	selection_grid.columns = 4
+	selection_grid.add_theme_constant_override("h_separation", 4)
+	gallery_box.add_child(selection_grid)
+	var ending_labels := ["ROOT REMEMBERS", "TRUE REFLECTION", "QUIET BETWEEN STARS", "THE FOURTH PAGE"]
+	for index in range(4):
+		var ending_button := Button.new()
+		ending_button.text = ending_labels[index]
+		ending_button.custom_minimum_size = Vector2(122, 28)
+		ending_button.add_theme_font_size_override("font_size", 8)
+		ending_button.add_theme_stylebox_override("normal", _button_style(Color("#30263d")))
+		ending_button.pressed.connect(_select_secret_ending.bind(index))
+		selection_grid.add_child(ending_button)
+		ending_gallery_buttons.append(ending_button)
+	var action_row := HBoxContainer.new()
+	action_row.add_theme_constant_override("separation", 6)
+	gallery_box.add_child(action_row)
+	ending_gallery_replay_button = Button.new()
+	ending_gallery_replay_button.text = "REPLAY SCENE · PLAY THEME"
+	ending_gallery_replay_button.custom_minimum_size = Vector2(250, 28)
+	ending_gallery_replay_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ending_gallery_replay_button.add_theme_font_size_override("font_size", 9)
+	ending_gallery_replay_button.add_theme_stylebox_override("normal", _button_style(Color("#49334f")))
+	ending_gallery_replay_button.pressed.connect(_replay_secret_ending)
+	action_row.add_child(ending_gallery_replay_button)
+	var close_button := Button.new()
+	close_button.text = "CLOSE"
+	close_button.custom_minimum_size = Vector2(92, 28)
+	close_button.add_theme_font_size_override("font_size", 9)
+	close_button.add_theme_stylebox_override("normal", _button_style(Color("#3a303d")))
+	close_button.pressed.connect(_close_ending_gallery)
+	action_row.add_child(close_button)
 
 func _build_start_menu() -> void:
 	startup_layer = CanvasLayer.new()
@@ -813,6 +918,15 @@ func _process(delta: float) -> void:
 	if is_instance_valid(startup_layer) and startup_layer.visible:
 		return
 	ambient_clock += delta
+	if ending_gallery_replay_time > 0.0:
+		ending_gallery_replay_time = maxf(0.0, ending_gallery_replay_time - delta)
+		ending_gallery_replay_elapsed += delta
+		queue_redraw()
+		if ending_gallery_replay_time <= 0.0:
+			_finish_secret_ending_replay()
+		return
+	if is_instance_valid(ending_gallery_panel) and ending_gallery_panel.visible:
+		return
 	secret_boss_hit_time = maxf(0.0, secret_boss_hit_time - delta)
 	if secret_boss_intro_time > 0.0:
 		secret_boss_intro_time = maxf(0.0, secret_boss_intro_time - delta)
@@ -2534,6 +2648,8 @@ func _draw() -> void:
 		_draw_ending_cinematic()
 	if room_index == 1:
 		_draw_second_room()
+	if ending_gallery_replay_time > 0.0:
+		_draw_secret_ending_replay()
 
 
 func _equipped_ability_ids() -> Array[String]:
@@ -2952,6 +3068,11 @@ func _update_journal_ui() -> void:
 		["secret_boss_intro_20", "Witness the Nullstar Archon awaken"],
 		["secret_boss_20_complete", "Defeat the Nullstar Archon"],
 		["secret_ending_nullstar", "Unlock: The Quiet Between Stars"],
+		["secret_ending_fourth_unlocked", "Unlock the hidden fourth page"],
+		["secret_ending_fourth_complete", "Witness the Unwritten Star ending"],
+		["secret_gallery_reward_triune_coda", "Claim the Triune Coda"],
+		["secret_gallery_reward_threefold_seal", "Claim the Threefold Seal"],
+		["secret_gallery_reward_unwritten_star", "Claim the Unwritten Star"],
 		["altar_awakened", "Awaken the forgotten altar"],
 		["room_seen_1", "Explore the Rootbound Vestibule"],
 		["secret_room_found", "Find the Veiled Reliquary"],
@@ -3036,6 +3157,8 @@ func _update_journal_ui() -> void:
 	lines.append(("[x] " if inventory_manager.has_quest_flag("secret_ending_crownroot") else "[ ] ") + "The Root Remembers")
 	lines.append(("[x] " if inventory_manager.has_quest_flag("secret_ending_glass_choir") else "[ ] ") + "The Last True Reflection")
 	lines.append(("[x] " if inventory_manager.has_quest_flag("secret_ending_nullstar") else "[ ] ") + "The Quiet Between Stars")
+	lines.append(("[x] " if inventory_manager.has_quest_flag("secret_ending_fourth_complete") else "[ ] ") + "The Unwritten Star · " + ("AVAILABLE" if inventory_manager.has_quest_flag("secret_ending_fourth_unlocked") else "SEALED"))
+	lines.append("Gallery keepsakes: Triune Coda · Threefold Seal · Unwritten Star")
 	lines.append("")
 	lines.append("RELATIONSHIPS")
 	for creature_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
@@ -4603,6 +4726,7 @@ func _damage_secret_arena_boss(relic_id: String) -> void:
 		player.set_physics_process(false)
 		inventory_manager.record_event(flag, str(_secret_boss_names()[boss_index]) + " was defeated in the secret arena.")
 		inventory_manager.record_event(ending_ids[boss_index], secret_boss_ending_caption)
+		_refresh_secret_endings_unlocks()
 		var ending_cues := ["secret_root_ending", "secret_glass_ending", "secret_null_ending"]
 		ambience_audio.call("play_sfx", ending_cues[boss_index])
 		if inventory_manager.add_item(reward):
