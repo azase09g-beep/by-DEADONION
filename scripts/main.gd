@@ -69,6 +69,15 @@ var bestiary_gallery_zoom: HSlider
 var bestiary_gallery_index := 0
 var bestiary_gallery_frame := 0
 var bestiary_gallery_zoom_value := 1.0
+var museum_hall_index := 0
+var museum_history_slot := 1
+var museum_diorama: TextureRect
+var museum_hall_status: Label
+var museum_history_status: Label
+var museum_trophy_icon: TextureRect
+var museum_hall_buttons: Array[Button] = []
+var museum_history_buttons: Array[Button] = []
+var museum_scene_tween: Tween
 var journal_bestiary_filter := "all"
 var journal_bestiary_lore_page := false
 var journal_bestiary_index := 0
@@ -772,7 +781,7 @@ func _build_start_menu() -> void:
 	startup_ngplus_button.pressed.connect(_startup_new_game_plus)
 	box.add_child(startup_ngplus_button)
 	bestiary_gallery_button = Button.new()
-	bestiary_gallery_button.text = "CREATURE GALLERY · TROPHIES"
+	bestiary_gallery_button.text = "DEADONION · THE LIVING MUSEUM"
 	bestiary_gallery_button.custom_minimum_size = Vector2(390, 24)
 	bestiary_gallery_button.add_theme_stylebox_override("normal", _button_style(Color("#51405f")))
 	bestiary_gallery_button.pressed.connect(_open_bestiary_gallery)
@@ -791,7 +800,7 @@ func _build_bestiary_gallery(parent: Control) -> void:
 	box.add_theme_constant_override("separation", 3)
 	bestiary_gallery_panel.add_child(box)
 	var heading := Label.new()
-	heading.text = "DEADONION · CREATURE GALLERY"
+	heading.text = "DEADONION · THE LIVING MUSEUM"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_size_override("font_size", 13)
 	heading.add_theme_color_override("font_color", Color("#e8d4b8"))
@@ -801,9 +810,28 @@ func _build_bestiary_gallery(parent: Control) -> void:
 	bestiary_gallery_title.add_theme_font_size_override("font_size", 10)
 	bestiary_gallery_title.add_theme_color_override("font_color", Color("#d6b8dc"))
 	box.add_child(bestiary_gallery_title)
+	var halls := HBoxContainer.new()
+	halls.add_theme_constant_override("separation", 3)
+	box.add_child(halls)
+	var hall_names := ["COMMON HALL", "BOSS WING", "SECRET WING", "CROWN ROOM"]
+	for hall_index in range(hall_names.size()):
+		var hall_button := Button.new()
+		hall_button.text = hall_names[hall_index]
+		hall_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hall_button.add_theme_font_size_override("font_size", 7)
+		hall_button.pressed.connect(_museum_select_hall.bind(hall_index))
+		halls.add_child(hall_button)
+		museum_hall_buttons.append(hall_button)
 	var content := HBoxContainer.new()
 	content.add_theme_constant_override("separation", 8)
 	box.add_child(content)
+	museum_diorama = TextureRect.new()
+	museum_diorama.custom_minimum_size = Vector2(220, 116)
+	museum_diorama.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	museum_diorama.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	museum_diorama.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	museum_diorama.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	content.add_child(museum_diorama)
 	bestiary_gallery_portrait = TextureRect.new()
 	bestiary_gallery_portrait.custom_minimum_size = Vector2(170, 140)
 	bestiary_gallery_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -860,6 +888,25 @@ func _build_bestiary_gallery(parent: Control) -> void:
 	next_creature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	next_creature.pressed.connect(_gallery_next_creature)
 	nav.add_child(next_creature)
+	var history_row := HBoxContainer.new()
+	history_row.add_theme_constant_override("separation", 3)
+	box.add_child(history_row)
+	var history_label := Label.new()
+	history_label.text = "SLOT HISTORY:"
+	history_label.add_theme_font_size_override("font_size", 7)
+	history_row.add_child(history_label)
+	for slot_number in range(1, InventoryScript.SAVE_SLOT_COUNT + 1):
+		var history_button := Button.new()
+		history_button.text = "SLOT %d" % slot_number
+		history_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		history_button.add_theme_font_size_override("font_size", 7)
+		history_button.pressed.connect(_museum_select_history_slot.bind(slot_number))
+		history_row.add_child(history_button)
+		museum_history_buttons.append(history_button)
+	museum_history_status = Label.new()
+	museum_history_status.add_theme_font_size_override("font_size", 7)
+	museum_history_status.add_theme_color_override("font_color", Color("#b7a9c5"))
+	box.add_child(museum_history_status)
 	var close := Button.new()
 	close.text = "RETURN TO MAIN MENU"
 	close.custom_minimum_size = Vector2(0, 21)
@@ -871,9 +918,13 @@ func _open_bestiary_gallery() -> void:
 	_claim_bestiary_completion_reward()
 	startup_panel.visible = false
 	bestiary_gallery_panel.visible = true
+	museum_history_slot = inventory_manager.save_slot
+	museum_hall_index = 0
 	bestiary_gallery_index = 0
 	bestiary_gallery_frame = 0
 	_update_bestiary_gallery(true)
+	_update_museum_exhibition()
+	museum_history_status.text = _museum_slot_summary(museum_history_slot)
 	ambience_audio.call("play_sfx", "bestiary_gallery_open")
 
 func _close_bestiary_gallery() -> void:
@@ -933,6 +984,59 @@ func _update_bestiary_gallery(animate_secret: bool = false) -> void:
 	else:
 		bestiary_gallery_panel.scale = Vector2.ONE
 		bestiary_gallery_panel.modulate = Color.WHITE
+
+func _museum_select_hall(hall_index: int) -> void:
+	museum_hall_index = clampi(hall_index, 0, 3)
+	var ranges := [[0, 1, 2], [3, 4, 5, 9], [6, 7, 8], []]
+	if museum_hall_index == 3 and not inventory_manager.has_item("bestiary_crown"):
+		museum_hall_status.text = "THE CROWN ROOM IS SEALED · COMPLETE ALL TEN RECORDS."
+		ambience_audio.call("play_sfx", "bestiary_gallery_secret")
+		return
+	if not ranges[museum_hall_index].is_empty():
+		bestiary_gallery_index = int(ranges[museum_hall_index][0])
+	bestiary_gallery_frame = 0
+	_update_bestiary_gallery(true)
+	_update_museum_exhibition()
+
+func _update_museum_exhibition() -> void:
+	if not is_instance_valid(museum_diorama):
+		return
+	var scenes := ["res://assets/bestiary/museum_common_hall.svg", "res://assets/bestiary/museum_boss_wing.svg", "res://assets/bestiary/museum_secret_wing.svg", "res://assets/bestiary/museum_crown_room.svg"]
+	var unlocked := museum_hall_index != 3 or inventory_manager.has_item("bestiary_crown")
+	museum_diorama.texture = load(scenes[museum_hall_index]) as Texture2D
+	museum_diorama.modulate = Color.WHITE if unlocked else Color(0.22, 0.18, 0.27, 1.0)
+	for i in range(museum_hall_buttons.size()):
+		museum_hall_buttons[i].disabled = i == 3 and not inventory_manager.has_item("bestiary_crown")
+		museum_hall_buttons[i].add_theme_stylebox_override("normal", _button_style(Color("#66503b") if i == museum_hall_index else Color("#30263d")))
+	var names := ["COMMON HALL · THE FIRST SHAPES", "BOSS WING · THREE SEALED ARENAS", "SECRET WING · THE UNWRITTEN KEEPERS", "CROWN ROOM · TEN NAMES REMEMBERED"]
+	museum_hall_status.text = names[museum_hall_index] if unlocked else "SEALED EXHIBITION · DISCOVER ALL TEN CREATURES."
+	if is_instance_valid(museum_trophy_icon):
+		museum_trophy_icon.modulate = Color("#e6c27a") if _bestiary_gallery_defeated(bestiary_gallery_index) else Color("#554b5d")
+
+func _museum_select_history_slot(slot_number: int) -> void:
+	museum_history_slot = clampi(slot_number, 1, InventoryScript.SAVE_SLOT_COUNT)
+	museum_history_status.text = _museum_slot_summary(museum_history_slot)
+	for i in range(museum_history_buttons.size()):
+		museum_history_buttons[i].add_theme_stylebox_override("normal", _button_style(Color("#66503b") if i + 1 == museum_history_slot else Color("#30263d")))
+	ambience_audio.call("play_sfx", "bestiary_gallery_open")
+
+func _museum_slot_summary(slot_number: int) -> String:
+	var config := ConfigFile.new()
+	var error := config.load(inventory_manager.save_path(slot_number))
+	if error != OK:
+		return "SLOT %d · EMPTY / NO ARCHIVE" % slot_number
+	var flags: PackedStringArray = config.get_value("journal", "flags", PackedStringArray())
+	var discovered := 0
+	for flag in ["bestiary_seen_hollowling", "bestiary_seen_thorn", "bestiary_seen_wraith", "bestiary_seen_arena_15", "bestiary_seen_arena_16", "bestiary_seen_arena_17", "bestiary_seen_secret_18", "bestiary_seen_secret_19", "bestiary_seen_secret_20", "bestiary_seen_afterglow_guardian"]:
+		if flags.has(flag):
+			discovered += 1
+	var trophies := 0
+	for flag in ["bestiary_trophy_root", "bestiary_trophy_mirror", "bestiary_trophy_seraph", "bestiary_trophy_warden", "bestiary_trophy_matron", "bestiary_trophy_archon", "bestiary_trophy_guardian"]:
+		if flags.has(flag):
+			trophies += 1
+	var puzzle_states: Dictionary = config.get_value("world", "puzzle_states", {})
+	var cycle := int(puzzle_states.get("ngplus_cycle", 0))
+	return "SLOT %d HISTORY · BESTIARY %d%% · TROPHIES %d/7 · CYCLE %d%s" % [slot_number, discovered * 10, trophies, cycle, " · CROWN" if flags.has("bestiary_crown_claimed") else ""]
 
 func _gallery_previous_creature() -> void:
 	bestiary_gallery_index = posmod(bestiary_gallery_index - 1, 10)
