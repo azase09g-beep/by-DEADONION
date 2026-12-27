@@ -3,7 +3,7 @@
 Android-first gothic fantasy pixel adventure made with Godot 4.
 
 ## Game Wiki
-The living game encyclopedia is maintained in [`docs/GAME_WIKI.md`](docs/GAME_WIKI.md). It records rooms, characters, companions, relics, puzzles, bosses, endings, music, save systems, development updates and verification status.
+The living game encyclopedia is maintained in [`docs/GAME_WIKI.md`](docs/GAME_WIKI.md). The detailed item, creature, companion, room, puzzle, boss and ending reference is in [`docs/GAME_CATALOG.md`](docs/GAME_CATALOG.md).
 
 ## Current prototype
 - 480×270 logical canvas, nearest-neighbour pixel rendering and landscape layout.
