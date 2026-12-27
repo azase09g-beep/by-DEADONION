@@ -3308,6 +3308,7 @@ func _draw_room_interactives() -> void:
 			_draw_interactive_sprite(3, Vector2(320, 245), Vector2(48, 46), inventory_manager.has_quest_flag("post_arena_trial_" + str(room_index)), 0.8)
 			_draw_interactive_sprite(5, Vector2(320, 300), Vector2(42, 48), true, 1.2)
 		21:
+			pass
 
 func _draw() -> void:
 	_draw_floor()
