@@ -1070,15 +1070,35 @@ func _museum_slot_summary(slot_number: int) -> String:
 	var cycle := int(puzzle_states.get("ngplus_cycle", 0))
 	return "SLOT %d HISTORY · BESTIARY %d%% · TROPHIES %d/7 · CYCLE %d%s" % [slot_number, discovered * 10, trophies, cycle, " · CROWN" if flags.has("bestiary_crown_claimed") else ""]
 
+func _museum_hall_entries() -> Array[int]:
+	match museum_hall_index:
+		0:
+			return [0, 1, 2]
+		1:
+			return [3, 4, 5, 9]
+		2:
+			return [6, 7, 8]
+		3:
+			return [9]
+	return [0, 1, 2]
+
 func _gallery_previous_creature() -> void:
-	bestiary_gallery_index = posmod(bestiary_gallery_index - 1, 10)
+	var entries := _museum_hall_entries()
+	var position := entries.find(bestiary_gallery_index)
+	bestiary_gallery_index = entries[posmod(position - 1, entries.size())]
 	bestiary_gallery_frame = 0
 	_update_bestiary_gallery(true)
+	_update_museum_exhibition()
+	ambience_audio.call("play_sfx", "bestiary_gallery_open")
 
 func _gallery_next_creature() -> void:
-	bestiary_gallery_index = posmod(bestiary_gallery_index + 1, 10)
+	var entries := _museum_hall_entries()
+	var position := entries.find(bestiary_gallery_index)
+	bestiary_gallery_index = entries[posmod(position + 1, entries.size())]
 	bestiary_gallery_frame = 0
 	_update_bestiary_gallery(true)
+	_update_museum_exhibition()
+	ambience_audio.call("play_sfx", "bestiary_gallery_open")
 
 func _gallery_previous_frame() -> void:
 	bestiary_gallery_frame = posmod(bestiary_gallery_frame - 1, 6)
