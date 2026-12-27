@@ -235,14 +235,74 @@ func _draw_interactive_sprite(kind: int, point: Vector2, size: Vector2, lit: boo
 	if kind < 0 or kind > 5 or room_index < 0 or room_index >= ROOM_NAMES.size():
 		return
 	var pulse := 0.5 + 0.5 * sin(ambient_clock * 2.0 + phase)
+	var tint := Color("#d9c6ed") if kind == 1 or kind == 4 else (Color("#b7d8e2") if kind == 2 or kind == 5 else Color("#e6d3a4"))
 	if lit:
-		var tint := Color("#d9c6ed") if kind == 1 or kind == 4 else (Color("#b7d8e2") if kind == 2 else Color("#e6d3a4"))
 		_draw_pixel_light(point, tint, 0.30 + pulse * 0.16, maxf(size.x, size.y) * 0.9)
 	var source := Rect2(float(kind * 32), float(room_index * 32), 32.0, 32.0)
-	var target := Rect2(point - size * 0.5, size)
+	var float_offset := sin(ambient_clock * 1.7 + phase) * (1.0 if kind == 4 else 0.0)
+	var target := Rect2(point - size * 0.5 + Vector2(0, float_offset), size)
 	draw_texture_rect_region(INTERACTIVE_ATLAS, target, source)
-	if lit:
-		draw_rect(Rect2(point.x - 1.0, point.y - size.y * 0.5 - 2.0 - pulse * 2.0, 2.0, 2.0), Color("#fff0c4", 0.85))
+	_draw_interactive_pixel_effect(kind, point, size, lit, phase, pulse, tint)
+
+
+func _draw_interactive_pixel_effect(kind: int, point: Vector2, size: Vector2, lit: bool, phase: float, pulse: float, tint: Color) -> void:
+	var cycle := fposmod(ambient_clock + phase, 5.2)
+	var shimmer := 0.5 + 0.5 * sin(ambient_clock * 4.1 + phase)
+	match kind:
+		0:
+			# Rune activation: a segmented halo and orbiting square sparks.
+			if lit:
+				draw_arc(point, size.x * (0.43 + pulse * 0.07), -0.35, TAU - 0.35, 16, Color(tint, 0.42 + pulse * 0.28), 1.0)
+				for i in range(4):
+					var angle := ambient_clock * 0.8 + phase + float(i) * TAU / 4.0
+					var spark := point + Vector2(cos(angle), sin(angle)) * (size.x * 0.52)
+					draw_rect(Rect2(spark.round(), Vector2(2, 2)), Color("#fff0c4", 0.55 + shimmer * 0.35))
+				draw_rect(Rect2(point.x - 1.0, point.y - size.y * 0.58, 2.0, 3.0), Color("#fff0c4", 0.55 + pulse * 0.4))
+		1:
+			# Seal fracture: hairline cracks stay visible; pixel shards burst during the break beat.
+			if lit:
+				draw_line(point + Vector2(-size.x * 0.22, -size.y * 0.20), point + Vector2(-size.x * 0.04, 0), Color("#f4e3bf", 0.72), 1.0)
+				draw_line(point + Vector2(-size.x * 0.04, 0), point + Vector2(size.x * 0.18, size.y * 0.24), Color("#f4e3bf", 0.72), 1.0)
+				draw_line(point + Vector2(size.x * 0.08, -size.y * 0.30), point + Vector2(-size.x * 0.04, 0), Color("#b7d8e2", 0.62), 1.0)
+				if cycle < 0.62:
+					var burst := 1.0 - cycle / 0.62
+					for i in range(6):
+						var angle := phase + float(i) * TAU / 6.0
+						var travel := size.x * (0.34 + (1.0 - burst) * 0.55)
+						var shard := point + Vector2(cos(angle), sin(angle)) * travel
+						draw_rect(Rect2(shard.round(), Vector2(2, 2)), Color("#f4e3bf", burst * 0.85))
+		2:
+			# Mirror gate opening: two counter-rotating rings and a bright threshold.
+			if lit:
+				draw_arc(point, size.x * (0.42 + pulse * 0.08), ambient_clock * 0.35, ambient_clock * 0.35 + PI * 1.45, 24, Color("#b7d8e2", 0.72), 1.5)
+				draw_arc(point, size.x * 0.30, -ambient_clock * 0.28, -ambient_clock * 0.28 + PI * 1.2, 20, Color("#d9c6ed", 0.62), 1.0)
+				draw_rect(Rect2(point.x - 1.0, point.y - size.y * 0.40, 2.0, size.y * 0.80), Color("#e7f2ef", 0.12 + pulse * 0.22))
+		3:
+			# Altar / reliquary: stacked pixel runes and a rising ember.
+			draw_rect(Rect2(point.x - size.x * 0.34, point.y + size.y * 0.34, size.x * 0.68, 2.0), Color("#221b2a", 0.72))
+			if lit:
+				for i in range(3):
+					var y := point.y + size.y * 0.22 - float(i) * 5.0 - pulse * 2.0
+					draw_rect(Rect2(point.x - 1.0, y, 2.0, 2.0), Color("#ffe4a8", 0.62 + shimmer * 0.30))
+				draw_arc(point, size.x * 0.48, PI * 1.12, PI * 1.88, 14, Color("#e6d3a4", 0.55), 1.0)
+		4:
+			# Relic glow: levitation, four-point pixel glints and a slow halo.
+			if lit:
+				draw_arc(point + Vector2(0, sin(ambient_clock * 1.7 + phase) * 2.0), size.x * (0.42 + pulse * 0.08), 0.0, TAU, 20, Color("#d9c6ed", 0.32 + shimmer * 0.25), 1.0)
+				for i in range(4):
+					var angle := -ambient_clock * 0.7 + phase + float(i) * TAU / 4.0
+					var glint := point + Vector2(cos(angle) * size.x * 0.56, sin(angle) * size.y * 0.52)
+					draw_rect(Rect2(glint.round(), Vector2(2, 2)), Color("#fff0c4", 0.58 + pulse * 0.35))
+		5:
+			# Portal opening: expanding square motes and a breathing double threshold.
+			if lit:
+				var radius := size.x * (0.36 + pulse * 0.10)
+				draw_arc(point, radius, ambient_clock * 0.22 + phase, ambient_clock * 0.22 + phase + TAU * 0.82, 28, Color(tint, 0.62), 1.5)
+				draw_arc(point, radius * 0.62, -ambient_clock * 0.18 - phase, -ambient_clock * 0.18 - phase + TAU * 0.72, 20, Color("#fff0c4", 0.46), 1.0)
+				for i in range(4):
+					var angle := ambient_clock * 0.5 + phase + float(i) * TAU / 4.0
+					var mote := point + Vector2(cos(angle) * radius, sin(angle) * radius)
+					draw_rect(Rect2(mote.round(), Vector2(2, 2)), Color("#f4e3bf", 0.75))
 
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
