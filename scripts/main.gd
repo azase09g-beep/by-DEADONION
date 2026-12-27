@@ -6,6 +6,7 @@ const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veile
 const InventoryScript = preload("res://scripts/inventory.gd")
 const CHARACTER_ATLAS = preload("res://assets/sprites/deadonion_character_atlas.png")
 const ENVIRONMENT_ATLAS: Texture2D = preload("res://assets/environment/deadonion_environment_atlas.svg")
+const ROOM_DETAIL_ATLAS: Texture2D = preload("res://assets/environment/deadonion_room_detail_atlas.svg")
 const ROOT_BOSS_ATLAS = preload("res://assets/sprites/deadonion_root_boss_atlas.svg")
 const MIRROR_BOSS_ATLAS = preload("res://assets/sprites/deadonion_mirror_boss_atlas.svg")
 const ECLIPSE_BOSS_ATLAS = preload("res://assets/sprites/deadonion_eclipse_boss_atlas.svg")
@@ -179,6 +180,7 @@ var creature_reveal_time := 0.0
 var concordance_pulse_time := 0.0
 var concordance_animation_time := 0.0
 var ambient_clock := 0.0
+var ambient_redraw_accumulator := 0.0
 var gallery_progress := 0
 var archive_progress := 0
 var ambience_audio: Node
@@ -1449,6 +1451,10 @@ func _process(delta: float) -> void:
 	if is_instance_valid(startup_layer) and startup_layer.visible:
 		return
 	ambient_clock += delta
+	ambient_redraw_accumulator += delta
+	if ambient_redraw_accumulator >= 0.08:
+		ambient_redraw_accumulator = fposmod(ambient_redraw_accumulator, 0.08)
+		queue_redraw()
 	if bestiary_notification_time > 0.0:
 		bestiary_notification_time = maxf(0.0, bestiary_notification_time - delta)
 		if bestiary_notification_time <= 0.0 and is_instance_valid(message_label) and message_label.text.begins_with("NEW BESTIARY"):
@@ -3156,6 +3162,7 @@ func _draw() -> void:
 	_draw_archway()
 	_draw_pillars_and_roots()
 	_draw_props()
+	_draw_room_details()
 	_draw_runes()
 	if room_index == 5:
 		_draw_silent_conservatory()
@@ -6609,6 +6616,59 @@ func _draw_props() -> void:
 	if room_index == 4 or room_index == 16 or room_index == 17 or room_index == 19:
 		for shard_x in [176, 432]:
 			draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(shard_x, 272, 32, 32), Rect2(13 * 32, atlas_row * 32, 32, 32))
+
+func _draw_room_details() -> void:
+	var row: int = clampi(room_index, 0, 21)
+	var plant_frame: int = 2 + posmod(int(floor(ambient_clock * 3.2)), 2)
+	var crystal_frame: int = 4 + posmod(int(floor(ambient_clock * 2.4)), 2)
+	var torch_frame: int = 6 + posmod(int(floor(ambient_clock * 7.0)), 2)
+	var crystal_tints: Array[Color] = [
+		Color("#d7a17e"), Color("#a9c77b"), Color("#c4a4db"), Color("#d0a6dc"),
+		Color("#91d8e1"), Color("#b6d59a"), Color("#b5a8e8"), Color("#f0d39a"),
+		Color("#a8c8df"), Color("#c9b4df"), Color("#e6b29b"), Color("#b6d58d"),
+		Color("#b7c8e8"), Color("#cdb5e4"), Color("#e5d09c"), Color("#b5d18c"),
+		Color("#a9dce4"), Color("#d6a5d2"), Color("#c5d994"), Color("#b4dce8"),
+		Color("#c5b4e8"), Color("#d0c4e0")
+	]
+	var crystal_tint: Color = crystal_tints[row]
+	var torch_left := Vector2(104, 158)
+	var torch_right := Vector2(536, 158)
+	var crystal_left := Vector2(190, 286)
+	var crystal_right := Vector2(450, 286)
+	var flicker_left := 0.82 + 0.18 * sin(ambient_clock * 9.0 + float(row))
+	var flicker_right := 0.84 + 0.16 * sin(ambient_clock * 8.1 + float(row) * 0.7)
+	_draw_pixel_light(torch_left, Color("#f0a45f"), flicker_left, 30.0)
+	_draw_pixel_light(torch_right, Color("#f0a45f"), flicker_right, 30.0)
+	_draw_pixel_light(crystal_left, crystal_tint, 0.72 + 0.18 * sin(ambient_clock * 3.1), 25.0)
+	_draw_pixel_light(crystal_right, crystal_tint, 0.70 + 0.20 * sin(ambient_clock * 2.7 + 1.2), 25.0)
+	# Signature relics and wall ornaments unique to the room's atlas row.
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(68, 116, 48, 48), Rect2(0, row * 32, 32, 32))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(524, 116, 48, 48), Rect2(32, row * 32, 32, 32))
+	# Two-stage foliage animation: the leaf clusters sway by switching crisp atlas frames.
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(84, 252, 48, 48), Rect2(plant_frame * 32, row * 32, 32, 32))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(508, 252, 48, 48), Rect2(plant_frame * 32, row * 32, 32, 32))
+	# Crystal facets pulse between two hand-drawn frames; no filtered scaling.
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(166, 266, 44, 44), Rect2(crystal_frame * 32, row * 32, 32, 32))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(430, 266, 44, 44), Rect2(crystal_frame * 32, row * 32, 32, 32))
+	# Wall sconces use alternating flame silhouettes, with separate pixel-light halos.
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(88, 136, 32, 40), Rect2(torch_frame * 32, row * 32, 32, 32))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(520, 136, 32, 40), Rect2(torch_frame * 32, row * 32, 32, 32))
+	# Slow motes drift through every chamber; deterministic positions avoid random flicker.
+	for mote_index in range(14):
+		var mote_x := fposmod(float(mote_index * 47 + row * 19) + ambient_clock * (2.0 + float(mote_index % 4)), 604.0) + 18.0
+		var mote_y := 88.0 + fposmod(float(mote_index * 31 + row * 13) - ambient_clock * (3.0 + float(mote_index % 3)), 244.0)
+		var mote_alpha := 0.20 + 0.18 * (0.5 + 0.5 * sin(ambient_clock * 2.0 + float(mote_index)))
+		draw_rect(Rect2(mote_x, mote_y, 2, 2), Color(crystal_tint.r, crystal_tint.g, crystal_tint.b, mote_alpha))
+
+
+func _draw_pixel_light(center: Vector2, tint: Color, strength: float, radius: float) -> void:
+	var power := clampf(strength, 0.0, 1.2)
+	# Stepped rectangular light pools preserve the hard-edged pixel-art language.
+	draw_rect(Rect2(center.x - radius, center.y - radius, radius * 2.0, radius * 2.0), Color(tint.r, tint.g, tint.b, 0.025 * power))
+	draw_rect(Rect2(center.x - radius * 0.68, center.y - radius * 0.68, radius * 1.36, radius * 1.36), Color(tint.r, tint.g, tint.b, 0.045 * power))
+	draw_rect(Rect2(center.x - radius * 0.38, center.y - radius * 0.38, radius * 0.76, radius * 0.76), Color(tint.r, tint.g, tint.b, 0.075 * power))
+	draw_rect(Rect2(center.x - 4.0, center.y - 4.0, 8.0, 8.0), Color(tint.r, tint.g, tint.b, 0.11 * power))
+
 
 func _draw_runes() -> void:
 	for point in [Vector2(128, 218), Vector2(512, 226)]:
