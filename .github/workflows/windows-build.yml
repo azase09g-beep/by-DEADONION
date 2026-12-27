@@ -11,6 +11,9 @@ on:
       - "assets/**"
       - "tests/**"
       - ".github/workflows/windows-build.yml"
+  # Nightly Windows build (22:00 in the Netherlands during winter time).
+  schedule:
+    - cron: '0 21 * * *'
   workflow_dispatch:
 
 permissions:
