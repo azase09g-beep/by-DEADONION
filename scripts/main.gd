@@ -3167,6 +3167,86 @@ func _notification(what: int) -> void:
 		inventory_manager.altar_used = altar_used
 		inventory_manager.save_game()
 
+func _draw_room_interactives() -> void:
+	# All sprites are centred on the existing interaction coordinates.
+	# This function is presentation-only: it does not create collision or mutate puzzle state.
+	match room_index:
+		0:
+			_draw_interactive_sprite(3, Vector2(320, 220), Vector2(56, 48), not altar_used, 0.1)
+		1:
+			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 52), inventory_manager.secret_unlocked, 0.3)
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.8)
+		2:
+			_draw_interactive_sprite(5, Vector2(320, 65), Vector2(44, 52), true, 0.4)
+			_draw_interactive_sprite(3, Vector2(470, 210), Vector2(38, 34), not inventory_manager.has_opened_chest("reliquary_cache"), 0.9)
+		3:
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
+			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("gallery_puzzle_solved"), 0.6)
+		4:
+			_draw_interactive_sprite(5, Vector2(320, 65), Vector2(44, 50), true, 0.3)
+			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("archive_puzzle_solved") and inventory_manager.has_quest_flag("secret_path_revealed"), 0.8)
+		5:
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.1)
+			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("root_hollow_fivefold_solved"), 0.7)
+			if not inventory_manager.has_quest_flag("silent_bloom_found"):
+				_draw_interactive_sprite(4, Vector2(320, 180), Vector2(34, 40), true, 1.1)
+			if inventory_manager.has_quest_flag("conservatory_secret_open"):
+				_draw_interactive_sprite(1, Vector2(485, 260), Vector2(28, 32), true, 0.4)
+				_draw_interactive_sprite(1, Vector2(555, 260), Vector2(28, 32), true, 0.9)
+		6:
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
+			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("root_observatory_concordance"), 0.6)
+			if inventory_manager.has_item("starroot_lens"):
+				_draw_interactive_sprite(3, Vector2(320, 280), Vector2(46, 42), inventory_manager.has_quest_flag("root_observatory_resonance"), 0.9)
+		7:
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
+			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("rootbound_final_chord"), 0.6)
+			for memory_point in [Vector2(130, 125), Vector2(510, 125)]:
+				_draw_interactive_sprite(4, memory_point, Vector2(24, 30), inventory_manager.has_quest_flag("rootbound_final_chord"), memory_point.x * 0.01)
+		8:
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
+			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("rootkeeper_words"), 0.6)
+			_draw_interactive_sprite(3, Vector2(320, 126), Vector2(54, 60), inventory_manager.has_quest_flag("rootkeeper_trial_solved"), 1.0)
+			_draw_interactive_sprite(4, Vector2(320, 285), Vector2(28, 34), inventory_manager.has_quest_flag("rootkeeper_trial_solved"), 1.3)
+		9:
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
+			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), _has_named_ending(), 0.6)
+			_draw_interactive_sprite(3, Vector2(320, 220), Vector2(52, 48), true, 1.0)
+		10:
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
+			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), bool(inventory_manager.puzzle_states.get("ngplus_active", false)), 0.6)
+			for trial_point in [Vector2(180, 145), Vector2(320, 145), Vector2(460, 145)]:
+				_draw_interactive_sprite(0, trial_point, Vector2(28, 34), inventory_manager.has_quest_flag("afterglow_trial_echo"), trial_point.x * 0.01)
+			_draw_interactive_sprite(3, Vector2(320, 250), Vector2(44, 36), inventory_manager.has_quest_flag("afterglow_trial_bonds"), 1.0)
+			_draw_interactive_sprite(4, Vector2(320, 190), Vector2(28, 36), true, 1.2)
+		11:
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
+			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), _all_ngplus_companion_quests_complete(), 0.6)
+			for trial_point in [Vector2(120, 180), Vector2(190, 180), Vector2(220, 180), Vector2(250, 180), Vector2(320, 180), Vector2(420, 180), Vector2(520, 180)]:
+				_draw_interactive_sprite(1, trial_point, Vector2(24, 30), true, trial_point.x * 0.01)
+		12:
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
+			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("ngplus_mirror_gate"), 0.6)
+		13:
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
+			for boss_point in [Vector2(200, 220), Vector2(320, 220), Vector2(440, 220)]:
+				_draw_interactive_sprite(0, boss_point, Vector2(28, 34), inventory_manager.has_quest_flag("ngplus_boss_complete"), boss_point.x * 0.01)
+		14:
+			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
+			if inventory_manager.has_quest_flag("sixth_light_scene_seen"):
+				_draw_interactive_sprite(5, Vector2(592, 300), Vector2(48, 54), true, 0.6)
+			_draw_interactive_sprite(4, Vector2(320, 170), Vector2(34, 40), inventory_manager.has_quest_flag("sixth_light_scene_seen"), 1.0)
+		15, 16, 17:
+			if inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete"):
+				_draw_interactive_sprite(5, Vector2(320, 90), Vector2(48, 58), true, float(room_index) * 0.2)
+		18, 19, 20:
+			for rune_point in _post_arena_rune_points(room_index):
+				_draw_interactive_sprite(0, rune_point, Vector2(28, 34), inventory_manager.has_quest_flag("post_arena_trial_" + str(room_index)), rune_point.x * 0.01)
+			_draw_interactive_sprite(3, Vector2(320, 245), Vector2(48, 46), inventory_manager.has_quest_flag("post_arena_trial_" + str(room_index)), 0.8)
+			_draw_interactive_sprite(5, Vector2(320, 300), Vector2(42, 48), true, 1.2)
+		21:
+			_draw_interactive_sprite(5, Vector2(320, 326), Vector2(40, 38), true, 0.5)
+
 func _draw() -> void:
 	_draw_floor()
 	_draw_material_detail_pass()
@@ -3238,6 +3318,7 @@ func _draw() -> void:
 	_draw_ambient()
 	_draw_puzzles()
 	_draw_hidden_memories()
+	_draw_room_interactives()
 	if finale_cinematic_active:
 		_draw_ending_cinematic()
 	if room_index == 1:
@@ -4773,11 +4854,7 @@ func _draw_pickups() -> void:
 		if bool(pickup.get("requires_bloom", false)) and not inventory_manager.has_quest_flag("silent_bloom_found"):
 			continue
 		var point: Vector2 = pickup.position
-		var tint := Color(str(pickup.color))
-		draw_rect(Rect2(point.x - 6, point.y - 4, 12, 9), Color("#30243b"))
-		draw_rect(Rect2(point.x - 4, point.y - 6, 8, 9), tint)
-		draw_rect(Rect2(point.x - 2, point.y - 8, 4, 2), Color("#e7d7a5"))
-		draw_rect(Rect2(point.x - 2, point.y + 2, 4, 2), Color("#4b354f"))
+		_draw_interactive_sprite(4, point, Vector2(24, 28), true, float(room_index) * 0.37 + float(PICKUPS.find(pickup)))
 
 func _draw_puzzles() -> void:
 	if room_index == 9:
@@ -4826,14 +4903,11 @@ func _draw_chests() -> void:
 	for chest in chests:
 		if int(chest.room) != room_index:
 			continue
-		var p: Vector2 = chest.position
+		var point: Vector2 = chest.position
 		var opened := inventory_manager.has_opened_chest(str(chest.id))
 		if treasure_reveal_time > 0.0 and not opened:
-			draw_arc(p, 18.0 + sin(ambient_clock * 5.0) * 2.0, 0.0, TAU, 20, Color("#e6bd83"), 1.0)
-		draw_rect(Rect2(p.x - 13, p.y - 5, 26, 16), Color("#241a2b"))
-		draw_rect(Rect2(p.x - 11, p.y - 9, 22, 12), Color("#71503f") if not opened else Color("#453b43"))
-		draw_rect(Rect2(p.x - 2, p.y - 5, 4, 5), Color("#d7b16e") if not opened else Color("#574b52"))
-		draw_rect(Rect2(p.x - 9, p.y - 7, 18, 2), Color("#a67c54"))
+			_draw_pixel_light(point, Color("#e6bd83"), 0.48 + 0.12 * sin(ambient_clock * 5.0), 26.0)
+		_draw_interactive_sprite(3, point, Vector2(38, 34), not opened, float(room_index))
 
 func _draw_silent_conservatory() -> void:
 	_draw_pixel_light(Vector2(320, 180), Color("#b6d59a"), 0.75 + 0.15 * sin(ambient_clock * 2.0), 42.0)
