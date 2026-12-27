@@ -3156,13 +3156,13 @@ func _notification(what: int) -> void:
 func _draw() -> void:
 	_draw_floor()
 	_draw_material_detail_pass()
-	if room_index == 2:
-		_draw_secret_room()
 	_draw_back_wall()
 	_draw_archway()
 	_draw_pillars_and_roots()
 	_draw_props()
 	_draw_room_details()
+	if room_index == 2:
+		_draw_secret_room()
 	_draw_runes()
 	if room_index == 5:
 		_draw_silent_conservatory()
@@ -3821,18 +3821,8 @@ func _interact_first_witness() -> void:
 
 func _draw_unwritten_throne() -> void:
 	var pulse := 0.5 + 0.5 * sin(ambient_clock * 1.15)
-	draw_rect(Rect2(40, 68, 560, 244), Color("#111426"), false, 3.0)
-	draw_rect(Rect2(52, 80, 536, 220), Color("#34304a"), false, 2.0)
-	for column in range(8):
-		var x := 76.0 + float(column) * 70.0
-		draw_rect(Rect2(x, 82, 8, 205), Color("#4b405e"))
-		draw_rect(Rect2(x - 5, 82, 18, 5), Color("#9c8ab3"))
-		draw_line(Vector2(x + 4, 90), Vector2(x + 4 + sin(ambient_clock + column) * 5.0, 280), Color("#bca8d8", 0.22), 2.0)
-	for ring in range(4):
-		var radius := 44.0 + float(ring) * 28.0
-		draw_arc(Vector2(320, 162), radius, 0.0, TAU, 48, Color("#a99ac5", 0.14 + pulse * 0.05), 1.0)
-	draw_rect(Rect2(280, 76, 80, 6), Color("#c6b5d8", 0.62))
-	draw_rect(Rect2(292, 69, 56, 4), Color("#e3d4b8", 0.82))
+	_draw_pixel_light(Vector2(320, 116), Color("#c5b4e8"), 0.72 + pulse * 0.18, 54.0)
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(288, 82, 64, 64), Rect2(0, 21 * 32, 32, 32))
 	var trial_points := [Vector2(180, 218), Vector2(320, 218), Vector2(460, 218)]
 	var trial_stage := clampi(int(inventory_manager.puzzle_states.get("unwritten_trial_stage", 0)), 0, 3)
 	var trial_progress := int(inventory_manager.puzzle_states.get("unwritten_trial_progress", 0))
@@ -4859,27 +4849,17 @@ func _draw_chests() -> void:
 		draw_rect(Rect2(p.x - 9, p.y - 7, 18, 2), Color("#a67c54"))
 
 func _draw_silent_conservatory() -> void:
-	draw_rect(Rect2(24, 280, 48, 34), Color("#263d30"))
-	draw_rect(Rect2(32, 286, 32, 3), Color("#71926a"))
-	for i in range(7):
-		var x := 320.0 + cos(float(i) * TAU / 7.0) * 13.0
-		var y := 180.0 + sin(float(i) * TAU / 7.0) * 13.0
-		var petal_color := Color("#9abf8b") if i % 2 == 0 else Color("#c7c89b")
-		draw_rect(Rect2(x - 3, y - 5, 6, 10), petal_color)
-	draw_rect(Rect2(317, 177, 6, 6), Color("#e7dba5"))
+	_draw_pixel_light(Vector2(320, 180), Color("#b6d59a"), 0.75 + 0.15 * sin(ambient_clock * 2.0), 42.0)
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(296, 156, 48, 48), Rect2(0, 5 * 32, 32, 32))
 	if inventory_manager.has_quest_flag("silent_bloom_found"):
 		draw_circle(Vector2(320, 180), 22.0 + sin(ambient_clock * 2.0) * 2.0, Color(0.68, 0.83, 0.58, 0.10))
 	if inventory_manager.has_quest_flag("conservatory_secret_open"):
-		draw_rect(Rect2(520, 145, 70, 72), Color("#1b2b24"))
-		draw_rect(Rect2(526, 151, 58, 60), Color("#354b37"))
-		draw_rect(Rect2(532, 157, 46, 48), Color("#17231d"))
-		for i in range(5):
-			var alcove_leaf := sin(ambient_clock + float(i)) * 3.0
-			draw_line(Vector2(540 + i * 8, 198), Vector2(536 + i * 8 + alcove_leaf, 176), Color("#87a879"), 2.0)
+		_draw_pixel_light(Vector2(554, 182), Color("#a9c77b"), 0.82, 36.0)
+		draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(520, 144, 64, 64), Rect2(32, 5 * 32, 32, 32))
+		draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(536, 174, 40, 40), Rect2((2 + posmod(int(ambient_clock * 3.0), 2)) * 32, 5 * 32, 32, 32))
 		draw_string(ThemeDB.fallback_font, Vector2(505, 232), "ROOT HOLLOW", HORIZONTAL_ALIGNMENT_CENTER, 90.0, 8, Color("#c1d6ad"))
 	else:
-		draw_rect(Rect2(538, 154, 20, 50), Color("#304331"))
-		draw_line(Vector2(548, 158), Vector2(542 + sin(ambient_clock) * 3.0, 190), Color("#78936b"), 2.0)
+		draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(532, 154, 32, 32), Rect2(2 * 32, 5 * 32, 32, 32))
 	if inventory_manager.has_quest_flag("conservatory_secret_open"):
 		var trial := int(inventory_manager.puzzle_states.get("root_hollow_chorus", 0))
 		draw_rect(Rect2(474, 250, 22, 22), Color("#263d30"))
@@ -4917,12 +4897,8 @@ func _draw_silent_conservatory() -> void:
 
 
 func _draw_root_observatory() -> void:
-	draw_rect(Rect2(24, 280, 48, 34), Color("#302b47"))
-	draw_rect(Rect2(32, 286, 32, 3), Color("#a99acb"))
-	draw_circle(Vector2(320, 280), 34.0 + sin(ambient_clock * 1.4) * 2.0, Color(0.72, 0.65, 0.9, 0.08))
-	draw_circle(Vector2(320, 280), 22.0, Color("#34304c"))
-	draw_circle(Vector2(320, 280), 12.0, Color("#b9a7d9"))
-	draw_rect(Rect2(316, 268, 8, 24), Color("#e6d7ad"))
+	_draw_pixel_light(Vector2(320, 280), Color("#b5a8e8"), 0.74 + 0.18 * sin(ambient_clock * 1.4), 48.0)
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(288, 248, 64, 64), Rect2(0, 6 * 32, 32, 32))
 	draw_string(ThemeDB.fallback_font, Vector2(275, 326), "STARROOT LENS", HORIZONTAL_ALIGNMENT_CENTER, 90.0, 8, Color("#d5c7ec"))
 
 func _draw_observatory_companion_echoes() -> void:
@@ -4987,18 +4963,8 @@ func _draw_observatory_companion_echoes() -> void:
 					draw_line(p + Vector2(9, -8), p + Vector2(4, 10 - sin(local_phase) * 4.0), Color("#d2c3e5"), 3.0)
 
 func _draw_first_dawn_vault() -> void:
-	draw_rect(Rect2(0, 48, 640, 312), Color("#171d2b"))
-	for x in range(32, 624, 32):
-		draw_rect(Rect2(x, 72, 2, 248), Color("#30394a"))
-		if x % 64 == 0:
-			draw_rect(Rect2(x + 5, 92, 5, 180), Color("#4b5261"))
-	for y in range(96, 336, 32):
-		draw_rect(Rect2(48, y, 544, 2), Color("#394354"))
-	draw_rect(Rect2(0, 274, 64, 48), Color("#292f40"))
-	draw_rect(Rect2(8, 280, 48, 5), Color("#8e9aa9"))
-	draw_rect(Rect2(264, 242, 112, 22), Color("#4a4655"))
-	draw_rect(Rect2(280, 234, 80, 8), Color("#b5a88e"))
-	draw_circle(Vector2(320, 230), 26.0 + sin(ambient_clock * 1.5) * 2.0, Color(0.86, 0.78, 0.6, 0.12))
+	_draw_pixel_light(Vector2(320, 244), Color("#f0d39a"), 0.78 + 0.16 * sin(ambient_clock * 1.5), 46.0)
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(288, 212, 64, 64), Rect2(0, 7 * 32, 32, 32))
 	draw_string(ThemeDB.fallback_font, Vector2(250, 316), "THE FIRST DAWN", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 9, Color("#d8d2c2"))
 
 func _draw_hidden_memories() -> void:
@@ -5350,11 +5316,6 @@ func _draw_companion_rewards() -> void:
 		draw_circle(point, 8.0, Color(colors[index].r, colors[index].g, colors[index].b, 0.10))
 
 func _draw_fivefold_crossing() -> void:
-	var cycle_variant := inventory_manager.new_game_plus_cycle() % 3
-	var cycle_floors := [Color("#171322"), Color("#1d1728"), Color("#131c25")]
-	draw_rect(Rect2(0, 48, 640, 312), cycle_floors[cycle_variant])
-	for x in range(32, 624, 32):
-		draw_rect(Rect2(x, 76, 2, 250), Color("#3a3049"))
 	for i in range(5):
 		var center := Vector2(120.0 + float(i) * 100.0, 180.0)
 		var companion_id: String = ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"][i]
@@ -5364,28 +5325,19 @@ func _draw_fivefold_crossing() -> void:
 		draw_rect(Rect2(center + Vector2(-10, -10), Vector2(20, 20)), Color("#d5c0e8") if completed else Color("#75617f"))
 		draw_rect(Rect2(center + Vector2(-3, -3 + pulse), Vector2(6, 6)), Color("#fff0c9"))
 		draw_string(ThemeDB.fallback_font, center + Vector2(-30, 34), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 60.0, 9, Color("#e4d2ec"))
-	draw_rect(Rect2(20, 274, 40, 52), Color("#3d344b"))
-	draw_rect(Rect2(580, 274, 40, 52), Color("#51415e"))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(20, 270, 48, 56), Rect2(0, 11 * 32, 32, 32))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(572, 270, 48, 56), Rect2(32, 11 * 32, 32, 32))
 	draw_string(ThemeDB.fallback_font, Vector2(230, 292), "FIVEFOLD CROSSING · CYCLE %d" % inventory_manager.new_game_plus_cycle(), HORIZONTAL_ALIGNMENT_CENTER, 180.0, 11, Color("#e2d1e9"))
 	draw_string(ThemeDB.fallback_font, Vector2(250, 318), "FIVE MEMORIES · FIVE TRIALS", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 8, Color("#b8a8c9"))
 
 func _draw_mirror_orchard() -> void:
-	var cycle_variant := inventory_manager.new_game_plus_cycle() % 3
-	var orchard_floors := [Color("#17202b"), Color("#1d1c2d"), Color("#18252a")]
-	draw_rect(Rect2(0, 48, 640, 312), orchard_floors[cycle_variant])
-	for i in range(11):
-		var x := 44 + i * 55
-		draw_rect(Rect2(x, 92, 4, 176), Color("#3e5660"))
-		draw_rect(Rect2(x - 10, 90, 24, 4), Color("#91a8b7"))
-		var sway := sin(ambient_clock * 0.7 + float(i)) * 5.0
-		draw_rect(Rect2(x + sway, 116, 2, 38), Color("#91a8b7"))
 	var points := [Vector2(200, 190), Vector2(320, 190), Vector2(440, 190)]
 	for i in range(points.size()):
 		var aligned := inventory_manager.has_quest_flag("ngplus_mirror_gate") or int(inventory_manager.puzzle_states.get("ngplus_mirror_sequence", 0)) > [2, 0, 1].find(i)
 		draw_rect(Rect2(points[i] - Vector2(15, 22), Vector2(30, 44)), Color("#b5d3dd") if aligned else Color("#536d79"))
 		draw_rect(Rect2(points[i] - Vector2(5, 12), Vector2(10, 24)), Color("#e3edf0") if aligned else Color("#34434e"))
-	draw_rect(Rect2(20, 274, 40, 52), Color("#3d344b"))
-	draw_rect(Rect2(580, 274, 40, 52), Color("#51415e"))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(20, 270, 48, 56), Rect2(0, 12 * 32, 32, 32))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(572, 270, 48, 56), Rect2(32, 12 * 32, 32, 32))
 	draw_string(ThemeDB.fallback_font, Vector2(242, 292), "MIRROR ORCHARD · CYCLE %d" % inventory_manager.new_game_plus_cycle(), HORIZONTAL_ALIGNMENT_CENTER, 156.0, 11, Color("#d3e1e8"))
 	draw_string(ThemeDB.fallback_font, Vector2(252, 318), "RIGHT · LEFT · CENTRE", HORIZONTAL_ALIGNMENT_CENTER, 136.0, 8, Color("#9db5c0"))
 
@@ -6472,22 +6424,13 @@ func _draw_afterglow_boss() -> void:
 		draw_arc(Vector2(580, 300), 22.0 + sin(ambient_clock * 3.0) * 4.0, 0.0, TAU, 32, Color("#d8d0ff"), 2.0)
 		draw_string(ThemeDB.fallback_font, Vector2(516, 266), "SIXTH LIGHT", HORIZONTAL_ALIGNMENT_CENTER, 128, 9, Color("#e8e2ff"))
 func _draw_afterglow_chamber() -> void:
-	draw_rect(Rect2(0, 48, 640, 312), Color("#100f1b"))
-	for x in range(24, 640, 32):
-		var height := 150 + int(absf(sin(float(x) * 0.035)) * 44.0)
-		draw_rect(Rect2(x, 96, 3, height), Color("#30283e"))
-		draw_rect(Rect2(x + 6, 100, 2, height - 12), Color("#4b3b57"))
-	for y in range(80, 352, 32):
-		draw_rect(Rect2(28, y, 584, 1), Color("#342b42"))
+	_draw_pixel_light(Vector2(320, 180), Color("#c5b4e8"), 0.74 + 0.16 * sin(ambient_clock * 1.2), 50.0)
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(288, 148, 64, 64), Rect2(0, 10 * 32, 32, 32))
 	for i in range(18):
 		var phase := ambient_clock * 0.22 + float(i) * TAU / 18.0
 		var point := Vector2(320, 184) + Vector2(cos(phase), sin(phase)) * (44.0 + float(i % 4) * 18.0)
 		draw_rect(Rect2(point, Vector2(2, 2)), Color("#d6c1e8"))
-	draw_rect(Rect2(270, 206, 100, 26), Color("#393044"))
-	draw_rect(Rect2(282, 196, 76, 10), Color("#81718f"))
-	draw_rect(Rect2(298, 178, 44, 18), Color("#c3a7d3"))
-	draw_rect(Rect2(310, 166, 20, 12), Color("#f0d9a8"))
-	draw_circle(Vector2(320, 174), 42.0 + sin(ambient_clock) * 3.0, Color(0.78, 0.66, 0.92, 0.09))
+
 	draw_rect(Rect2(20, 274, 40, 52), Color("#3d344b"))
 	draw_rect(Rect2(26, 280, 28, 46), Color("#191622"))
 	draw_rect(Rect2(32, 296, 4, 4), Color("#d8c3e7"))
@@ -6511,43 +6454,25 @@ func _draw_afterglow_chamber() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(245, 318), "A ROOM BEYOND THE LAST PAGE", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 8, Color("#a99ab8"))
 
 func _draw_unwritten_room() -> void:
-	draw_rect(Rect2(0, 48, 640, 312), Color("#20232b"))
-	for y in range(64, 352, 16):
-		for x in range(0, 640, 16):
-			var shade := Color("#363943") if (x / 16 + y / 16) % 2 == 0 else Color("#2b2e38")
-			draw_rect(Rect2(x, y, 15, 15), shade)
+	_draw_pixel_light(Vector2(320, 190), Color("#e0cba1"), 0.68 + 0.18 * sin(ambient_clock * 1.1), 46.0)
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(288, 158, 64, 64), Rect2(0, 9 * 32, 32, 32))
 	for i in range(5):
 		var orbit := ambient_clock * 0.18 + float(i) * TAU / 5.0
 		var point := Vector2(320, 188) + Vector2(cos(orbit), sin(orbit)) * (42.0 + float(i) * 11.0)
 		draw_rect(Rect2(point.x - 2, point.y - 2, 5, 5), Color("#e8d6a8"))
-	draw_rect(Rect2(278, 204, 84, 24), Color("#45404a"))
-	draw_rect(Rect2(286, 196, 68, 8), Color("#b7a98d"))
-	draw_circle(Vector2(320, 190), 38.0 + sin(ambient_clock * 1.1) * 3.0, Color(0.88, 0.82, 0.68, 0.10))
+
 	if inventory_manager.has_quest_flag("rootbound_ending_complete"):
 		draw_string(ThemeDB.fallback_font, Vector2(250, 270), "THE END", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 12, Color("#e9d9b5"))
-		draw_rect(Rect2(556, 264, 52, 62), Color("#3d344b"))
-		draw_rect(Rect2(562, 270, 40, 56), Color("#78618d"))
-		draw_rect(Rect2(568, 276, 28, 50), Color("#171522"))
-		draw_rect(Rect2(578, 294, 4, 4), Color("#ead7a5"))
+		draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(556, 264, 56, 62), Rect2(32, 9 * 32, 32, 32))
 		draw_string(ThemeDB.fallback_font, Vector2(548, 258), "AFTERGLOW", HORIZONTAL_ALIGNMENT_CENTER, 68.0, 7, Color("#d9c4e8"))
 	draw_rect(Rect2(20, 278, 34, 48), Color("#343040"))
 	draw_rect(Rect2(25, 284, 24, 42), Color("#191622"))
 	draw_string(ThemeDB.fallback_font, Vector2(246, 326), "THE UNWRITTEN ROOM", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 9, Color("#d8d2c2"))
 
 func _draw_secret_room() -> void:
-	draw_rect(Rect2(0, 48, 640, 312), Color("#15111f"))
-	for x in range(32, 624, 32):
-		draw_rect(Rect2(x, 80, 3, 235), Color("#292238"))
-		draw_rect(Rect2(x + 8, 90, 2, 220), Color("#35273f"))
-	for y in range(100, 340, 32):
-		draw_rect(Rect2(40, y, 560, 2), Color("#392b45"))
-	draw_rect(Rect2(250, 165, 140, 8), Color("#5d416b"))
-	draw_rect(Rect2(260, 173, 120, 4), Color("#a47ab7"))
-	for i in range(7):
-		var x := 278 + i * 14
-		draw_rect(Rect2(x, 155 - (i % 3) * 4, 3, 10), Color("#9b7da7"))
-	draw_rect(Rect2(568, 280, 48, 34), Color("#33283d"))
-	draw_rect(Rect2(576, 286, 32, 3), Color("#80648c"))
+	_draw_pixel_light(Vector2(320, 174), Color("#c4a4db"), 0.72 + 0.16 * sin(ambient_clock * 1.7), 48.0)
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(288, 140, 64, 64), Rect2(0, 2 * 32, 32, 32))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(564, 272, 56, 56), Rect2(32, 2 * 32, 32, 32))
 
 
 func _draw_floor() -> void:
@@ -6677,10 +6602,5 @@ func _draw_runes() -> void:
 		draw_rect(Rect2(point.x + 3, point.y - 3, 10, 2), Color("#a17cba"))
 
 func _draw_second_room() -> void:
-	for x in [72, 520]:
-		draw_rect(Rect2(x, 112, 32, 96), Color("#30263a"))
-		draw_rect(Rect2(x - 5, 112, 42, 8), Color("#6a526b"))
-		draw_rect(Rect2(x + 6, 122, 5, 72), Color("#4b3b50"))
-	for x in range(180, 460, 32):
-		draw_rect(Rect2(x, 300, 20, 4), Color("#4b3944"))
-		draw_rect(Rect2(x + 6, 294, 3, 8), Color("#604b5b"))
+	# Room 1 now uses its dedicated atlas pillars and floor; no placeholder bars remain.
+	return
