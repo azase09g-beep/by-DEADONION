@@ -5,6 +5,7 @@ const TILE := 16
 const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow", "The Sixth Light Sanctum", "The Root Cathedral", "The Glass Ossuary", "The Eclipse Crucible", "The Crownroot Reliquary", "The Shattered Reflection", "The Starless Choir", "The Unwritten Throne"]
 const InventoryScript = preload("res://scripts/inventory.gd")
 const CHARACTER_ATLAS = preload("res://assets/sprites/deadonion_character_atlas.png")
+const ENVIRONMENT_ATLAS: Texture2D = preload("res://assets/environment/deadonion_environment_atlas.svg")
 const ROOT_BOSS_ATLAS = preload("res://assets/sprites/deadonion_root_boss_atlas.svg")
 const MIRROR_BOSS_ATLAS = preload("res://assets/sprites/deadonion_mirror_boss_atlas.svg")
 const ECLIPSE_BOSS_ATLAS = preload("res://assets/sprites/deadonion_eclipse_boss_atlas.svg")
@@ -6541,201 +6542,73 @@ func _draw_secret_room() -> void:
 	draw_rect(Rect2(568, 280, 48, 34), Color("#33283d"))
 	draw_rect(Rect2(576, 286, 32, 3), Color("#80648c"))
 
+
 func _draw_floor() -> void:
-	if room_index >= 15 and room_index <= 17:
-		var arena_floors := [Color("#17241d"), Color("#18232b"), Color("#241922")]
-		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), arena_floors[room_index - 15])
-		for y in range(48, 360, TILE):
-			for x in range(0, 640, TILE):
-				var cell := (x / TILE + y / TILE) % 2
-				draw_rect(Rect2(x, y, 15, 15), arena_floors[room_index - 15].lightened(0.10 if cell == 0 else 0.035))
-		return
+	var atlas_row: int = clampi(room_index, 0, 21)
+	draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#0c0a13"))
+	for y in range(48, 360, 32):
+		for x in range(0, 640, 32):
+			var tile_x: int = int(x / 32)
+			var tile_y: int = int(y / 32)
+			var pattern: int = posmod(tile_x * 3 + tile_y * 5 + atlas_row, 13)
+			var tile_column: int = 1 if pattern == 2 or pattern == 8 else 0
+			var source := Rect2(tile_column * 32, atlas_row * 32, 32, 32)
+			draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(x, y, 32, 32), source)
+			if pattern == 11:
+				draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(x, y, 32, 32), Rect2(2 * 32, atlas_row * 32, 32, 32))
 	if room_index == 21:
-		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#0a0c1a"))
-		for y in range(48, 360, TILE):
-			for x in range(0, 640, TILE):
-				var tile_color := Color("#28243b") if (x / TILE + y / TILE) % 2 == 0 else Color("#19182b")
-				draw_rect(Rect2(x, y, 15, 15), tile_color)
 		for ring in range(5):
 			draw_arc(Vector2(320, 205), 38.0 + float(ring) * 29.0, 0.0, TAU, 48, Color("#76668f", 0.12 + float(ring) * 0.025), 1.0)
-		return
-	if room_index == 9:
-		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#20232b"))
-		for y in range(48, 360, TILE):
-			for x in range(0, 640, TILE):
-				var tile_color := Color("#363943") if (x / TILE + y / TILE) % 2 == 0 else Color("#2b2e38")
-				draw_rect(Rect2(x, y, 15, 15), tile_color)
-		return
-	if room_index == 8:
-		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#171522"))
-		for y in range(48, 360, TILE):
-			for x in range(0, 640, TILE):
-				var tile_color := Color("#383247") if (x / TILE + y / TILE) % 2 == 0 else Color("#282435")
-				draw_rect(Rect2(x, y, 15, 15), tile_color)
-		return
-	if room_index == 7:
-		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#202536"))
-		for y in range(48, 360, TILE):
-			for x in range(0, 640, TILE):
-				var tile_color := Color("#414653") if (x / TILE + y / TILE) % 2 == 0 else Color("#303849")
-				draw_rect(Rect2(x, y, 15, 15), tile_color)
-		return
-	if room_index == 6:
-		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#17172a"))
-		for y in range(48, 360, TILE):
-			for x in range(0, 640, TILE):
-				var tile_color := Color("#34304c") if (x / TILE + y / TILE) % 2 == 0 else Color("#26243b")
-				draw_rect(Rect2(x, y, 15, 15), tile_color)
-		return
-	if room_index == 5:
-		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#17251f"))
-		for y in range(48, 360, TILE):
-			for x in range(0, 640, TILE):
-				var tile_color := Color("#263a30") if (x / TILE + y / TILE) % 2 == 0 else Color("#1f3029")
-				draw_rect(Rect2(x, y, 15, 15), tile_color)
-		return
-	if room_index == 3 or room_index == 4:
-		var floor_color := Color("#202239") if room_index == 3 else Color("#1c303a")
-		draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), floor_color)
-		for y in range(48, 360, TILE):
-			for x in range(0, 640, TILE):
-				var shade := Color("#39314d") if room_index == 3 else Color("#294650")
-				draw_rect(Rect2(x, y, 15, 15), shade.darkened(float((x / TILE + y / TILE) % 3) * 0.045))
-		return
-	draw_rect(Rect2(Vector2.ZERO, ROOM_SIZE), Color("#100d18"))
-	for y in range(48, 360, TILE):
-		for x in range(0, 640, TILE):
-			var index := (x / TILE + y / TILE + room_index) % 3
-			var base: Color = [Color("#292337"), Color("#252033"), Color("#30283a")][index]
-			draw_rect(Rect2(x, y, 15, 15), base)
-			if (x * 7 + y * 3) % 13 == 0:
-				draw_rect(Rect2(x + 3, y + 4, 2, 2), Color("#494052"))
-			if (x + y) % 127 == 0:
-				draw_rect(Rect2(x + 7, y + 9, 4, 1), Color("#6d5260"))
+
 
 func _draw_back_wall() -> void:
-	if room_index == 9:
-		draw_rect(Rect2(0, 0, 640, 48), Color("#171a22"))
-		for x in range(32, 624, 64):
-			draw_rect(Rect2(x, 8, 28, 32), Color("#42434b"))
-			draw_rect(Rect2(x + 7, 14, 14, 2), Color("#c9b991"))
-		return
-	if room_index == 8:
-		draw_rect(Rect2(0, 0, 640, 48), Color("#15121f"))
-		for x in range(32, 624, 64):
-			draw_rect(Rect2(x, 7, 30, 34), Color("#393348"))
-			draw_rect(Rect2(x + 5, 12, 20, 2), Color("#a998bb"))
-		return
-	if room_index == 7:
-		draw_rect(Rect2(0, 0, 640, 48), Color("#171d2b"))
-		for x in range(32, 624, 64):
-			draw_rect(Rect2(x, 7, 30, 34), Color("#454c5b"))
-			draw_rect(Rect2(x + 5, 12, 20, 2), Color("#c2bda9"))
-		return
-	if room_index == 6:
-		draw_rect(Rect2(0, 0, 640, 48), Color("#121222"))
-		for x in range(32, 624, 64):
-			draw_rect(Rect2(x, 7, 30, 34), Color("#393451"))
-			draw_rect(Rect2(x + 5, 12, 20, 2), Color("#9b8bbd"))
-		return
-	if room_index == 5:
-		draw_rect(Rect2(0, 0, 640, 48), Color("#122019"))
+	var atlas_row: int = clampi(room_index, 0, 21)
+	draw_rect(Rect2(0, 0, 640, 48), Color("#0a0811"))
+	for y in range(0, 48, 32):
 		for x in range(0, 640, 32):
-			draw_rect(Rect2(x, 8, 28, 30), Color("#294334"))
-			draw_rect(Rect2(x + 5, 14, 3, 20), Color("#577c5c"))
-		return
-	if room_index == 3 or room_index == 4:
-		var wall_color := Color("#171426") if room_index == 3 else Color("#152a34")
-		draw_rect(Rect2(0, 0, 640, 48), wall_color)
-		for x in range(0, 640, 32):
-			draw_rect(Rect2(x, 0, 29, 44), wall_color.lightened(0.12))
-			draw_rect(Rect2(x + 3, 5, 23, 3), Color("#7c668d") if room_index == 3 else Color("#6795a1"))
-		return
-	draw_rect(Rect2(0, 0, 640, 48), Color("#100d18"))
-	for x in range(0, 640, 32):
-		draw_rect(Rect2(x, 0, 30, 43), Color("#342a3c"))
-		draw_rect(Rect2(x + 3, 3, 24, 4), Color("#514052"))
-		draw_rect(Rect2(x + 4, 9, 22, 2), Color("#241e2e"))
-		draw_rect(Rect2(x, 40, 30, 8), Color("#1a1523"))
-	draw_rect(Rect2(0, 48, 16, 312), Color("#191522"))
-	draw_rect(Rect2(624, 48, 16, 312), Color("#191522"))
-	for x in [54, 180, 460, 570]:
-		draw_rect(Rect2(x, 18, 2, 13), Color("#766176"))
-		draw_rect(Rect2(x - 3, 28, 4, 2), Color("#766176"))
+			draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(x, y, 32, 32), Rect2(3 * 32, atlas_row * 32, 32, 32))
+	draw_rect(Rect2(0, 48, 16, 312), Color("#100c17"))
+	draw_rect(Rect2(624, 48, 16, 312), Color("#100c17"))
+	for x in [80, 528]:
+		draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(x, 0, 32, 32), Rect2(15 * 32, atlas_row * 32, 32, 32))
+
 
 func _draw_archway() -> void:
-	draw_rect(Rect2(280, 0, 80, 48), Color("#08070d"))
-	draw_rect(Rect2(272, 0, 8, 48), Color("#6a4b68"))
-	draw_rect(Rect2(360, 0, 8, 48), Color("#6a4b68"))
-	draw_rect(Rect2(280, 0, 80, 7), Color("#765a75"))
-	draw_rect(Rect2(288, 8, 64, 40), Color("#181321"))
-	draw_rect(Rect2(298, 15, 44, 33), Color("#0c0a12"))
-	draw_rect(Rect2(317, 18, 6, 25), Color("#49324f"))
-	draw_rect(Rect2(319, 20, 2, 20), Color("#9270a3"))
+	var atlas_row: int = clampi(room_index, 0, 21)
+	draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(272, 16, 32, 32), Rect2(7 * 32, atlas_row * 32, 32, 32))
+	draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(304, 0, 32, 32), Rect2(8 * 32, atlas_row * 32, 32, 32))
+	draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(336, 16, 32, 32), Rect2(9 * 32, atlas_row * 32, 32, 32))
+	draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(304, 16, 32, 32), Rect2(10 * 32, atlas_row * 32, 32, 32))
+
 
 func _draw_pillars_and_roots() -> void:
-	for x in [48, 176, 448, 576]:
-		draw_rect(Rect2(x, 48, 20, 50), Color("#3b3042"))
-		draw_rect(Rect2(x - 4, 48, 28, 7), Color("#6b526b"))
-		draw_rect(Rect2(x + 3, 55, 4, 36), Color("#514052"))
-		draw_rect(Rect2(x - 4, 94, 28, 6), Color("#211a2b"))
-	for x in [96, 112, 528, 544]:
-		draw_rect(Rect2(x, 48, 3, 30), Color("#51403f"))
-		draw_rect(Rect2(x - 5, 72, 8, 3), Color("#51403f"))
-		draw_rect(Rect2(x + 2, 82, 8, 3), Color("#51403f"))
+	var atlas_row: int = clampi(room_index, 0, 21)
+	for x in [32, 160, 448, 576]:
+		draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(x, 48, 32, 32), Rect2(4 * 32, atlas_row * 32, 32, 32))
+		draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(x, 80, 32, 32), Rect2(5 * 32, atlas_row * 32, 32, 32))
+		draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(x, 112, 32, 32), Rect2(5 * 32, atlas_row * 32, 32, 32))
+		draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(x, 144, 32, 32), Rect2(6 * 32, atlas_row * 32, 32, 32))
+
 
 func _draw_props() -> void:
-	if room_index == 9:
-		draw_rect(Rect2(276, 196, 88, 32), Color("#45404a"))
-		draw_rect(Rect2(288, 188, 64, 8), Color("#b7a98d"))
-	elif room_index == 8:
-		for x in [88, 536]:
-			draw_rect(Rect2(x, 118, 24, 132), Color("#393348"))
-			draw_rect(Rect2(x - 4, 112, 32, 7), Color("#8c789c"))
-	elif room_index == 7:
-		for x in [112, 496]:
-			draw_rect(Rect2(x, 120, 28, 116), Color("#414656"))
-			draw_rect(Rect2(x - 5, 114, 38, 8), Color("#a79d8e"))
-			draw_rect(Rect2(x + 9, 132, 10, 84), Color("#5d6572"))
-	elif room_index == 6:
-		for x in [184, 304, 424]:
-			draw_rect(Rect2(x, 174, 32, 68), Color("#39324d"))
-			draw_rect(Rect2(x + 5, 168, 22, 8), Color("#9a88b5"))
-			draw_rect(Rect2(x + 13, 182, 6, 46), Color("#6d668e"))
-	elif room_index == 5:
-		for x in [100, 520]:
-			draw_rect(Rect2(x, 110, 9, 125), Color("#344d3b"))
-			draw_rect(Rect2(x - 8, 108, 25, 5), Color("#6c8b62"))
-			draw_line(Vector2(x + 4, 160), Vector2(x + 20, 146), Color("#6c8b62"), 2.0)
-	elif room_index == 3:
-		for x in [96, 528]:
-			draw_rect(Rect2(x, 118, 16, 120), Color("#40344e"))
-			draw_rect(Rect2(x - 5, 114, 26, 7), Color("#80628d"))
-	elif room_index == 4:
-		for x in [88, 520]:
-			draw_rect(Rect2(x, 104, 28, 150), Color("#29434d"))
-			draw_rect(Rect2(x - 5, 100, 38, 8), Color("#5f8791"))
-	elif room_index == 0:
-		draw_rect(Rect2(286, 210, 68, 22), Color("#393044"))
-		draw_rect(Rect2(280, 205, 80, 7), Color("#6a5368"))
-		draw_rect(Rect2(296, 232, 8, 24), Color("#211a2a"))
-		draw_rect(Rect2(336, 232, 8, 24), Color("#211a2a"))
+	var atlas_row: int = clampi(room_index, 0, 21)
+	var plant_rooms: Array[int] = [1, 5, 11, 12, 15, 18]
+	var crystal_rooms: Array[int] = [4, 16, 17, 19, 20]
+	var altar_rooms: Array[int] = [0, 1, 7, 9, 14, 18, 20, 21]
+	var left_column: int = 12 if plant_rooms.has(room_index) else (13 if crystal_rooms.has(room_index) else 14)
+	var right_column: int = 13 if crystal_rooms.has(room_index) else (12 if plant_rooms.has(room_index) else 14)
+	draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(48, 208, 48, 48), Rect2(left_column * 32, atlas_row * 32, 32, 32))
+	draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(544, 208, 48, 48), Rect2(right_column * 32, atlas_row * 32, 32, 32))
+	if altar_rooms.has(room_index):
+		draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(288, 208, 64, 64), Rect2(11 * 32, atlas_row * 32, 32, 32))
 	else:
-		draw_rect(Rect2(110, 230, 100, 12), Color("#41334a"))
-		draw_rect(Rect2(116, 220, 88, 10), Color("#66506b"))
-		draw_rect(Rect2(124, 210, 72, 10), Color("#31263a"))
-	for point in [Vector2(88, 154), Vector2(536, 166)]:
-		draw_rect(Rect2(point.x - 4, point.y, 8, 15), Color("#4b3944"))
-		draw_rect(Rect2(point.x - 2, point.y - 5, 4, 7), Color("#e59b58"))
-		draw_rect(Rect2(point.x - 1, point.y - 4, 2, 4), Color("#ffe0a0"))
-	if room_index == 1:
-		draw_rect(Rect2(564, 276, 48, 5), Color("#544064"))
-		draw_rect(Rect2(570, 282, 36, 3), Color("#a47ab7"))
-		draw_rect(Rect2(36, 276, 48, 5), Color("#51415f"))
-		draw_rect(Rect2(42, 282, 36, 3), Color("#8f73a1"))
-	for point in [Vector2(150, 278), Vector2(470, 286), Vector2(210, 118)]:
-		draw_rect(Rect2(point.x, point.y, 9, 4), Color("#54485c"))
-		draw_rect(Rect2(point.x + 4, point.y - 3, 5, 3), Color("#393044"))
+		draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(288, 272, 32, 32), Rect2(15 * 32, atlas_row * 32, 32, 32))
+	if room_index == 5 or room_index == 12 or room_index == 18:
+		for root_x in [112, 144, 464, 496]:
+			draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(root_x, 288, 32, 32), Rect2(12 * 32, atlas_row * 32, 32, 32))
+	if room_index == 4 or room_index == 16 or room_index == 17 or room_index == 19:
+		for shard_x in [176, 432]:
+			draw_texture_rect_region(ENVIRONMENT_ATLAS, Rect2(shard_x, 272, 32, 32), Rect2(13 * 32, atlas_row * 32, 32, 32))
 
 func _draw_runes() -> void:
 	for point in [Vector2(128, 218), Vector2(512, 226)]:
