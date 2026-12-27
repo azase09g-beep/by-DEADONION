@@ -83,6 +83,7 @@ var arena_boss_intro := 0.0
 var arena_boss_pattern_index := 0
 var arena_boss_flawless := true
 var arena_boss_cinematic_time := 0.0
+var arena_boss_cinematic_elapsed := 0.0
 var arena_boss_cinematic_kind := ""
 var arena_boss_secret_phase_seen := false
 var hostile_death_effects: Array[Dictionary] = []
@@ -787,7 +788,11 @@ func _process(delta: float) -> void:
 	_process_pending_rare_rewards()
 	rare_reward_cinematic_time = maxf(0.0, rare_reward_cinematic_time - delta)
 	guardian_intro_time = maxf(0.0, guardian_intro_time - delta)
-	arena_boss_cinematic_time = maxf(0.0, arena_boss_cinematic_time - delta)
+	if arena_boss_cinematic_time > 0.0:
+		arena_boss_cinematic_elapsed += delta
+		arena_boss_cinematic_time = maxf(0.0, arena_boss_cinematic_time - delta)
+		if arena_boss_cinematic_time <= 0.0:
+			arena_boss_cinematic_kind = ""
 	if guardian_ascension_cinematic_time > 0.0:
 		guardian_ascension_cinematic_time = maxf(0.0, guardian_ascension_cinematic_time - delta)
 		queue_redraw()
@@ -4261,6 +4266,7 @@ func _damage_arena_boss(relic_id: String) -> void:
 	if arena_boss_flawless and hp <= 2 and not arena_boss_secret_phase_seen:
 		arena_boss_secret_phase_seen = true
 		arena_boss_cinematic_time = 2.8
+		arena_boss_cinematic_elapsed = 0.0
 		arena_boss_cinematic_kind = "secret_phase"
 		arena_boss_timer = 2.4
 		message_label.text = "THE SEALED ASPECT AWAKENS — SECRET PHASE IV"
@@ -4287,11 +4293,12 @@ func _damage_arena_boss(relic_id: String) -> void:
 				inventory_manager.puzzle_states["arena_perfect_reward_pending_" + str(room_index)] = perfect_reward
 				inventory_manager.record_event("arena_perfect_reward_pending_" + str(room_index), "Flawless victory earned a second keepsake; it waits at the altar until the satchel has room.")
 			inventory_manager.record_event("arena_perfect_" + str(room_index), "Flawless victory: no arena strike touched the wanderer.")
-		arena_boss_cinematic_time = 6.0
+		arena_boss_cinematic_time = 7.2
+		arena_boss_cinematic_elapsed = 0.0
 		arena_boss_cinematic_kind = "finisher"
 		arena_boss_windup = 0.0
 		arena_boss_timer = 999.0
-		ambience_audio.call("play_sfx", "boss_victory")
+		ambience_audio.call("play_boss_finisher", room_index - 15)
 	_update_inventory_ui()
 	inventory_manager.save_game()
 	queue_redraw()
@@ -4419,6 +4426,105 @@ func _draw_arena_boss() -> void:
 		elif arena_boss_flawless and arena_boss_cinematic_kind == "finisher":
 			caption = "FLAWLESS · THE ARENA REMEMBERS"
 		draw_string(ThemeDB.fallback_font, Vector2(150, 188), caption, HORIZONTAL_ALIGNMENT_CENTER, 340, 12, Color(accent, cinematic_alpha))
+	if phase == 4 and not complete:
+		_draw_arena_secret_phase(index, center, accent)
+	if complete and arena_boss_cinematic_kind == "finisher" and arena_boss_cinematic_time > 0.0:
+		_draw_arena_finisher(index, center, accent)
+
+
+func _draw_arena_secret_phase(index: int, center: Vector2, accent: Color) -> void:
+	var tick := int(arena_boss_animation * 12.0)
+	var pulse := 0.5 + 0.5 * sin(arena_boss_animation * 5.0)
+	if index == 0:
+		for arm in range(8):
+			var angle := TAU * float(arm) / 8.0 + arena_boss_animation * 0.42
+			var start := center + Vector2(cos(angle), sin(angle)) * 34.0
+			var finish := center + Vector2(cos(angle), sin(angle)) * (104.0 + pulse * 12.0)
+			draw_line(start, finish, Color("#789d58", 0.72), 5.0)
+			for leaf in range(3):
+				var point := start.lerp(finish, 0.35 + float(leaf) * 0.22)
+				draw_rect(Rect2(point.x - 3, point.y - 5, 6, 10), Color("#b5d77c"))
+				draw_rect(Rect2(point.x - 1, point.y - 2, 2, 4), Color("#e5edb2"))
+		for spike in range(9):
+			var x := center.x - 40.0 + float(spike) * 10.0
+			var height := 13.0 + float((spike + tick) % 3) * 5.0
+			draw_rect(Rect2(x, center.y - 48.0 - height, 5, height), Color("#a9cf72"))
+		draw_rect(Rect2(center.x - 16, center.y - 14, 32, 7), Color("#d4e99a"))
+		draw_rect(Rect2(center.x - 10, center.y - 7, 20, 7), Color("#7d9d50"))
+	elif index == 1:
+		for shard in range(12):
+			var angle := TAU * float(shard) / 12.0 - arena_boss_animation * 0.7
+			var radius := 66.0 + float((shard + tick) % 4) * 9.0
+			var point := center + Vector2(cos(angle), sin(angle)) * radius
+			var size := 5.0 + float(shard % 3) * 2.0
+			draw_rect(Rect2(point.x - size * 0.5, point.y - size, size, size * 2.0), Color("#d4f5ff", 0.85))
+			draw_rect(Rect2(point.x - 1, point.y - size * 0.5, 2, size), Color("#ffffff"))
+		for reflection in range(3):
+			var offset := Vector2(float(reflection - 1) * (12.0 + pulse * 5.0), 0)
+			draw_rect(Rect2(center + offset - Vector2(20, 34), Vector2(40, 68)), Color(0.55, 0.83, 0.94, 0.07))
+			draw_rect(Rect2(center + offset - Vector2(15, 29), Vector2(30, 58)), Color(0.72, 0.93, 1.0, 0.08))
+	elif index == 2:
+		var eclipse_radius := 34.0 + pulse * 13.0
+		draw_circle(center, eclipse_radius + 12.0, Color(0.9, 0.39, 0.61, 0.12))
+		draw_circle(center, eclipse_radius, Color("#160d20"))
+		draw_arc(center, eclipse_radius + 4.0, 0.0, TAU, 48, Color("#f0a2c2"), 4.0)
+		for ray in range(16):
+			var angle := TAU * float(ray) / 16.0 + arena_boss_animation * 0.16
+			var inner := center + Vector2(cos(angle), sin(angle)) * (eclipse_radius + 12.0)
+			var outer := center + Vector2(cos(angle), sin(angle)) * (eclipse_radius + 34.0 + float((ray + tick) % 3) * 7.0)
+			draw_line(inner, outer, Color("#f2c0d0", 0.8), 3.0)
+			draw_rect(Rect2(outer.x - 2, outer.y - 2, 4, 4), Color("#fff0d6"))
+	for pixel in range(18):
+		var angle := float(pixel) * 2.399 + arena_boss_animation * (0.25 + float(index) * 0.08)
+		var radius := 48.0 + float((pixel * 7 + tick) % 67)
+		var point := center + Vector2(cos(angle), sin(angle)) * radius
+		draw_rect(Rect2(point.x, point.y, 3, 3), Color(accent, 0.55 + pulse * 0.35))
+
+
+func _draw_arena_finisher(index: int, center: Vector2, accent: Color) -> void:
+	var elapsed := arena_boss_cinematic_elapsed
+	var progress := clampf(elapsed / 7.2, 0.0, 1.0)
+	var pulse := 0.5 + 0.5 * sin(elapsed * 8.0)
+	if index == 0:
+		for root in range(13):
+			var angle := TAU * float(root) / 13.0
+			var start := center + Vector2(cos(angle), sin(angle)) * (155.0 - progress * 92.0)
+			var finish := center + Vector2(cos(angle), sin(angle)) * (24.0 + pulse * 9.0)
+			draw_line(start, finish, Color("#638b4e", 0.75 * (1.0 - progress * 0.35)), 5.0)
+			for leaf in range(4):
+				var point := start.lerp(finish, float(leaf + 1) / 5.0)
+				draw_rect(Rect2(point.x - 3, point.y - 4, 6, 8), Color("#b8d985", 1.0 - progress * 0.25))
+		for petal in range(12):
+			var angle := TAU * float(petal) / 12.0 + elapsed * 0.2
+			var radius := 16.0 + progress * 26.0
+			var point := center + Vector2(cos(angle), sin(angle)) * radius
+			draw_rect(Rect2(point.x - 4, point.y - 8, 8, 16), Color("#e0f0b0", 0.8))
+	elif index == 1:
+		for shard in range(22):
+			var angle := TAU * float(shard) / 22.0 + float(shard % 3) * 0.12
+			var distance := 24.0 + progress * (48.0 + float((shard * 11) % 95))
+			var point := center + Vector2(cos(angle), sin(angle)) * distance
+			var size := 3.0 + float(shard % 4)
+			draw_rect(Rect2(point.x - size, point.y - size * 1.8, size * 2.0, size * 3.6), Color("#bdeeff", 0.9 - progress * 0.35))
+			draw_rect(Rect2(point.x - 1, point.y - 1, 2, 2), Color("#ffffff"))
+		var crystal_scale := 8.0 + sin(elapsed * 3.0) * 2.0
+		draw_colored_polygon(PackedVector2Array([center + Vector2(0, -crystal_scale * 2.0), center + Vector2(crystal_scale, 0), center + Vector2(0, crystal_scale * 2.0), center + Vector2(-crystal_scale, 0)]), Color("#d9f7ff", 0.8))
+	else:
+		var radius := 18.0 + progress * 74.0
+		draw_circle(center, radius, Color("#100b1b", 0.9))
+		draw_arc(center, radius + 5.0, 0.0, TAU, 64, Color("#f0a7c3", 0.9 - progress * 0.25), 4.0)
+		for ray in range(24):
+			var angle := TAU * float(ray) / 24.0 + elapsed * 0.08
+			var inner := center + Vector2(cos(angle), sin(angle)) * (radius + 8.0)
+			var outer := center + Vector2(cos(angle), sin(angle)) * (radius + 24.0 + pulse * 20.0)
+			draw_line(inner, outer, Color("#f4c5d5", 0.9 - progress * 0.3), 2.0 if ray % 2 == 0 else 4.0)
+	for pixel in range(34):
+		var angle := float(pixel) * 2.399 + elapsed * (0.6 + float(index) * 0.1)
+		var radius := 22.0 + fposmod(float(pixel) * 19.0 + elapsed * 54.0, 150.0)
+		var point := center + Vector2(cos(angle), sin(angle)) * radius
+		var alpha := clampf(1.0 - progress * 0.72, 0.12, 1.0)
+		draw_rect(Rect2(point.x, point.y, 3, 3), Color(accent, alpha))
+
 
 func _draw_arena_boss_attack() -> void:
 	if room_index < 15 or room_index > 17 or inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete"):
