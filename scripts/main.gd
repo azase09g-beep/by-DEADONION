@@ -2361,7 +2361,7 @@ func _try_room_interaction() -> bool:
 				if inventory_manager.has_quest_flag("gallery_puzzle_solved"):
 					message_label.text = "The three bells hold a steady harmony."
 					return true
-				var expected := [2, 0, 1][clampi(gallery_progress, 0, 2)]
+				var expected: int = [2, 0, 1][clampi(gallery_progress, 0, 2)]
 				if bell_index == expected:
 					gallery_progress += 1
 					inventory_manager.puzzle_states["echo_gallery"] = gallery_progress
@@ -2401,7 +2401,7 @@ func _try_room_interaction() -> bool:
 				if inventory_manager.has_quest_flag("archive_puzzle_solved"):
 					message_label.text = "The mirrors now reflect the same quiet sky."
 					return true
-				var expected_mirror := [1, 2, 0][clampi(archive_progress, 0, 2)]
+				var expected_mirror: int = [1, 2, 0][clampi(archive_progress, 0, 2)]
 				if mirror_index == expected_mirror:
 					archive_progress += 1
 					inventory_manager.puzzle_states["rain_archive"] = archive_progress
@@ -3596,12 +3596,12 @@ func _grant_secret_gallery_reward(item_id: String, reward_flag: String) -> void:
 
 func _claim_pending_secret_gallery_rewards() -> void:
 	for item_id in ["triune_coda", "threefold_seal", "unwritten_star", "witness_lantern"]:
-		var pending_key := "secret_gallery_reward_pending_" + item_id
+		var pending_key: String = "secret_gallery_reward_pending_" + str(item_id)
 		if not bool(inventory_manager.puzzle_states.get(pending_key, false)):
 			continue
 		if inventory_manager.has_item(item_id) or inventory_manager.add_item(item_id):
 			inventory_manager.puzzle_states.erase(pending_key)
-			var reward_flag := "secret_gallery_reward_" + item_id
+			var reward_flag: String = "secret_gallery_reward_" + str(item_id)
 			inventory_manager.record_event(reward_flag, "Exclusive gallery keepsake recovered: " + inventory_manager.item_name(item_id) + ".")
 			if is_instance_valid(player):
 				player.equipment_speed_bonus = inventory_manager.movement_bonus()
@@ -5311,7 +5311,7 @@ func _draw_fivefold_crossing() -> void:
 		draw_rect(Rect2(x, 76, 2, 250), Color("#3a3049"))
 	for i in range(5):
 		var center := Vector2(120.0 + float(i) * 100.0, 180.0)
-		var companion_id := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"][i]
+		var companion_id: String = ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"][i]
 		var completed := inventory_manager.has_quest_flag("ngplus_companion_" + companion_id)
 		var pulse := sin(ambient_clock * 2.0 + float(i)) * 2.0
 		draw_rect(Rect2(center + Vector2(-17, -17), Vector2(34, 34)), Color("#40334d") if completed else Color("#292336"))
@@ -5706,7 +5706,7 @@ func _damage_arena_boss(relic_id: String) -> void:
 			inventory_manager.record_event("arena_reward_pending_" + reward, "Victory recorded. The relic waits at the arena altar until the satchel has room.")
 			message_label.text = "Victory! Make room and claim the relic at the altar."
 		if arena_boss_flawless:
-			var perfect_reward := ["root_crown_essence", "abbess_reflection", "seraph_starheart"][room_index - 15]
+			var perfect_reward: String = ["root_crown_essence", "abbess_reflection", "seraph_starheart"][room_index - 15]
 			if inventory_manager.add_item(perfect_reward):
 				inventory_manager.record_event("arena_perfect_reward_" + perfect_reward, "Flawless victory keepsake recovered: " + inventory_manager.item_name(perfect_reward) + ".")
 			else:
@@ -5912,7 +5912,7 @@ func _damage_secret_arena_boss(relic_id: String) -> void:
 func _draw_secret_arena_boss() -> void:
 	var index := _secret_boss_index()
 	var center := Vector2(320, 143)
-	var palette := [Color("#a8c77d"), Color("#9bd9ed"), Color("#d6a0d4")][index]
+	var palette: Color = [Color("#a8c77d"), Color("#9bd9ed"), Color("#d6a0d4")][index]
 	var pulse := 0.5 + 0.5 * sin(secret_boss_animation * (1.7 + float(index) * 0.25))
 	var complete := inventory_manager.has_quest_flag("secret_boss_" + str(room_index) + "_complete")
 	var hp := _secret_boss_hp()
@@ -6109,7 +6109,7 @@ func _draw_arena_boss() -> void:
 	var index := room_index - 15
 	var titles := ["THE ROOT-CROWNED", "THE MIRROR ABBESS", "THE ECLIPSE SERAPH"]
 	var palettes := [Color("#9ab978"), Color("#a9d8e6"), Color("#e8a4b8")]
-	var accent := palettes[index]
+	var accent: Color = palettes[index]
 	var center := Vector2(320, 143)
 	var phase := _arena_boss_phase()
 	var pulse := 0.5 + 0.5 * sin(arena_boss_animation * (1.4 + float(index) * 0.25 + float(phase) * 0.18))
@@ -6568,7 +6568,7 @@ func _draw_floor() -> void:
 	for y in range(48, 360, TILE):
 		for x in range(0, 640, TILE):
 			var index := (x / TILE + y / TILE + room_index) % 3
-			var base := [Color("#292337"), Color("#252033"), Color("#30283a")][index]
+			var base: Color = [Color("#292337"), Color("#252033"), Color("#30283a")][index]
 			draw_rect(Rect2(x, y, 15, 15), base)
 			if (x * 7 + y * 3) % 13 == 0:
 				draw_rect(Rect2(x + 3, y + 4, 2, 2), Color("#494052"))
