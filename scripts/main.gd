@@ -1009,7 +1009,7 @@ func _refresh_settings_panel() -> void:
 
 func _on_quality_selected(index: int) -> void:
 	var quality_names := ["LOW", "MEDIUM", "HIGH"]
-	var quality_name := quality_names[clampi(index, 0, quality_names.size() - 1)]
+	var quality_name: String = quality_names[clampi(index, 0, quality_names.size() - 1)]
 	var saved := bool(settings_manager.call("set_quality", quality_name))
 	settings_status_label.text = "GRAPHICS PRESET SAVED · " + quality_name if saved else "Could not save graphics settings."
 	ambient_redraw_accumulator = 0.0
