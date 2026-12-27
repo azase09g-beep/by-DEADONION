@@ -5042,16 +5042,7 @@ func _draw_finale_mage_emote() -> void:
 	draw_rect(Rect2(p.x - 2, p.y - 23, 4, 4), Color("#fff0c2"))
 
 func _draw_keeper_wake() -> void:
-	draw_rect(Rect2(0, 48, 640, 312), Color("#171522"))
-	for x in range(32, 624, 32):
-		draw_rect(Rect2(x, 64, 2, 260), Color("#333044"))
-		if x % 64 == 0:
-			draw_rect(Rect2(x + 5, 90, 5, 200), Color("#49435b"))
-	for y in range(96, 336, 32):
-		draw_rect(Rect2(40, y, 560, 2), Color("#40364e"))
-	for x in [96, 544]:
-		draw_rect(Rect2(x, 110, 24, 138), Color("#373146"))
-		draw_rect(Rect2(x - 4, 104, 32, 7), Color("#8c789c"))
+	# The room architecture comes from the shared 22-room atlas; only the bespoke keeper remains here.
 	var bob := sin(ambient_clock * 1.2) * 2.0
 	draw_circle(Vector2(320, 138 + bob), 34.0 + sin(ambient_clock * 1.6) * 2.0, Color(0.72, 0.66, 0.88, 0.10))
 	draw_rect(Rect2(302, 112 + bob, 36, 44), Color("#3b344e"))
@@ -5332,10 +5323,13 @@ func _draw_fivefold_crossing() -> void:
 
 func _draw_mirror_orchard() -> void:
 	var points := [Vector2(200, 190), Vector2(320, 190), Vector2(440, 190)]
+	var mirror_frame: int = 4 + posmod(int(floor(ambient_clock * 3.0)), 2)
 	for i in range(points.size()):
 		var aligned := inventory_manager.has_quest_flag("ngplus_mirror_gate") or int(inventory_manager.puzzle_states.get("ngplus_mirror_sequence", 0)) > [2, 0, 1].find(i)
-		draw_rect(Rect2(points[i] - Vector2(15, 22), Vector2(30, 44)), Color("#b5d3dd") if aligned else Color("#536d79"))
-		draw_rect(Rect2(points[i] - Vector2(5, 12), Vector2(10, 24)), Color("#e3edf0") if aligned else Color("#34434e"))
+		var mirror_point: Vector2 = points[i]
+		var mirror_tint := Color("#b5d3dd") if aligned else Color("#536d79")
+		_draw_pixel_light(mirror_point, mirror_tint, 0.62 if aligned else 0.28, 28.0)
+		draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(mirror_point - Vector2(22, 28), Vector2(44, 56)), Rect2(mirror_frame * 32, 12 * 32, 32, 32))
 	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(20, 270, 48, 56), Rect2(0, 12 * 32, 32, 32))
 	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(572, 270, 48, 56), Rect2(32, 12 * 32, 32, 32))
 	draw_string(ThemeDB.fallback_font, Vector2(242, 292), "MIRROR ORCHARD · CYCLE %d" % inventory_manager.new_game_plus_cycle(), HORIZONTAL_ALIGNMENT_CENTER, 156.0, 11, Color("#d3e1e8"))
@@ -6431,13 +6425,9 @@ func _draw_afterglow_chamber() -> void:
 		var point := Vector2(320, 184) + Vector2(cos(phase), sin(phase)) * (44.0 + float(i % 4) * 18.0)
 		draw_rect(Rect2(point, Vector2(2, 2)), Color("#d6c1e8"))
 
-	draw_rect(Rect2(20, 274, 40, 52), Color("#3d344b"))
-	draw_rect(Rect2(26, 280, 28, 46), Color("#191622"))
-	draw_rect(Rect2(32, 296, 4, 4), Color("#d8c3e7"))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(16, 270, 48, 56), Rect2(32, 10 * 32, 32, 32))
 	if bool(inventory_manager.puzzle_states.get("ngplus_active", false)):
-		draw_rect(Rect2(580, 274, 40, 52), Color("#51415e"))
-		draw_rect(Rect2(588, 280, 24, 46), Color("#1c1726"))
-		draw_rect(Rect2(596, 294, 4, 4), Color("#e9d6b9"))
+		draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(576, 270, 48, 56), Rect2(0, 10 * 32, 32, 32))
 	var trial_points := [Vector2(180, 145), Vector2(320, 145), Vector2(460, 145)]
 	var trial_order := [2, 0, 1]
 	var trial_progress := int(inventory_manager.puzzle_states.get("afterglow_trial_sequence", 0))
@@ -6465,8 +6455,7 @@ func _draw_unwritten_room() -> void:
 		draw_string(ThemeDB.fallback_font, Vector2(250, 270), "THE END", HORIZONTAL_ALIGNMENT_CENTER, 140.0, 12, Color("#e9d9b5"))
 		draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(556, 264, 56, 62), Rect2(32, 9 * 32, 32, 32))
 		draw_string(ThemeDB.fallback_font, Vector2(548, 258), "AFTERGLOW", HORIZONTAL_ALIGNMENT_CENTER, 68.0, 7, Color("#d9c4e8"))
-	draw_rect(Rect2(20, 278, 34, 48), Color("#343040"))
-	draw_rect(Rect2(25, 284, 24, 42), Color("#191622"))
+	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(16, 274, 44, 52), Rect2(32, 9 * 32, 32, 32))
 	draw_string(ThemeDB.fallback_font, Vector2(246, 326), "THE UNWRITTEN ROOM", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 9, Color("#d8d2c2"))
 
 func _draw_secret_room() -> void:
