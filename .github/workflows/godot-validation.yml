@@ -43,6 +43,13 @@ jobs:
           godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-parse.log
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing" /tmp/godot-parse.log; then exit 1; fi
 
+      - name: Test transitions through all 22 rooms
+        shell: bash
+        run: |
+          set -euxo pipefail
+          timeout 45s godot --headless --path . --script res://tests/room_transition_smoke.gd 2>&1 | tee /tmp/godot-room-transitions.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing|ROOM TRANSITION TEST:" /tmp/godot-room-transitions.log; then exit 1; fi
+
       - name: Run headless game smoke test
         shell: bash
         run: |
