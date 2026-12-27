@@ -980,9 +980,9 @@ func _update_bestiary_gallery(animate_secret: bool = false) -> void:
 	bestiary_gallery_status.text = "PAGE %02d / 10  ·  %s  ·  FRAME %d / 6%s" % [index + 1, frame_names[bestiary_gallery_frame], bestiary_gallery_frame + 1, " · RARE" if rare else ""]
 	var trophy_names := ["Crownroot Sigil", "Abbess Shard", "Seraph Star", "Warden Thorn", "Choir Prism", "Nullstar Seal", "Afterglow Crest"]
 	if index >= 3 and _bestiary_gallery_defeated(index):
-		bestiary_gallery_details.text = "TROPHY · " + trophy_names[index - 3] + "\nPermanent victory proof, saved to this slot."
+		bestiary_gallery_details.text = "TROPHY · " + trophy_names[index - 3] + "\nPermanent victory proof, saved to this slot." + ("\nHIDDEN ECHO: repeat-cycle memory recovered." if rare else "")
 	elif seen:
-		bestiary_gallery_details.text = "FIELD ARCHIVE · 6 illustrated frames.\nBrowse portrait, three forms and two attack previews.\n\n" + ("Rare origin recovered." if inventory_manager.has_quest_flag("bestiary_lore_" + ids[index]) else "Origin remains sealed until victory.")
+		bestiary_gallery_details.text = "FIELD ARCHIVE · 6 illustrated frames.\nBrowse portrait, three forms and two attack previews.\n\n" + ("RARE ORIGIN ECHO RECOVERED." if rare else ("Rare origin recovered." if inventory_manager.has_quest_flag("bestiary_lore_" + ids[index]) else "Origin remains sealed until victory."))
 	else:
 		bestiary_gallery_details.text = "UNIDENTIFIED PRESENCE\nEncounter this creature to reveal its portrait and records."
 	if animate_secret and index >= 6 and seen:
@@ -1007,8 +1007,8 @@ func _museum_rare_record_unlocked(index: int) -> bool:
 
 func _museum_select_hall(hall_index: int) -> void:
 	museum_hall_index = clampi(hall_index, 0, 3)
-	var ranges := [[0, 1, 2], [3, 4, 5, 9], [6, 7, 8], []]
-	if museum_hall_index == 3 and not inventory_manager.has_item("bestiary_crown"):
+	var ranges := [[0, 1, 2], [3, 4, 5, 9], [6, 7, 8], [9]]
+	if museum_hall_index == 3 and not inventory_manager.has_quest_flag("bestiary_complete_reward_unlocked"):
 		museum_hall_status.text = "THE CROWN ROOM IS SEALED · COMPLETE ALL TEN RECORDS."
 		ambience_audio.call("play_sfx", "bestiary_gallery_secret")
 		return
@@ -1024,14 +1024,24 @@ func _update_museum_exhibition() -> void:
 	if not is_instance_valid(museum_diorama):
 		return
 	var scenes := ["res://assets/bestiary/museum_common_hall.svg", "res://assets/bestiary/museum_boss_wing.svg", "res://assets/bestiary/museum_secret_wing.svg", "res://assets/bestiary/museum_crown_room.svg"]
-	var unlocked := museum_hall_index != 3 or inventory_manager.has_item("bestiary_crown")
+	var unlocked := museum_hall_index != 3 or inventory_manager.has_quest_flag("bestiary_complete_reward_unlocked")
 	museum_diorama.texture = load(scenes[museum_hall_index]) as Texture2D
 	museum_diorama.modulate = Color.WHITE if unlocked else Color(0.22, 0.18, 0.27, 1.0)
 	for i in range(museum_hall_buttons.size()):
-		museum_hall_buttons[i].disabled = i == 3 and not inventory_manager.has_item("bestiary_crown")
+		museum_hall_buttons[i].disabled = i == 3 and not inventory_manager.has_quest_flag("bestiary_complete_reward_unlocked")
 		museum_hall_buttons[i].add_theme_stylebox_override("normal", _button_style(Color("#66503b") if i == museum_hall_index else Color("#30263d")))
 	var names := ["COMMON HALL · THE FIRST SHAPES", "BOSS WING · THREE SEALED ARENAS", "SECRET WING · THE UNWRITTEN KEEPERS", "CROWN ROOM · TEN NAMES REMEMBERED"]
 	museum_hall_status.text = names[museum_hall_index] if unlocked else "SEALED EXHIBITION · DISCOVER ALL TEN CREATURES."
+	if museum_hall_index == 3 and unlocked:
+		bestiary_gallery_title.text = "CROWN OF TEN NAMES · THE FINAL EXHIBIT"
+		bestiary_gallery_details.text = "THE TEN REMEMBERED. The crown room records full discovery in this save slot."
+	if museum_scene_tween and museum_scene_tween.is_running():
+		museum_scene_tween.kill()
+	museum_trophy_icon.rotation = 0.0
+	museum_scene_tween = create_tween().set_loops()
+	museum_scene_tween.tween_property(museum_trophy_icon, "rotation", 0.12, 0.5)
+	museum_scene_tween.tween_property(museum_trophy_icon, "rotation", -0.12, 1.0)
+	museum_scene_tween.tween_property(museum_trophy_icon, "rotation", 0.0, 0.5)
 	if is_instance_valid(museum_trophy_icon):
 		museum_trophy_icon.modulate = Color("#e6c27a") if _bestiary_gallery_defeated(bestiary_gallery_index) else Color("#554b5d")
 
