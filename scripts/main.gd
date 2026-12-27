@@ -6676,14 +6676,12 @@ func _draw_room_details() -> void:
 
 func _draw_environmental_motion() -> void:
 	# Bounded, deterministic effects: fixed draw counts, no particles/nodes/physics.
-	var room_tint: Color = Color("#a8c9c4")
 	var water_rooms: Array[int] = [3, 4, 10, 12, 16, 19]
 	var root_rooms: Array[int] = [1, 5, 8, 11, 12, 15, 18, 21]
 	var mushroom_rooms: Array[int] = [2, 5, 7, 9, 11, 18, 20, 21]
 	var reflection_rooms: Array[int] = [3, 4, 6, 12, 16, 19, 20]
 	var waterfall_rooms: Array[int] = [4, 10, 12, 16, 19]
 	var room_phase := float(room_index) * 0.37
-	var drift := ambient_clock * 5.0 + room_phase
 	# Thin stepped fog sheets drift slowly across the floor in every chamber.
 	for fog_index in range(3):
 		var fog_x := fposmod(float(fog_index * 211) + ambient_clock * (3.0 + float(fog_index)), 760.0) - 60.0
