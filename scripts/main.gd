@@ -4768,8 +4768,8 @@ func _draw_mirror_orchard() -> void:
 func _unlock_bestiary_origin(entry_id: String) -> void:
 	var origins := {
 		"hollowling": ["HOLLOWLING", "It formed where the first traveller's shadow was cut away from its owner."],
-		"thorn": ["THORN STALKER", "It grew from the Rain Archive's first broken index."],
-		"wraith": ["ASH WRAITH", "It is the last warmth of a candle extinguished before the Conservatory was built."],
+		"thorn_stalker": ["THORN STALKER", "It grew from the Rain Archive's first broken index."],
+		"ash_wraith": ["ASH WRAITH", "It is the last warmth of a candle extinguished before the Conservatory was built."],
 		"root_crowned": ["THE ROOT-CROWNED", "The crown was once a seed planted beneath the Cathedral."],
 		"mirror_abbess": ["THE MIRROR ABBESS", "The Abbess began as one reflection that refused to disappear."],
 		"eclipse_seraph": ["THE ECLIPSE SERAPH", "It was shaped from the shadow cast by the first star in the Crucible."],
@@ -4810,7 +4810,8 @@ func _grant_combat_reward(enemy: Dictionary) -> void:
 		_update_journal_ui()
 	inventory_manager.save_game()
 	message_label.text = "VICTORY · +%d ASH SHARDS%s" % [reward, " · " + inventory_manager.item_name(rare_item) if item_added else " · RARE RELIC STORED"]
-	_unlock_bestiary_origin(str(enemy.kind))
+	var enemy_origin_id := "thorn_stalker" if str(enemy.kind) == "thorn" else ("ash_wraith" if str(enemy.kind) == "wraith" else "hollowling")
+	_unlock_bestiary_origin(enemy_origin_id)
 
 
 func _begin_hostile_death(enemy: Dictionary) -> void:
