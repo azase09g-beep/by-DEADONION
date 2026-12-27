@@ -40,6 +40,9 @@ var final_harmony_enabled := false
 var ending_harmony_enabled := false
 var ending_variant := "dawn"
 var ending_scene_phase := 0
+var finisher_theme_id := -1
+var finisher_theme_time := 0.0
+var finisher_theme_clock := 0.0
 
 func _ready() -> void:
 	var generator := AudioStreamGenerator.new()
@@ -87,6 +90,14 @@ func set_ending_scene_phase(phase_index: int) -> void:
 func play_scene_transition(from_room: int, to_room: int) -> void:
 	if from_room >= 7 and to_room >= 7 and from_room != to_room:
 		play_sfx("afterglow_transition" if to_room >= 10 else "memory_transition")
+
+func play_boss_finisher(boss_index: int) -> void:
+	finisher_theme_id = clampi(boss_index, 0, 2)
+	finisher_theme_time = 7.2
+	finisher_theme_clock = 0.0
+	cue_frequency = [587.33, 783.99, 523.25][finisher_theme_id]
+	cue_level = 0.24
+	cue_time = 1.8
 
 func play_sfx(kind: String) -> void:
 	match kind:
@@ -204,6 +215,9 @@ func _process(delta: float) -> void:
 		return
 	elapsed += delta
 	cue_time = maxf(0.0, cue_time - delta)
+	finisher_theme_time = maxf(0.0, finisher_theme_time - delta)
+	if finisher_theme_time > 0.0:
+		finisher_theme_clock += delta
 	theme_blend = minf(1.0, theme_blend + delta * 0.7)
 	var blend := 1.0 - pow(1.0 - theme_blend, 2.0)
 	var frames := playback.get_frames_available()
@@ -274,7 +288,24 @@ func _process(delta: float) -> void:
 		var afterglow_tone := (sin(note_phase * 0.18) + sin(note_phase * 0.27)) * 0.003 if theme_room == 10 else 0.0
 		var guardian_ascension_tone := (sin(phase * 0.37) * 0.009 + sin(phase * 0.56) * 0.006 + sin(phase * 0.83) * 0.003) if guardian_ascension_enabled else 0.0
 		var sixth_light_chord := (sin(note_phase * 0.5) * 0.005 + sin(note_phase * 0.75) * 0.0035 + sin(note_phase * 1.25) * 0.0025) if sixth_light_enabled and theme_room == 14 else 0.0
-		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone + cinematic_harmony + afterglow_tone + guardian_ascension_tone + sixth_light_chord + arena_tone, -0.3, 0.3)
+		var finisher_music := 0.0
+		if finisher_theme_time > 0.0 and finisher_theme_id >= 0:
+			var finisher_roots := [73.42, 103.83, 55.0]
+			var finisher_patterns: Array = [[0, 7, 12, 19, 12, 7], [0, 3, 7, 14, 10, 7], [0, 5, 12, 17, 24, 17]]
+			var finisher_step := int(finisher_theme_clock * 1.15) % 6
+			var finisher_root: float = finisher_roots[finisher_theme_id]
+			var finisher_note: float = finisher_root * pow(2.0, float(finisher_patterns[finisher_theme_id][finisher_step]) / 12.0)
+			var finisher_beat := fposmod(finisher_theme_clock * 1.15, 1.0)
+			var finisher_envelope := sin(finisher_beat * PI) * minf(1.0, finisher_theme_time / 1.4)
+			finisher_music = sin(phase * finisher_root / 55.0) * 0.018 + sin(phase * finisher_note / 55.0) * 0.012 * finisher_envelope
+			finisher_music += sin(phase * finisher_note * 2.0 / 55.0) * 0.004 * finisher_envelope
+			if finisher_theme_id == 0:
+				finisher_music += sin(note_phase * 0.5) * 0.009 * finisher_envelope
+			elif finisher_theme_id == 1:
+				finisher_music += sin(phase * finisher_note / 55.0 + sin(phase * 0.03) * 0.8) * 0.008 * finisher_envelope
+			else:
+				finisher_music += sin(phase * finisher_root * 0.5 / 55.0) * 0.012 * (1.0 - finisher_beat) * minf(1.0, finisher_theme_time / 1.4)
+		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone + cinematic_harmony + afterglow_tone + guardian_ascension_tone + sixth_light_chord + arena_tone + finisher_music, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
 		note_phase += TAU * (fifth_hz if int(elapsed / 8.0) % 2 == 0 else root_hz * 1.5) / MIX_RATE
