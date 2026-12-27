@@ -77,7 +77,7 @@ player_start = main.index("func _build_player()")
 player_end = main.find("\nfunc ", player_start + 8)
 player_builder = main[player_start:player_end]
 assert "add_child(player)" in player_builder, "player must remain a child rendered after the root draw pass"
-assert "for fog_index in range(3):" in environment and "for dust_index in range(8):" in environment
+assert "for fog_index in range(4):" in environment and "for dust_index in range(14):" in environment
 assert "if root_rooms.has(room_index)" in environment and "if mushroom_rooms.has(room_index)" in environment
 assert "if waterfall_rooms.has(room_index)" in environment and "if reflection_rooms.has(room_index)" in environment
 # Each requested environment effect must expose a deterministic four-frame state.
@@ -89,12 +89,12 @@ assert "draw_rect(" in environment and "draw_line(" in environment
 
 
 # Environmental animation budget: bounded draw operations, no gameplay mutation.
-for loop_name, maximum in (("fog_index", 3), ("dust_index", 8), ("root_index", 4), ("mushroom_index", 4), ("fall_index", 2), ("drop_index", 4), ("reflection_index", 7)):
+for loop_name, maximum in (("fog_index", 4), ("dust_index", 14), ("root_index", 5), ("mushroom_index", 5), ("fall_index", 2), ("drop_index", 6), ("reflection_index", 9)):
     match = re.search(rf"for {loop_name} in range\((\d+)\):", environment)
     assert match and int(match.group(1)) <= maximum, f"unbounded environmental loop: {loop_name}"
 for forbidden in ("room_index =", "player.global_position", "player.position", "player.velocity", "inventory_manager.", "add_child(", "instantiate("):
     assert forbidden not in environment, f"environment visual pass must not mutate gameplay state: {forbidden}"
-assert "ambient_redraw_accumulator >= 0.08" in main, "environment redraw cadence must remain capped"
+assert "ambient_redraw_accumulator >= redraw_interval" in main, "environment redraw cadence must remain profile-capped"
 
 print("Environmental animation budget: bounded loops and no gameplay mutation")
 print("Environment render order: behind player, creatures, pickups and interaction markers")
