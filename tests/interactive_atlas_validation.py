@@ -84,7 +84,7 @@ assert "if waterfall_rooms.has(room_index)" in environment and "if reflection_ro
 
 # Environmental animation budget: bounded draw operations, no gameplay mutation.
 for loop_name, maximum in (("fog_index", 3), ("dust_index", 8), ("root_index", 4), ("mushroom_index", 4), ("fall_index", 2), ("drop_index", 4), ("reflection_index", 7)):
-    match = re.search(rf"for {loop_name} in range\\((\\d+)\\):", environment)
+    match = re.search(rf"for {loop_name} in range\((\d+)\):", environment)
     assert match and int(match.group(1)) <= maximum, f"unbounded environmental loop: {loop_name}"
 for forbidden in ("room_index =", "player.global_position", "player.position", "player.velocity", "inventory_manager.", "add_child(", "instantiate("):
     assert forbidden not in environment, f"environment visual pass must not mutate gameplay state: {forbidden}"
