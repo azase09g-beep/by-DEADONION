@@ -12,7 +12,7 @@ on:
       - "tests/**"
       - "installer/**"
       - ".github/workflows/windows-build.yml"
-  # Nightly Windows build (22:00 in the Netherlands during winter time).
+  # Nightly Windows build and installer (22:00 Netherlands winter / 23:00 summer).
   schedule:
     - cron: '0 21 * * *'
   workflow_dispatch:
