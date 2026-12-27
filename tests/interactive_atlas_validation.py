@@ -62,6 +62,26 @@ assert process_end > process_start, "process function boundary missing"
 assert "queue_redraw()" in main[process_start:process_end]
 assert "add_child(" not in environment and "instantiate(" not in environment
 
+
+# The environment is a background pass: actor children and interactive markers
+# are rendered after it, so it cannot cover the player or interaction sprites.
+draw_start = main.index("func _draw() -> void:")
+draw_end = main.find("\\nfunc ", draw_start + 8)
+draw_body = main[draw_start:draw_end]
+environment_call = draw_body.index("_draw_environmental_motion()")
+for later_layer in ("_draw_pickups()", "_draw_chests()", "_draw_creatures()", "_draw_hostile_creatures()", "_draw_room_interactives()"):
+    assert environment_call < draw_body.index(later_layer), f"environment must render below {later_layer}"
+scene = (root / "scenes/main.tscn").read_text(encoding="utf-8")
+assert '[node name="Main" type="Node2D"]' in scene, "main scene must keep player as a child of the drawing root"
+player_start = main.index("func _build_player()")
+player_end = main.find("\\nfunc ", player_start + 8)
+player_builder = main[player_start:player_end]
+assert "add_child(player)" in player_builder, "player must remain a child rendered after the root draw pass"
+assert "for fog_index in range(3):" in environment and "for dust_index in range(8):" in environment
+assert "if root_rooms.has(room_index)" in environment and "if mushroom_rooms.has(room_index)" in environment
+assert "if waterfall_rooms.has(room_index)" in environment and "if reflection_rooms.has(room_index)" in environment
+
+print("Environment render order: behind player, creatures, pickups and interaction markers")
 print("Environment motion: waterfalls, roots, mushrooms, dust, fog and reflections")
 print("Animation states: rune, seal fracture, mirror gate, altar, relic, portal")
 print("Interactive atlas: 192x704 SVG parsed successfully")
