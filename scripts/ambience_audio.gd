@@ -202,6 +202,10 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 1567.98
 			cue_level = 0.19
 			cue_time = 1.05
+		"bestiary_achievement":
+			cue_frequency = 1046.5
+			cue_level = 0.22
+			cue_time = 1.35
 		"bell":
 			cue_frequency = 660.0
 			cue_level = 0.22
