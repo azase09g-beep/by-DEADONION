@@ -911,7 +911,7 @@ func _update_bestiary_gallery(animate_secret: bool = false) -> void:
 	bestiary_gallery_portrait.region_rect = Rect2(bestiary_gallery_frame * 64, 0, 64, 64)
 	bestiary_gallery_portrait.modulate = Color.WHITE if seen else Color(0.16, 0.14, 0.20, 1.0)
 	bestiary_gallery_portrait.scale = Vector2.ONE * bestiary_gallery_zoom_value
-	bestiary_gallery_portrait.pivot_offset = bestiary_gallery_portrait.size * 0.5
+	bestiary_gallery_portrait.pivot_offset = Vector2(85, 70)
 	var frame_names := ["PORTRAIT", "PHASE I", "PHASE II", "PHASE III", "ATTACK I", "ATTACK II"]
 	bestiary_gallery_title.text = "%s  ·  %s" % [names[index], "ARCHIVE COMPLETE" if defeated else ("DISCOVERED" if seen else "UNIDENTIFIED")]
 	bestiary_gallery_status.text = "PAGE %02d / 10  ·  %s  ·  FRAME %d / 6" % [index + 1, frame_names[bestiary_gallery_frame], bestiary_gallery_frame + 1]
@@ -965,6 +965,13 @@ func _bestiary_trophy_count() -> int:
 			total += 1
 	return total
 
+func _bestiary_milestone_count() -> int:
+	var total := 0
+	for threshold in [25, 50, 75, 100]:
+		if inventory_manager.has_quest_flag("bestiary_achievement_%d" % threshold):
+			total += 1
+	return total
+
 func _bestiary_discovery_count() -> int:
 	var flags := ["bestiary_seen_hollowling", "bestiary_seen_thorn", "bestiary_seen_wraith", "bestiary_seen_arena_15", "bestiary_seen_arena_16", "bestiary_seen_arena_17", "bestiary_seen_secret_18", "bestiary_seen_secret_19", "bestiary_seen_secret_20", "bestiary_seen_afterglow_guardian"]
 	var total := 0
@@ -1007,8 +1014,9 @@ func _refresh_start_menu() -> void:
 	var can_ngplus := inventory_manager.can_begin_new_game_plus()
 	var trophy_count := _bestiary_trophy_count()
 	var discovered_count := _bestiary_discovery_count()
+	var milestone_count := _bestiary_milestone_count()
 	var reward_state := "CROWN CLAIMED" if inventory_manager.has_item("bestiary_crown") else ("CROWN WAITING · FREE A SLOT" if bool(inventory_manager.puzzle_states.get("bestiary_crown_pending", false)) else "CROWN SEALED")
-	startup_status_label.text = "SLOT %d  ·  %d / 6 KEEPSAKES  ·  CYCLE %d  ·  %d / 3 ENDINGS\nBESTIARY %d%%  ·  TROPHIES %d / 7  ·  %s\n%s" % [inventory_manager.save_slot, inventory_manager.items.size(), inventory_manager.new_game_plus_cycle(), endings, discovered_count * 10, trophy_count, reward_state, "Three endings recorded. New Game+ is ready." if can_ngplus else "New Game+ unlocks after recording all three first-journey endings."]
+	startup_status_label.text = "SLOT %d  ·  %d / 6 KEEPSAKES  ·  CYCLE %d  ·  %d / 3 ENDINGS\nBESTIARY %d%%  ·  TROPHIES %d / 7  ·  MILESTONES %d / 4\n%s  ·  %s" % [inventory_manager.save_slot, inventory_manager.items.size(), inventory_manager.new_game_plus_cycle(), endings, discovered_count * 10, trophy_count, milestone_count, reward_state, "NG+ READY" if can_ngplus else "NG+ SEALED"]
 	startup_ngplus_button.disabled = not can_ngplus
 	startup_new_game_button.text = "CONFIRM NEW GAME — RESET SLOT %d" % startup_selected_slot if startup_confirm_new_game else "NEW GAME"
 	startup_new_game_button.add_theme_stylebox_override("normal", _button_style(Color("#70434a") if startup_confirm_new_game else Color("#49334f")))
