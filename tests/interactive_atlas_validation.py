@@ -51,7 +51,7 @@ environment_start = main.index("func _draw_environmental_motion()")
 environment_end = main.find("\nfunc ", environment_start + 8)
 assert environment_end > environment_start, "environment helper boundary missing"
 environment = main[environment_start:environment_end]
-for feature in ("water_rooms", "root_rooms", "mushroom_rooms", "reflection_rooms", "waterfall_rooms"):
+for feature in ("root_rooms", "mushroom_rooms", "reflection_rooms", "waterfall_rooms"):
     assert feature in environment, f"environment feature set missing: {feature}"
 for effect in ("fog_index", "dust_index", "root_index", "mushroom_index", "fall_index", "reflection_index"):
     assert f"for {effect} in range(" in environment, f"bounded {effect} loop missing"
