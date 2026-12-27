@@ -78,6 +78,7 @@ var museum_trophy_icon: TextureRect
 var museum_hall_buttons: Array[Button] = []
 var museum_history_buttons: Array[Button] = []
 var museum_scene_tween: Tween
+var museum_diorama_zoomed := false
 var journal_bestiary_filter := "all"
 var journal_bestiary_lore_page := false
 var journal_bestiary_index := 0
@@ -832,6 +833,8 @@ func _build_bestiary_gallery(parent: Control) -> void:
 	museum_diorama.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	museum_diorama.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	museum_diorama.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	museum_diorama.mouse_filter = Control.MOUSE_FILTER_STOP
+	museum_diorama.gui_input.connect(_on_museum_diorama_input)
 	content.add_child(museum_diorama)
 	bestiary_gallery_portrait = TextureRect.new()
 	bestiary_gallery_portrait.custom_minimum_size = Vector2(88, 96)
@@ -1023,6 +1026,25 @@ func _museum_rare_record_unlocked(index: int) -> bool:
 		return inventory_manager.has_quest_flag(repeat_flags[index][0]) and inventory_manager.has_quest_flag(repeat_flags[index][1])
 	return inventory_manager.new_game_plus_cycle() >= 2 or inventory_manager.has_quest_flag("museum_repeat_" + _bestiary_gallery_ids()[index])
 
+func _on_museum_diorama_input(event: InputEvent) -> void:
+	var activate := false
+	if event is InputEventMouseButton:
+		var mouse_event := event as InputEventMouseButton
+		activate = mouse_event.pressed and mouse_event.button_index == MOUSE_BUTTON_LEFT
+	elif event is InputEventScreenTouch:
+		var touch_event := event as InputEventScreenTouch
+		activate = touch_event.pressed
+	if activate:
+		_museum_inspect_diorama()
+
+func _museum_inspect_diorama() -> void:
+	museum_diorama_zoomed = not museum_diorama_zoomed
+	var target_scale := Vector2.ONE * (1.18 if museum_diorama_zoomed else 1.0)
+	var inspection := create_tween()
+	inspection.tween_property(museum_diorama, "scale", target_scale, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	museum_hall_status.text = "CLOSE INSPECTION · TAP THE DIORAMA AGAIN" if museum_diorama_zoomed else "DIORAMA VIEW · TAP TO INSPECT"
+	ambience_audio.call("play_sfx", "bestiary_gallery_open")
+
 func _museum_select_hall(hall_index: int) -> void:
 	museum_hall_index = clampi(hall_index, 0, 3)
 	var ranges := [[0, 1, 2], [3, 4, 5, 9], [6, 7, 8], [9]]
@@ -1044,7 +1066,12 @@ func _update_museum_exhibition() -> void:
 	var scenes := ["res://assets/bestiary/museum_common_hall.svg", "res://assets/bestiary/museum_boss_wing.svg", "res://assets/bestiary/museum_secret_wing.svg", "res://assets/bestiary/museum_crown_room.svg"]
 	var unlocked := museum_hall_index != 3 or inventory_manager.has_quest_flag("bestiary_complete_reward_unlocked")
 	museum_diorama.texture = load(scenes[museum_hall_index]) as Texture2D
-	museum_diorama.modulate = Color.WHITE if unlocked else Color(0.22, 0.18, 0.27, 1.0)
+	museum_diorama.scale = Vector2.ONE
+	museum_diorama_zoomed = false
+	museum_diorama.pivot_offset = museum_diorama.size * 0.5
+	museum_diorama.modulate = Color(0.5, 0.5, 0.5, 0.35)
+	var exhibit_fade := create_tween()
+	exhibit_fade.tween_property(museum_diorama, "modulate", Color.WHITE if unlocked else Color(0.22, 0.18, 0.27, 1.0), 0.22)
 	for i in range(museum_hall_buttons.size()):
 		museum_hall_buttons[i].disabled = i == 3 and not inventory_manager.has_quest_flag("bestiary_complete_reward_unlocked")
 		museum_hall_buttons[i].add_theme_stylebox_override("normal", _button_style(Color("#66503b") if i == museum_hall_index else Color("#30263d")))
