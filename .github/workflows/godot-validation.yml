@@ -21,6 +21,13 @@ jobs:
         with:
           lfs: true
 
+      - name: Install Python for static validation
+        shell: bash
+        run: |
+          set -euxo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends python3
+
       - name: Validate 22-room interactive sprite atlas
         shell: bash
         run: |
