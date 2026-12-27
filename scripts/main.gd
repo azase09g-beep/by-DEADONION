@@ -89,6 +89,10 @@ var arena_boss_cinematic_time := 0.0
 var arena_boss_cinematic_elapsed := 0.0
 var arena_boss_cinematic_kind := ""
 var arena_boss_secret_phase_seen := false
+var arena_boss_camera: Camera2D
+var arena_boss_finisher_cue_mask := 0
+var arena_boss_camera_zoom_base := Vector2.ONE
+var arena_boss_camera_shake := 0.0
 var hostile_death_effects: Array[Dictionary] = []
 var rare_reward_cinematic_time := 0.0
 var rare_reward_cinematic_name := ""
@@ -221,6 +225,8 @@ func _build_player() -> void:
 
 func _build_camera() -> void:
 	var camera := Camera2D.new()
+	arena_boss_camera = camera
+	arena_boss_camera_zoom_base = camera.zoom
 	camera.name = "FollowCamera"
 	camera.position_smoothing_enabled = true
 	camera.position_smoothing_speed = 5.0
@@ -794,8 +800,16 @@ func _process(delta: float) -> void:
 	if arena_boss_cinematic_time > 0.0:
 		arena_boss_cinematic_elapsed += delta
 		arena_boss_cinematic_time = maxf(0.0, arena_boss_cinematic_time - delta)
+		if arena_boss_cinematic_kind == "finisher":
+			_update_boss_finisher_camera(delta)
+			_update_boss_finisher_cues()
 		if arena_boss_cinematic_time <= 0.0:
 			arena_boss_cinematic_kind = ""
+			arena_boss_finisher_cue_mask = 0
+			arena_boss_camera_shake = 0.0
+			if is_instance_valid(arena_boss_camera):
+				arena_boss_camera.zoom = arena_boss_camera_zoom_base
+				arena_boss_camera.offset = Vector2.ZERO
 	if guardian_ascension_cinematic_time > 0.0:
 		guardian_ascension_cinematic_time = maxf(0.0, guardian_ascension_cinematic_time - delta)
 		queue_redraw()
@@ -4299,12 +4313,42 @@ func _damage_arena_boss(relic_id: String) -> void:
 		arena_boss_cinematic_time = 7.2
 		arena_boss_cinematic_elapsed = 0.0
 		arena_boss_cinematic_kind = "finisher"
+		arena_boss_finisher_cue_mask = 0
+		arena_boss_camera_shake = 0.0
+		if is_instance_valid(arena_boss_camera):
+			arena_boss_camera_zoom_base = arena_boss_camera.zoom
 		arena_boss_windup = 0.0
 		arena_boss_timer = 999.0
 		ambience_audio.call("play_boss_finisher", room_index - 15)
 	_update_inventory_ui()
 	inventory_manager.save_game()
 	queue_redraw()
+
+
+func _update_boss_finisher_camera(delta: float) -> void:
+	if not is_instance_valid(arena_boss_camera):
+		return
+	var progress := clampf(arena_boss_cinematic_elapsed / 7.2, 0.0, 1.0)
+	var impact_pulse := 0.0
+	for impact_time in [0.92, 2.76, 4.60, 6.44]:
+		impact_pulse = maxf(impact_pulse, maxf(0.0, 1.0 - absf(arena_boss_cinematic_elapsed - impact_time) / 0.22))
+	var target_zoom := arena_boss_camera_zoom_base * (1.0 + 0.10 * sin(progress * PI) + impact_pulse * 0.055)
+	arena_boss_camera.zoom = arena_boss_camera.zoom.lerp(target_zoom, minf(1.0, delta * 7.0))
+	arena_boss_camera_shake = maxf(arena_boss_camera_shake - delta * 24.0, impact_pulse * 5.0)
+	var shake_phase := arena_boss_cinematic_elapsed * 47.0
+	arena_boss_camera.offset = Vector2(sin(shake_phase) * arena_boss_camera_shake, cos(shake_phase * 1.31) * arena_boss_camera_shake * 0.62)
+
+func _update_boss_finisher_cues() -> void:
+	var elapsed := arena_boss_cinematic_elapsed
+	var cue_times := [0.92, 2.76, 4.60, 6.44]
+	var cue_kinds := ["finisher_impact", "finisher_shatter", "finisher_impact", "finisher_release"]
+	for cue_index in range(cue_times.size()):
+		var cue_bit := 1 << cue_index
+		if elapsed >= cue_times[cue_index] and (arena_boss_finisher_cue_mask & cue_bit) == 0:
+			arena_boss_finisher_cue_mask |= cue_bit
+			if is_instance_valid(ambience_audio):
+				ambience_audio.call("play_sfx", cue_kinds[cue_index])
+			arena_boss_camera_shake = 8.0 if cue_index == 3 else 5.5
 
 func _update_arena_boss(delta: float) -> void:
 	arena_boss_animation += delta
@@ -4402,6 +4446,7 @@ func _draw_arena_boss() -> void:
 		draw_rect(Rect2(288, 214, 64, 18), Color("#3d3449"))
 		draw_rect(Rect2(296, 208, 48, 6), Color(accent.r, accent.g, accent.b, 0.8))
 		draw_circle(Vector2(320, 206), 8.0 + pulse * 2.0, Color(accent.r, accent.g, accent.b, 0.28))
+		_draw_boss_victory_aftermath(index, center, accent)
 	var atlas: Texture2D = root_boss_atlas if index == 0 else (mirror_boss_atlas if index == 1 else eclipse_boss_atlas)
 	var row := 0 if arena_boss_windup <= 0.0 else 1
 	if arena_boss_flash > 0.0:
@@ -4434,6 +4479,30 @@ func _draw_arena_boss() -> void:
 	if complete and arena_boss_cinematic_kind == "finisher" and arena_boss_cinematic_time > 0.0:
 		_draw_arena_finisher(index, center, accent)
 
+
+
+func _draw_boss_victory_aftermath(index: int, center: Vector2, accent: Color) -> void:
+	var pulse := 0.5 + 0.5 * sin(arena_boss_animation * 1.7)
+	var alpha := 0.22 + pulse * 0.12
+	if index == 0:
+		for root_index in range(7):
+			var x := center.x - 42.0 + float(root_index) * 14.0
+			var height := 18.0 + float((root_index * 5) % 17)
+			draw_line(Vector2(x, center.y + 42.0), Vector2(x + sin(arena_boss_animation + root_index) * 5.0, center.y + 42.0 - height), Color("#8eaa67", alpha), 3.0)
+		draw_circle(center + Vector2(0, 38), 9.0 + pulse * 2.0, Color("#b5d77c", alpha))
+	elif index == 1:
+		for shard_index in range(9):
+			var angle := TAU * float(shard_index) / 9.0 + arena_boss_animation * 0.08
+			var point := center + Vector2(cos(angle) * (22.0 + float(shard_index % 3) * 7.0), 28.0 + sin(angle) * 8.0)
+			draw_colored_polygon(PackedVector2Array([point + Vector2(0, -6), point + Vector2(4, 0), point + Vector2(0, 6), point + Vector2(-4, 0)]), Color("#bdeeff", alpha))
+		draw_arc(center + Vector2(0, 35), 18.0 + pulse * 3.0, 0.0, TAU, 24, Color("#d4f5ff", alpha), 2.0)
+	else:
+		draw_arc(center + Vector2(0, 34), 20.0 + pulse * 5.0, 0.0, TAU, 32, Color("#f0a7c3", alpha), 2.0)
+		for ember_index in range(12):
+			var angle := TAU * float(ember_index) / 12.0 - arena_boss_animation * 0.12
+			var point := center + Vector2(cos(angle) * 29.0, 34.0 + sin(angle) * 11.0)
+			draw_rect(Rect2(point.x - 2, point.y - 2, 4, 4), Color("#f5c5d5", alpha))
+	draw_circle(center + Vector2(0, 48), 24.0 + pulse * 5.0, Color(accent.r, accent.g, accent.b, 0.035))
 
 func _draw_arena_secret_phase(index: int, center: Vector2, accent: Color) -> void:
 	var tick := int(arena_boss_animation * 12.0)
