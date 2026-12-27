@@ -2119,6 +2119,7 @@ func _try_room_interaction() -> bool:
 					ambience_audio.call("play_sfx", "fivefold")
 					if progress >= sequence.size():
 						inventory_manager.record_event("ngplus_boss_complete", "The Afterglow guardian was resolved through the five companions shared memory. The Afterglow Crown and a cycle reward were recorded.")
+						_sync_bestiary_trophies()
 						_unlock_bestiary_origin("afterglow_guardian")
 						if journal_panel.visible and journal_page == "bestiary":
 							_update_journal_ui()
@@ -3246,6 +3247,7 @@ func _apply_companion_guardian_strike(companion_id: String, boss_index: int, tar
 			boss_attack_windup = 0.0
 			boss_attack_timer = 999.0
 			inventory_manager.record_event("ngplus_boss_complete", "The Afterglow guardian was resolved through companion combat abilities and the five companions shared memory.")
+			_sync_bestiary_trophies()
 			_unlock_bestiary_origin("afterglow_guardian")
 			if journal_panel.visible and journal_page == "bestiary":
 				_update_journal_ui()
@@ -5485,6 +5487,7 @@ func _damage_arena_boss(relic_id: String) -> void:
 	ambience_audio.call("play_sfx", "boss_strike")
 	if hp <= 0:
 		inventory_manager.record_event(flag, _arena_boss_name() + " was defeated in its own sealed arena.")
+		_sync_bestiary_trophies()
 		_unlock_bestiary_origin(["root_crowned", "mirror_abbess", "eclipse_seraph"][room_index - 15])
 		if journal_panel.visible and journal_page == "bestiary":
 			_update_journal_ui()
@@ -5677,6 +5680,7 @@ func _damage_secret_arena_boss(relic_id: String) -> void:
 		secret_boss_player_frozen = true
 		player.set_physics_process(false)
 		inventory_manager.record_event(flag, str(_secret_boss_names()[boss_index]) + " was defeated in the secret arena.")
+		_sync_bestiary_trophies()
 		_unlock_bestiary_origin(["crownroot_warden", "glass_choir_matron", "nullstar_archon"][boss_index])
 		if journal_panel.visible and journal_page == "bestiary":
 			_update_journal_ui()
