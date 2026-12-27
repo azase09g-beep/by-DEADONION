@@ -28,7 +28,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends python3
 
-      - name: Validate 22-room interactive sprite atlas
+      - name: Validate 22-room interactive atlas and environment animation
         shell: bash
         run: |
           set -euxo pipefail
