@@ -932,6 +932,8 @@ func _process(delta: float) -> void:
 			else:
 				_close_dialogue()
 		return
+	if secret_boss_intro_time > 0.0 or secret_boss_death_time > 0.0:
+		return
 	if Input.is_action_just_pressed("ability"):
 		_activate_ability()
 	if Input.is_action_just_pressed("journal_toggle"):
@@ -2350,6 +2352,8 @@ func _change_room(target_room: int) -> void:
 			secret_boss_player_frozen = true
 			player.set_physics_process(false)
 			inventory_manager.puzzle_states[intro_key] = true
+			var intro_cues := ["secret_root_awakening", "secret_glass_awakening", "secret_null_awakening"]
+			ambience_audio.call("play_sfx", intro_cues[room_index - 18])
 			inventory_manager.record_event("secret_boss_intro_" + str(room_index), "Witnessed the awakening of " + str(_secret_boss_names()[room_index - 18]) + ".")
 		inventory_manager.record_event("post_arena_room_" + str(room_index), "Discovered the hidden post-victory chamber: " + ROOM_NAMES[room_index] + ".")
 	else:
@@ -4599,6 +4603,8 @@ func _damage_secret_arena_boss(relic_id: String) -> void:
 		player.set_physics_process(false)
 		inventory_manager.record_event(flag, str(_secret_boss_names()[boss_index]) + " was defeated in the secret arena.")
 		inventory_manager.record_event(ending_ids[boss_index], secret_boss_ending_caption)
+		var ending_cues := ["secret_root_ending", "secret_glass_ending", "secret_null_ending"]
+		ambience_audio.call("play_sfx", ending_cues[boss_index])
 		if inventory_manager.add_item(reward):
 			inventory_manager.record_event("secret_boss_reward_" + reward, "Secret boss relic recovered: " + inventory_manager.item_name(reward) + ".")
 			message_label.text = "SECRET VICTORY · " + inventory_manager.item_name(reward)
