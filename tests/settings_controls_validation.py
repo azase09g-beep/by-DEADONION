@@ -30,7 +30,7 @@ for action in ("aim_up", "aim_down", "aim_left", "aim_right", "ability_cycle", "
     assert f'"{action}"' in settings, f"missing PC action {action}"
 
 for required in ("_build_settings_panel()", "_open_settings()", "_close_settings()",
-                 "settings_manager.get_quality_profile()", "aim_direction",
+                 'settings_manager.call("get_quality_profile")', "aim_direction",
                  "Input.is_action_just_pressed(\"ability_cycle\")",
                  "Input.is_action_just_pressed(\"fullscreen_toggle\")"):
     assert required in main, f"main integration missing: {required}"
@@ -42,9 +42,9 @@ for count_name in ("fog_layers", "dust_motes", "root_count", "mushroom_count",
                    "waterfall_count", "drops_per_waterfall", "reflection_count"):
     assert count_name in environment, f"environment quality does not scale {count_name}"
 assert "glow_strength" in main, "quality must scale glow strength"
-assert "settings_manager.get_quality_profile()" in main
+assert 'settings_manager.call("get_quality_profile")' in main
 
-for maximum in (4, 18, 5, 5, 2, 6, 9):
+for maximum in (4, 14, 5, 5, 2, 6, 9):
     assert re.search(rf"range\({maximum}\)", environment), f"missing bounded maximum loop {maximum}"
 assert "ambient_redraw_accumulator >= redraw_interval" in main
 assert "settings_controls_smoke.gd" in workflow
