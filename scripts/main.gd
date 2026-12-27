@@ -215,10 +215,6 @@ func _ready() -> void:
 	if room_index == 21:
 		ambience_audio.call("play_secret_gallery_theme", 4)
 	ambience_audio.call("set_sixth_light", room_index == 14)
-	if room_index == 21:
-		ambience_audio.call("play_secret_gallery_theme", 4)
-	elif previous_room == 21:
-		ambience_audio.call("stop_secret_gallery_theme")
 	ambience_audio.call("set_secret_harmony", inventory_manager.has_quest_flag("root_hollow_fivefold_solved"))
 	ambience_audio.call("set_final_harmony", inventory_manager.has_quest_flag("root_observatory_concordance"))
 	ambience_audio.call("set_ending_harmony", inventory_manager.has_quest_flag("rootbound_ending_complete"))
@@ -2505,6 +2501,10 @@ func _change_room(target_room: int) -> void:
 	_close_dialogue()
 	ambience_audio.call("set_room_theme", room_index)
 	ambience_audio.call("set_sixth_light", room_index == 14)
+	if room_index == 21:
+		ambience_audio.call("play_secret_gallery_theme", 4)
+	elif previous_room == 21:
+		ambience_audio.call("stop_secret_gallery_theme")
 	if room_index == 14 and previous_room != 14:
 		ambience_audio.call("play_sfx", "sixth_light")
 	ambience_audio.call("play_scene_transition", previous_room, room_index)
