@@ -3216,6 +3216,108 @@ func _draw_secret_ending_replay() -> void:
 		var point := Vector2(320, 187) + Vector2(cos(angle), sin(angle)) * (112.0 + sin(ending_gallery_replay_elapsed + particle) * 9.0)
 		draw_rect(Rect2(point.x, point.y, 2, 2), Color("#f0d7a4", alpha * 0.72))
 
+func _advance_unwritten_trial(rune_index: int) -> void:
+	if inventory_manager.has_quest_flag("unwritten_trials_complete"):
+		message_label.text = "All three memories are already in harmony. The First Witness is ready."
+		return
+	var sequences: Array = [[0, 2, 1], [1, 0, 2, 1], [2, 1, 0, 2, 0]]
+	var trial_names := ["ROOT", "REFLECTION", "STAR"]
+	var stage := clampi(int(inventory_manager.puzzle_states.get("unwritten_trial_stage", 0)), 0, 2)
+	var progress := clampi(int(inventory_manager.puzzle_states.get("unwritten_trial_progress", 0)), 0, sequences[stage].size() - 1)
+	if rune_index == int(sequences[stage][progress]):
+		progress += 1
+		if progress >= sequences[stage].size():
+			inventory_manager.puzzle_states["unwritten_trial_stage"] = stage + 1
+			inventory_manager.puzzle_states["unwritten_trial_progress"] = 0
+			inventory_manager.record_event("unwritten_trial_" + str(stage + 1), "Completed the " + trial_names[stage] + " remembrance trial in the Unwritten Throne.")
+			message_label.text = trial_names[stage] + " MEMORY RESTORED."
+			if stage == 2:
+				inventory_manager.record_event("unwritten_trials_complete", "The Root, Reflection and Star trials answered together. The First Witness may now be approached.")
+				message_label.text = "ALL THREE MEMORIES ANSWERED — RETURN TO THE FIRST WITNESS."
+				ambience_audio.call("play_sfx", "final_chord")
+			else:
+				ambience_audio.call("play_sfx", "memory_reveal")
+		else:
+			inventory_manager.puzzle_states["unwritten_trial_progress"] = progress
+			message_label.text = "%s MEMORY · %d / %d" % [trial_names[stage], progress, sequences[stage].size()]
+			ambience_audio.call("play_sfx", "secret_chime")
+	else:
+		inventory_manager.puzzle_states["unwritten_trial_progress"] = 0
+		message_label.text = "THE MEMORY FADES. The sequence begins again."
+		ambience_audio.call("play_sfx", "mirror")
+	inventory_manager.save_game()
+	queue_redraw()
+
+func _interact_first_witness() -> void:
+	if not inventory_manager.has_quest_flag("unwritten_trials_complete"):
+		var stage := int(inventory_manager.puzzle_states.get("unwritten_trial_stage", 0))
+		var trial_names := ["ROOT", "REFLECTION", "STAR"]
+		message_label.text = "FIRST WITNESS: Restore the three memories. Current trial: " + trial_names[mini(stage, 2)] + "."
+		if not inventory_manager.has_quest_flag("unwritten_witness_intro"):
+			inventory_manager.record_event("unwritten_witness_intro", "The First Witness asked for three memories: Root, Reflection and Star.")
+		return
+	if is_instance_valid(player):
+		player.set_physics_process(false)
+	ending_gallery_replay_index = 4
+	ending_gallery_replay_time = 22.0
+	ending_gallery_replay_elapsed = 0.0
+	ending_gallery_replay_return_to_gallery = false
+	if is_instance_valid(ambience_audio):
+		ambience_audio.call("play_secret_gallery_theme", 4)
+	queue_redraw()
+
+func _draw_unwritten_throne() -> void:
+	var pulse := 0.5 + 0.5 * sin(ambient_clock * 1.15)
+	draw_rect(Rect2(40, 68, 560, 244), Color("#111426"), false, 3.0)
+	draw_rect(Rect2(52, 80, 536, 220), Color("#34304a"), false, 2.0)
+	for column in range(8):
+		var x := 76.0 + float(column) * 70.0
+		draw_rect(Rect2(x, 82, 8, 205), Color("#4b405e"))
+		draw_rect(Rect2(x - 5, 82, 18, 5), Color("#9c8ab3"))
+		draw_line(Vector2(x + 4, 90), Vector2(x + 4 + sin(ambient_clock + column) * 5.0, 280), Color("#bca8d8", 0.22), 2.0)
+	for ring in range(4):
+		var radius := 44.0 + float(ring) * 28.0
+		draw_arc(Vector2(320, 162), radius, 0.0, TAU, 48, Color("#a99ac5", 0.14 + pulse * 0.05), 1.0)
+	draw_rect(Rect2(280, 76, 80, 6), Color("#c6b5d8", 0.62))
+	draw_rect(Rect2(292, 69, 56, 4), Color("#e3d4b8", 0.82))
+	var trial_points := [Vector2(180, 218), Vector2(320, 218), Vector2(460, 218)]
+	var trial_stage := clampi(int(inventory_manager.puzzle_states.get("unwritten_trial_stage", 0)), 0, 3)
+	var trial_progress := int(inventory_manager.puzzle_states.get("unwritten_trial_progress", 0))
+	var trial_names := ["ROOT", "REFLECTION", "STAR"]
+	var trial_colors := [Color("#a8c987"), Color("#a9d8e6"), Color("#d7b6e8")]
+	for index in range(trial_points.size()):
+		var point: Vector2 = trial_points[index]
+		var complete := inventory_manager.has_quest_flag("unwritten_trial_" + str(index + 1))
+		var active := index == trial_stage and not inventory_manager.has_quest_flag("unwritten_trials_complete")
+		var rune_color: Color = trial_colors[index] if complete or active else Color("#625a70")
+		draw_circle(point, 19.0 + pulse * 3.0, Color(rune_color.r, rune_color.g, rune_color.b, 0.12 + (0.12 if active else 0.0)))
+		draw_arc(point, 15.0 + pulse * 2.0, 0.0, TAU, 28, rune_color, 2.0)
+		draw_line(point + Vector2(-9, 0), point + Vector2(9, 0), rune_color, 2.0)
+		draw_line(point + Vector2(0, -9), point + Vector2(0, 9), rune_color, 2.0)
+		draw_string(ThemeDB.fallback_font, point + Vector2(-23, 34), trial_names[index], HORIZONTAL_ALIGNMENT_CENTER, 46, 8, rune_color)
+		if active and trial_progress > 0:
+			draw_string(ThemeDB.fallback_font, point + Vector2(-8, -24), str(trial_progress), HORIZONTAL_ALIGNMENT_CENTER, 16, 8, Color("#f0e5c9"))
+	_draw_first_witness_sprite(Vector2(320, 116), pulse)
+	draw_string(ThemeDB.fallback_font, Vector2(220, 48), "THE UNWRITTEN THRONE", HORIZONTAL_ALIGNMENT_CENTER, 200, 12, Color("#e2d5ee"))
+	draw_string(ThemeDB.fallback_font, Vector2(238, 290), "THREE MEMORIES · ONE WITNESS", HORIZONTAL_ALIGNMENT_CENTER, 164, 8, Color("#bfb1d0"))
+	draw_arc(Vector2(320, 326), 18.0 + pulse * 2.0, PI, TAU, 24, Color("#a99ac5", 0.75), 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(278, 352), "RETURN", HORIZONTAL_ALIGNMENT_CENTER, 84, 8, Color("#b9abc9"))
+
+func _draw_first_witness_sprite(center: Vector2, pulse: float) -> void:
+	var aura := Color("#d9c9ee", 0.10 + pulse * 0.08)
+	draw_circle(center, 43.0 + pulse * 5.0, aura)
+	draw_arc(center, 35.0 + pulse * 4.0, 0.0, TAU, 36, Color("#d8c8ed", 0.65), 2.0)
+	draw_polygon(PackedVector2Array([center + Vector2(0, -31), center + Vector2(17, -17), center + Vector2(15, 8), center + Vector2(0, 20), center + Vector2(-15, 8), center + Vector2(-17, -17)]), PackedColorArray([Color("#d7c6e7"), Color("#9e8ab9"), Color("#75658f"), Color("#d8c7e7"), Color("#8f7da8"), Color("#bba9d0")]))
+	draw_circle(center + Vector2(0, -19), 12.0, Color("#e8dced"))
+	draw_rect(Rect2(center.x - 6, center.y - 20, 4, 3), Color("#4e4565"))
+	draw_rect(Rect2(center.x + 2, center.y - 20, 4, 3), Color("#4e4565"))
+	draw_rect(Rect2(center.x - 5, center.y - 2, 10, 4), Color("#f0dfbd"))
+	draw_line(center + Vector2(-14, 4), center + Vector2(-25, 23), Color("#c7b5dd"), 5.0)
+	draw_line(center + Vector2(14, 4), center + Vector2(25, 23), Color("#c7b5dd"), 5.0)
+	draw_line(center + Vector2(-7, 18), center + Vector2(-10, 38), Color("#8c7aa7"), 5.0)
+	draw_line(center + Vector2(7, 18), center + Vector2(10, 38), Color("#8c7aa7"), 5.0)
+	draw_circle(center + Vector2(0, -44), 4.0 + pulse * 2.0, Color("#f0dfbd", 0.88))
+
 func _toggle_journal() -> void:
 	journal_mode = "field"
 	journal_panel.visible = not journal_panel.visible
