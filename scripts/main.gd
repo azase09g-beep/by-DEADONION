@@ -716,7 +716,7 @@ func _build_start_menu() -> void:
 	startup_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
 	root.add_child(startup_panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
+	box.add_theme_constant_override("separation", 3)
 	startup_panel.add_child(box)
 	var heading := Label.new()
 	heading.text = "DEADONION"
@@ -748,7 +748,7 @@ func _build_start_menu() -> void:
 		slot_row.add_child(slot_button)
 		startup_slot_buttons.append(slot_button)
 	startup_status_label = Label.new()
-	startup_status_label.custom_minimum_size = Vector2(440, 44)
+	startup_status_label.custom_minimum_size = Vector2(440, 36)
 	startup_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	startup_status_label.add_theme_font_size_override("font_size", 9)
 	startup_status_label.add_theme_color_override("font_color", Color("#d9cde0"))
