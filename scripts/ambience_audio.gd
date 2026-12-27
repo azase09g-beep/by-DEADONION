@@ -111,7 +111,7 @@ func play_boss_finisher(boss_index: int) -> void:
 func play_secret_gallery_theme(ending_id: int) -> void:
 	gallery_theme_id = clampi(ending_id, 0, 4)
 	gallery_theme_clock = 0.0
-	var opening_notes := [523.25, 783.99, 261.63, 659.25]
+	var opening_notes := [523.25, 783.99, 261.63, 659.25, 174.61]
 	cue_frequency = opening_notes[gallery_theme_id]
 	cue_level = 0.16
 	cue_time = 1.8
