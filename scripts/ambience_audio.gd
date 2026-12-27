@@ -1,9 +1,9 @@
 extends Node
 
 const MIX_RATE := 22050.0
-const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65, 46.25, 36.71, 58.27, 82.41, 92.5, 41.2, 130.81, 73.42, 103.83, 55.0, 65.41, 77.78, 51.91]
-const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4, 69.3, 55.0, 87.31, 123.47, 138.59, 61.74, 196.0, 110.0, 155.56, 82.41, 98.0, 116.54, 77.78]
-const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0, 55.0, 46.25, 69.3, 98.0, 110.0, 49.0, 164.81, 87.31, 123.47, 65.41, 82.41, 92.5, 69.3]
+const THEME_ROOTS := [55.0, 61.7, 49.0, 110.0, 73.4, 98.0, 65.4, 43.65, 46.25, 36.71, 58.27, 82.41, 92.5, 41.2, 130.81, 73.42, 103.83, 55.0, 65.41, 77.78, 51.91, 58.27, 69.30, 46.25]
+const THEME_FIFTHS := [82.4, 92.5, 73.4, 164.8, 110.0, 146.8, 98.0, 65.4, 69.3, 55.0, 87.31, 123.47, 138.59, 61.74, 196.0, 110.0, 155.56, 82.41, 98.0, 116.54, 77.78, 87.31, 103.83, 69.30]
+const THEME_THIRDS := [65.4, 73.4, 58.3, 130.8, 87.3, 123.5, 77.8, 55.0, 55.0, 46.25, 69.3, 98.0, 110.0, 49.0, 164.81, 87.31, 123.47, 65.41, 82.41, 92.5, 69.3, 73.42, 82.41, 61.74]
 const THEME_MOTIFS := [
 	[0, 7, 12, 7],
 	[0, 3, 7, 10],
@@ -25,7 +25,10 @@ const THEME_MOTIFS := [
 	[0, 5, 8, 12],
 	[0, 7, 11, 14],
 	[0, 2, 6, 11],
-	[0, 5, 9, 16]
+	[0, 5, 9, 16],
+	[0, 3, 7, 14],
+	[0, 6, 10, 13],
+	[0, 2, 9, 15]
 ]
 var player: AudioStreamPlayer
 var playback: AudioStreamGeneratorPlayback
@@ -59,7 +62,8 @@ func _ready() -> void:
 	playback = player.get_stream_playback() as AudioStreamGeneratorPlayback
 
 func set_room_theme(room_id: int) -> void:
-	var next_theme := clampi(room_id, 0, THEME_ROOTS.size() - 1)
+	var mapped_room := room_id + 3 if room_id >= 18 and room_id <= 20 else room_id
+	var next_theme := clampi(mapped_room, 0, THEME_ROOTS.size() - 1)
 	if next_theme != theme_room:
 		previous_theme_room = theme_room
 		theme_room = next_theme
@@ -112,6 +116,18 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 130.81
 			cue_level = 0.18
 			cue_time = 0.48
+		"crownroot_roar":
+			cue_frequency = 73.42
+			cue_level = 0.23
+			cue_time = 0.82
+		"glass_chime":
+			cue_frequency = 987.77
+			cue_level = 0.17
+			cue_time = 0.62
+		"nullstar_pulse":
+			cue_frequency = 55.0
+			cue_level = 0.24
+			cue_time = 1.05
 		"boss_victory":
 			cue_frequency = 783.99
 			cue_level = 0.22
