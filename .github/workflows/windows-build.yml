@@ -71,6 +71,7 @@ jobs:
           python3 tests/interactive_atlas_validation.py
           python3 tests/settings_controls_validation.py
           python3 tests/windows_export_validation.py
+          python3 tests/windows_installer_validation.py
 
       - name: Test settings persistence and PC input mappings
         shell: bash
@@ -176,7 +177,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "build/installer" | Out-Null
-          & "${env:ProgramFiles(x86)}\\Inno Setup 6\\ISCC.exe" "/DBuildDir=..\\build\\windows" "installer\\DEADONION.iss"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DBuildDir=$PWD\build\windows" "installer\\DEADONION.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path "build/installer/DEADONION-Windows11-Setup-x64.exe")) { throw "Installer output missing" }
           if ((Get-Item "build/installer/DEADONION-Windows11-Setup-x64.exe").Length -lt 1000000) { throw "Installer output unexpectedly small" }
