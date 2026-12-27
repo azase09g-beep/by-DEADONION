@@ -553,7 +553,7 @@ func _build_ending_gallery_ui(hud: Control) -> void:
 	gallery_box.add_theme_constant_override("separation", 5)
 	ending_gallery_panel.add_child(gallery_box)
 	var heading := Label.new()
-	heading.text = "THE LAST PAGES · SECRET ENDINGS"
+	heading.text = "THE LAST PAGES · FIVE REMEMBRANCES"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	heading.add_theme_font_size_override("font_size", 14)
 	heading.add_theme_color_override("font_color", Color("#ead6b8"))
@@ -3501,6 +3501,10 @@ func _update_journal_ui() -> void:
 	lines.append(("[x] " if inventory_manager.has_quest_flag("secret_ending_nullstar") else "[ ] ") + "The Quiet Between Stars")
 	lines.append(("[x] " if inventory_manager.has_quest_flag("secret_ending_fourth_complete") else "[ ] ") + "The Unwritten Star · " + ("AVAILABLE" if inventory_manager.has_quest_flag("secret_ending_fourth_unlocked") else "SEALED"))
 	lines.append("Gallery keepsakes: Triune Coda · Threefold Seal · Unwritten Star")
+	lines.append("UNWRITTEN THRONE · MEMORY SEQUENCES")
+	lines.append("ROOT: LEFT → RIGHT → CENTRE")
+	lines.append("REFLECTION: CENTRE → LEFT → RIGHT → CENTRE")
+	lines.append("STAR: RIGHT → CENTRE → LEFT → RIGHT → LEFT")
 	lines.append(("[x] " if inventory_manager.has_quest_flag("unwritten_trials_complete") else "[ ] ") + "Unwritten Throne trials · " + ("COMPLETE" if inventory_manager.has_quest_flag("unwritten_trials_complete") else "INCOMPLETE"))
 	lines.append(("[x] " if inventory_manager.has_quest_flag("unwritten_witness_complete") else "[ ] ") + "The First Witness · " + ("REMEMBERED" if inventory_manager.has_quest_flag("unwritten_witness_complete") else "UNSEEN"))
 	lines.append("")
