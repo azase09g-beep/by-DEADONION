@@ -231,6 +231,19 @@ var ending_gallery_restore_player := false
 var ending_gallery_replay_return_to_gallery := true
 var unwritten_cinematic_stage := 0
 
+func _draw_interactive_sprite(kind: int, point: Vector2, size: Vector2, lit: bool, phase: float = 0.0) -> void:
+	if kind < 0 or kind > 5 or room_index < 0 or room_index >= ROOM_NAMES.size():
+		return
+	var pulse := 0.5 + 0.5 * sin(ambient_clock * 2.0 + phase)
+	if lit:
+		var tint := Color("#d9c6ed") if kind == 1 or kind == 4 else (Color("#b7d8e2") if kind == 2 else Color("#e6d3a4"))
+		_draw_pixel_light(point, tint, 0.30 + pulse * 0.16, maxf(size.x, size.y) * 0.9)
+	var source := Rect2(float(kind * 32), float(room_index * 32), 32.0, 32.0)
+	var target := Rect2(point - size * 0.5, size)
+	draw_texture_rect_region(INTERACTIVE_ATLAS, target, source)
+	if lit:
+		draw_rect(Rect2(point.x - 1.0, point.y - size.y * 0.5 - 2.0 - pulse * 2.0, 2.0, 2.0), Color("#fff0c4", 0.85))
+
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
 	inventory_manager.load_game()
