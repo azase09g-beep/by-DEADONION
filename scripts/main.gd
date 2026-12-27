@@ -6676,64 +6676,72 @@ func _draw_room_details() -> void:
 
 
 func _draw_environmental_motion() -> void:
-	# Bounded, deterministic effects: fixed draw counts, no particles/nodes/physics.
+	# Four-step pixel animation cycles. All motion is deterministic and draw-only.
 	var water_rooms: Array[int] = [3, 4, 10, 12, 16, 19]
 	var root_rooms: Array[int] = [1, 5, 8, 11, 12, 15, 18, 21]
 	var mushroom_rooms: Array[int] = [2, 5, 7, 9, 11, 18, 20, 21]
 	var reflection_rooms: Array[int] = [3, 4, 6, 12, 16, 19, 20]
 	var waterfall_rooms: Array[int] = [4, 10, 12, 16, 19]
 	var room_phase := float(room_index) * 0.37
-	# Thin stepped fog sheets drift slowly across the floor in every chamber.
+	var animation_tick := int(floor(ambient_clock * 6.0))
+	# Four-frame fog loop: each sheet advances on a stepped pixel grid.
 	for fog_index in range(3):
-		var fog_x := fposmod(float(fog_index * 211) + ambient_clock * (3.0 + float(fog_index)), 760.0) - 60.0
-		var fog_y := 292.0 + float(fog_index % 2) * 23.0 + sin(ambient_clock * 0.22 + float(fog_index)) * 5.0
-		var fog_alpha := 0.035 + 0.018 * sin(ambient_clock * 0.5 + float(fog_index))
-		draw_rect(Rect2(fog_x, fog_y, 150.0, 5.0), Color(0.60, 0.63, 0.78, fog_alpha))
-		draw_rect(Rect2(fog_x + 18.0, fog_y + 5.0, 94.0, 3.0), Color(0.60, 0.63, 0.78, fog_alpha * 0.7))
+		var fog_frame := posmod(animation_tick + fog_index * 2, 4)
+		var fog_x := fposmod(float(fog_index * 211) + float(animation_tick / 2) * (1.0 + float(fog_index)), 760.0) - 60.0
+		var fog_y := 292.0 + float(fog_index % 2) * 23.0 + float(fog_frame - 1) * 2.0
+		var fog_alpha := 0.035 + float(fog_frame) * 0.006
+		draw_rect(Rect2(roundf(fog_x), fog_y, 150.0, 5.0), Color(0.60, 0.63, 0.78, fog_alpha))
+		draw_rect(Rect2(roundf(fog_x) + 18.0, fog_y + 5.0, 94.0, 3.0), Color(0.60, 0.63, 0.78, fog_alpha * 0.7))
 	# A small fixed pool of dust motes; positions are functions of time, never random.
 	for dust_index in range(8):
 		var dust_x := fposmod(float(dust_index * 83) + ambient_clock * (2.0 + float(dust_index % 3)), 600.0) + 20.0
 		var dust_y := 104.0 + fposmod(float(dust_index * 47) - ambient_clock * (3.0 + float(dust_index % 2)), 205.0)
 		var dust_alpha := 0.16 + 0.16 * (0.5 + 0.5 * sin(ambient_clock * 1.8 + float(dust_index)))
-		draw_rect(Rect2(dust_x, dust_y, 2.0, 2.0), Color("#d8c8a9") if dust_index % 3 == 0 else Color(0.68, 0.72, 0.83, dust_alpha))
-	# Thick old roots bend by one or two pixels, keeping the pixel silhouette crisp.
+		draw_rect(Rect2(roundf(dust_x), roundf(dust_y), 2.0, 2.0), Color("#d8c8a9") if dust_index % 3 == 0 else Color(0.68, 0.72, 0.83, dust_alpha))
+	# Four-frame root sway changes silhouette by whole pixels, never gameplay anchors.
 	if root_rooms.has(room_index):
 		for root_index in range(4):
+			var root_frame := posmod(animation_tick + root_index + room_index, 4)
 			var root_x := 54.0 + float(root_index) * 176.0
-			var root_sway := sin(ambient_clock * 0.55 + float(root_index) + room_phase) * 4.0
+			var root_sway := float(root_frame - 1) * 2.0
 			draw_line(Vector2(root_x, 48.0), Vector2(root_x + root_sway, 92.0), Color("#394a3d", 0.82), 4.0)
 			draw_line(Vector2(root_x + root_sway, 88.0), Vector2(root_x + root_sway + 7.0, 112.0), Color("#65744d", 0.76), 2.0)
 			draw_rect(Rect2(root_x + root_sway + 4.0, 106.0, 4.0, 3.0), Color("#8d9560", 0.78))
-	# Bioluminescent mushrooms are placed away from the central interaction lane.
+	# Four-frame mushroom cycle changes cap profile and glow in discrete pixel steps.
 	if mushroom_rooms.has(room_index):
 		for mushroom_index in range(4):
+			var mushroom_frame := posmod(animation_tick + mushroom_index * 2 + room_index, 4)
 			var mushroom_x := 72.0 + float(mushroom_index) * 164.0
 			var mushroom_y := 306.0 + float(mushroom_index % 2) * 12.0
-			var mushroom_pulse := 0.5 + 0.5 * sin(ambient_clock * 1.6 + float(mushroom_index) + room_phase)
+			var cap_lift := float(mushroom_frame / 2)
+			var mushroom_glow := 0.52 + float(mushroom_frame) * 0.09
 			draw_rect(Rect2(mushroom_x + 3.0, mushroom_y, 3.0, 8.0), Color("#b9b69a", 0.82))
-			draw_rect(Rect2(mushroom_x, mushroom_y - 3.0 - mushroom_pulse, 9.0, 4.0), Color(0.47, 0.78, 0.64, 0.58 + mushroom_pulse * 0.25))
-			draw_rect(Rect2(mushroom_x + 2.0, mushroom_y - 4.0 - mushroom_pulse, 2.0, 2.0), Color("#d8f3c4", 0.55 + mushroom_pulse * 0.35))
-			_draw_pixel_light(Vector2(mushroom_x + 4.0, mushroom_y), Color("#8bd5b2"), 0.20 + mushroom_pulse * 0.16, 12.0)
-	# Waterfalls are layered behind the play lane and use only narrow pixel strips.
+			draw_rect(Rect2(mushroom_x - float(mushroom_frame % 2), mushroom_y - 3.0 - cap_lift, 9.0 + float(mushroom_frame % 2), 4.0), Color(0.47, 0.78, 0.64, mushroom_glow))
+			draw_rect(Rect2(mushroom_x + 2.0, mushroom_y - 4.0 - cap_lift, 2.0, 2.0), Color("#d8f3c4", 0.55 + float(mushroom_frame) * 0.10))
+			_draw_pixel_light(Vector2(mushroom_x + 4.0, mushroom_y), Color("#8bd5b2"), 0.18 + float(mushroom_frame) * 0.05, 12.0)
+	# Waterfalls use a four-frame cascade; the narrow strips remain behind the play lane.
 	if waterfall_rooms.has(room_index):
 		for fall_index in range(2):
+			var water_frame := posmod(animation_tick + fall_index * 2 + room_index, 4)
 			var fall_x := 42.0 + float(fall_index) * 556.0
-			var fall_phase := fposmod(ambient_clock * 38.0 + float(fall_index) * 19.0, 34.0)
 			draw_rect(Rect2(fall_x, 78.0, 5.0, 172.0), Color(0.31, 0.57, 0.68, 0.12))
-			draw_rect(Rect2(fall_x + 2.0, 78.0, 2.0, 172.0), Color(0.60, 0.80, 0.84, 0.16))
+			draw_rect(Rect2(fall_x + 2.0, 78.0, 2.0, 172.0), Color(0.60, 0.80, 0.84, 0.16 + float(water_frame) * 0.025))
 			for drop_index in range(4):
-				var drop_y := 82.0 + fposmod(fall_phase + float(drop_index) * 43.0, 164.0)
-				draw_rect(Rect2(fall_x + (drop_index % 2) * 2.0, drop_y, 2.0, 7.0), Color(0.72, 0.88, 0.91, 0.48))
-			draw_rect(Rect2(fall_x - 5.0, 247.0, 14.0, 2.0), Color(0.52, 0.78, 0.82, 0.22))
-	# Reflections are short broken horizontal strokes, not expensive blur/shader passes.
+				var drop_frame := posmod(water_frame + drop_index, 4)
+				var drop_y := 82.0 + float(posmod(drop_frame * 41 + drop_index * 17, 164))
+				var drop_x := fall_x + float((drop_index + water_frame) % 2) * 2.0
+				draw_rect(Rect2(drop_x, drop_y, 2.0, 5.0 + float(drop_frame % 2) * 2.0), Color(0.72, 0.88, 0.91, 0.40 + float(water_frame) * 0.035))
+			draw_rect(Rect2(fall_x - 5.0, 247.0, 14.0, 2.0), Color(0.52, 0.78, 0.82, 0.18 + float(water_frame) * 0.025))
+	# Four-frame broken reflections ripple by integer pixels; no blur or shader pass.
 	if reflection_rooms.has(room_index):
 		var reflection_y := 322.0
 		for reflection_index in range(7):
+			var reflection_frame := posmod(animation_tick + reflection_index + room_index, 4)
 			var reflection_x := 76.0 + float(reflection_index) * 78.0
-			var reflection_shift := sin(ambient_clock * 0.8 + float(reflection_index) + room_phase) * 3.0
+			var reflection_shift := float(reflection_frame - 1) * 2.0
 			var reflection_width := 10.0 + float(reflection_index % 3) * 5.0
-			draw_rect(Rect2(reflection_x + reflection_shift, reflection_y + float(reflection_index % 2) * 4.0, reflection_width, 1.0), Color(0.57, 0.76, 0.84, 0.16))
-			draw_rect(Rect2(reflection_x - reflection_shift, reflection_y + 8.0 + float(reflection_index % 3) * 3.0, reflection_width * 0.6, 1.0), Color(0.70, 0.78, 0.89, 0.10))
+			draw_rect(Rect2(reflection_x + reflection_shift, reflection_y + float(reflection_index % 2) * 4.0, reflection_width, 1.0), Color(0.57, 0.76, 0.84, 0.13 + float(reflection_frame) * 0.025))
+			draw_rect(Rect2(reflection_x - reflection_shift, reflection_y + 8.0 + float(reflection_index % 3) * 3.0, reflection_width * 0.6, 1.0), Color(0.70, 0.78, 0.89, 0.08 + float(reflection_frame) * 0.015))
 
 func _draw_pixel_light(center: Vector2, tint: Color, strength: float, radius: float) -> void:
 	var power := clampf(strength, 0.0, 1.2)
