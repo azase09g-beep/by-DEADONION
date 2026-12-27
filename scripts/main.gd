@@ -76,6 +76,17 @@ var boss_atlas: Texture2D
 var root_boss_atlas: Texture2D
 var mirror_boss_atlas: Texture2D
 var eclipse_boss_atlas: Texture2D
+const CROWNROOT_SECRET_ATLAS: Texture2D = preload("res://assets/sprites/secret_bosses/crownroot_warden.svg")
+const GLASS_CHOIR_SECRET_ATLAS: Texture2D = preload("res://assets/sprites/secret_bosses/glass_choir_matron.svg")
+const NULLSTAR_SECRET_ATLAS: Texture2D = preload("res://assets/sprites/secret_bosses/nullstar_archon.svg")
+var secret_boss_timer := 3.2
+var secret_boss_windup := 0.0
+var secret_boss_flash := 0.0
+var secret_boss_animation := 0.0
+var secret_boss_pattern_index := 0
+var secret_boss_attack := "crown_bloom"
+var secret_boss_target := Vector2.ZERO
+var secret_boss_atlases: Array[Texture2D] = []
 var arena_boss_timer := 3.8
 var arena_boss_windup := 0.0
 var arena_boss_flash := 0.0
@@ -167,6 +178,7 @@ func _ready() -> void:
 	root_boss_atlas = ROOT_BOSS_ATLAS
 	mirror_boss_atlas = MIRROR_BOSS_ATLAS
 	eclipse_boss_atlas = ECLIPSE_BOSS_ATLAS
+	secret_boss_atlases = [CROWNROOT_SECRET_ATLAS, GLASS_CHOIR_SECRET_ATLAS, NULLSTAR_SECRET_ATLAS]
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
 	ambience_audio.call("set_room_theme", room_index)
@@ -881,6 +893,8 @@ func _process(delta: float) -> void:
 		_update_guardian_battle(delta)
 	if room_index >= 15 and room_index <= 17:
 		_update_arena_boss(delta)
+	elif room_index >= 18 and room_index <= 20:
+		_update_secret_arena_boss(delta)
 	_update_creatures(delta)
 	if finale_cinematic_active:
 		_update_ending_cinematic(delta)
@@ -2299,6 +2313,10 @@ func _change_room(target_room: int) -> void:
 		player.global_position = Vector2(110, 300) if previous_room < room_index else Vector2(530, 300)
 	elif room_index >= 18 and room_index <= 20:
 		player.global_position = Vector2(320, 300)
+		secret_boss_timer = 3.2
+		secret_boss_windup = 0.0
+		secret_boss_pattern_index = 0
+		secret_boss_flash = 0.0
 		inventory_manager.record_event("post_arena_room_" + str(room_index), "Discovered the hidden post-victory chamber: " + ROOM_NAMES[room_index] + ".")
 	else:
 		player.global_position = Vector2(320, 82)
@@ -2450,6 +2468,7 @@ func _draw() -> void:
 			draw_circle(Vector2(320, 90), 6.0 + portal_pulse * 2.0, Color("#d7edb5", 0.35))
 	elif room_index >= 18 and room_index <= 20:
 		_draw_post_arena_chamber()
+		_draw_secret_arena_boss()
 	if room_index == 8 or room_index == 9 or (room_index >= 11 and room_index <= 14):
 		_draw_finale_companions()
 	if finale_emote_time > 0.0:
@@ -2780,6 +2799,9 @@ func _draw_companion_target_effect() -> void:
 func _perform_combat_cast(relic_id: String) -> void:
 	if room_index >= 15 and room_index <= 17:
 		_damage_arena_boss(relic_id)
+		return
+	if room_index >= 18 and room_index <= 20:
+		_damage_secret_arena_boss(relic_id)
 		return
 	if room_index == 13 and not inventory_manager.has_quest_flag("ngplus_boss_complete"):
 		return
@@ -4409,6 +4431,146 @@ func _complete_post_arena_trial(chamber_id: int) -> void:
 		message_label.text = "Your satchel is full. Return after making room."
 	_update_inventory_ui()
 	inventory_manager.save_game()
+
+func _secret_boss_index() -> int:
+	return clampi(room_index - 18, 0, 2)
+
+func _secret_boss_names() -> Array:
+	return ["CROWNROOT WARDEN", "GLASS CHOIR MATRON", "NULLSTAR ARCHON"]
+
+func _secret_boss_rewards() -> Array:
+	return ["crownroot_warden", "glass_choir_matron", "nullstar_archon"]
+
+func _secret_boss_hp() -> int:
+	return int(inventory_manager.puzzle_states.get("secret_boss_hp_" + str(room_index), 12))
+
+func _secret_boss_phase() -> int:
+	var hp := _secret_boss_hp()
+	return 1 if hp > 8 else (2 if hp > 4 else 3)
+
+func _update_secret_arena_boss(delta: float) -> void:
+	secret_boss_animation += delta
+	secret_boss_flash = maxf(0.0, secret_boss_flash - delta)
+	var boss_flag := "secret_boss_" + str(room_index) + "_complete"
+	if inventory_manager.has_quest_flag(boss_flag):
+		return
+	secret_boss_timer = maxf(0.0, secret_boss_timer - delta)
+	if secret_boss_windup > 0.0:
+		secret_boss_windup = maxf(0.0, secret_boss_windup - delta)
+		if secret_boss_windup <= 0.0:
+			_resolve_secret_boss_attack()
+	elif secret_boss_timer <= 0.0:
+		var index := _secret_boss_index()
+		var phase := _secret_boss_phase()
+		var patterns := [
+			[["crown_bloom", "thorn_arc"], ["root_cage", "thorn_arc"], ["crown_bloom", "root_cage", "thorn_arc"]],
+			[["glass_chorus", "mirror_step"], ["shard_hymn", "mirror_step"], ["glass_chorus", "shard_hymn", "mirror_step"]],
+			[["null_pulse", "starfall"], ["void_orbit", "starfall"], ["null_pulse", "void_orbit", "starfall"]]
+		]
+		var phase_patterns: Array = patterns[index][phase - 1]
+		secret_boss_attack = str(phase_patterns[secret_boss_pattern_index % phase_patterns.size()])
+		secret_boss_pattern_index += 1
+		secret_boss_target = player.global_position
+		secret_boss_windup = [1.05, 0.92, 0.82][index] - float(phase - 1) * 0.12
+		secret_boss_timer = [3.7, 3.3, 2.9][index]
+		message_label.text = str(_secret_boss_names()[index]) + " prepares " + secret_boss_attack.to_upper() + " — evade!"
+
+func _resolve_secret_boss_attack() -> void:
+	var offset := player.global_position - Vector2(320, 150)
+	var hit := false
+	match secret_boss_attack:
+		"crown_bloom", "glass_chorus", "null_pulse":
+			hit = offset.length() < (112.0 if secret_boss_attack == "crown_bloom" else 136.0)
+		"thorn_arc":
+			hit = absf(offset.y - offset.x * 0.45) < 30.0
+		"root_cage":
+			hit = absf(offset.x) < 34.0 and absf(offset.y) < 105.0
+		"mirror_step":
+			hit = player.global_position.distance_to(secret_boss_target) < 54.0
+		"shard_hymn":
+			hit = absf(offset.x + offset.y * 0.65) < 30.0 or absf(offset.x - offset.y * 0.65) < 30.0
+		"void_orbit":
+			hit = absf(offset.length() - 96.0) < 28.0
+		"starfall":
+			hit = player.global_position.distance_to(secret_boss_target) < 68.0
+	if hit:
+		_damage_player(1, str(_secret_boss_names()[_secret_boss_index()]) + " releases " + secret_boss_attack + ".")
+	else:
+		message_label.text = str(_secret_boss_names()[_secret_boss_index()]) + " attack avoided."
+	secret_boss_flash = 0.5
+	var cues := ["crownroot_roar", "glass_chime", "nullstar_pulse"]
+	ambience_audio.call("play_sfx", cues[_secret_boss_index()])
+	queue_redraw()
+
+func _damage_secret_arena_boss(relic_id: String) -> void:
+	var flag := "secret_boss_" + str(room_index) + "_complete"
+	if inventory_manager.has_quest_flag(flag) or secret_boss_windup > 0.0:
+		message_label.text = "Wait for the secret keeper's attack to finish."
+		return
+	if player.global_position.distance_to(Vector2(320, 150)) > 190.0:
+		message_label.text = "Move closer to strike the secret keeper."
+		return
+	var damage := 2 if relic_id in ["ember_locket", "sealed_relic"] else 1
+	var hp := maxi(0, _secret_boss_hp() - damage)
+	inventory_manager.puzzle_states["secret_boss_hp_" + str(room_index)] = hp
+	secret_boss_flash = 0.7
+	secret_boss_timer = minf(secret_boss_timer, 0.9)
+	ambience_audio.call("play_sfx", "boss_strike")
+	if hp <= 0:
+		var reward := str(_secret_boss_rewards()[_secret_boss_index()])
+		inventory_manager.record_event(flag, str(_secret_boss_names()[_secret_boss_index()]) + " was defeated in the secret arena.")
+		if inventory_manager.add_item(reward):
+			inventory_manager.record_event("secret_boss_reward_" + reward, "Secret boss relic recovered: " + inventory_manager.item_name(reward) + ".")
+			message_label.text = "SECRET VICTORY · " + inventory_manager.item_name(reward)
+		else:
+			inventory_manager.puzzle_states["secret_boss_reward_pending_" + str(room_index)] = reward
+			message_label.text = "SECRET VICTORY — make room and return for the relic."
+		ambience_audio.call("play_sfx", "rare_reward")
+	else:
+		message_label.text = str(_secret_boss_names()[_secret_boss_index()]) + " · PHASE %d · %d / 12" % [_secret_boss_phase(), hp]
+	_update_inventory_ui()
+	inventory_manager.save_game()
+	queue_redraw()
+
+func _draw_secret_arena_boss() -> void:
+	var index := _secret_boss_index()
+	var center := Vector2(320, 143)
+	var palette := [Color("#a8c77d"), Color("#9bd9ed"), Color("#d6a0d4")][index]
+	var pulse := 0.5 + 0.5 * sin(secret_boss_animation * (1.7 + float(index) * 0.25))
+	var complete := inventory_manager.has_quest_flag("secret_boss_" + str(room_index) + "_complete")
+	var hp := _secret_boss_hp()
+	draw_rect(Rect2(0, 48, 640, 312), Color("#101a16") if index == 0 else (Color("#111b27") if index == 1 else Color("#160f22")))
+	for ring in range(5):
+		draw_arc(center, 38.0 + ring * 24.0 + pulse * 5.0, 0.0, TAU, 48, Color(palette, 0.10 + pulse * 0.08), 2.0)
+	var atlas: Texture2D = secret_boss_atlases[index]
+	var frame := posmod(int(secret_boss_animation * (7.0 if secret_boss_windup > 0.0 else 4.0)), 12)
+	var source := Rect2(float(frame % 4) * 48.0, float(frame / 4) * 48.0, 48.0, 48.0)
+	if atlas != null:
+		draw_texture_rect_region(atlas, Rect2(272, 78, 96, 96), source)
+	draw_string(ThemeDB.fallback_font, Vector2(204, 65), str(_secret_boss_names()[index]), HORIZONTAL_ALIGNMENT_CENTER, 232, 12, palette)
+	draw_string(ThemeDB.fallback_font, Vector2(242, 260), "PHASE %d · VITALITY %d / 12" % [_secret_boss_phase(), hp], HORIZONTAL_ALIGNMENT_CENTER, 156, 9, Color("#f0d9e8"))
+	for bar in range(12):
+		draw_rect(Rect2(232 + bar * 15, 282, 12, 6), palette if bar < hp else Color("#45313f"))
+	if complete:
+		draw_circle(center, 52.0 + pulse * 9.0, Color(palette, 0.14))
+		draw_string(ThemeDB.fallback_font, Vector2(242, 315), "SECRET SEAL RESTORED", HORIZONTAL_ALIGNMENT_CENTER, 156, 9, palette)
+	else:
+		draw_string(ThemeDB.fallback_font, Vector2(230, 315), "CAST DURING RECOVERY · DODGE THE PATTERN", HORIZONTAL_ALIGNMENT_CENTER, 180, 8, Color("#d6c9df"))
+	if secret_boss_windup > 0.0:
+		var progress := 1.0 - secret_boss_windup / 1.1
+		if index == 0:
+			for thorn in range(9):
+				var angle := TAU * float(thorn) / 9.0 + secret_boss_animation
+				var point := center + Vector2(cos(angle), sin(angle)) * (40.0 + progress * 100.0)
+				draw_rect(Rect2(point.x - 3, point.y - 7, 6, 14), Color(palette, 0.65))
+		elif index == 1:
+			for shard in range(7):
+				var x := 80.0 + float(shard) * 80.0
+				draw_line(Vector2(x, 58), Vector2(640.0 - x, 350), Color(palette, 0.28 + progress * 0.35), 3.0)
+		else:
+			draw_arc(center, 24.0 + progress * 145.0, 0.0, TAU, 48, Color(palette, 0.3 + progress * 0.4), 4.0)
+	if secret_boss_flash > 0.0:
+		draw_arc(center, 110.0, 0.0, TAU, 48, Color(1.0, 0.9, 1.0, secret_boss_flash), 4.0)
 
 func _draw_post_arena_chamber() -> void:
 	var pulse := 0.5 + 0.5 * sin(ambient_clock * 1.6)
