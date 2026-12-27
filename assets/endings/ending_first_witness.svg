@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180" viewBox="0 0 320 180" shape-rendering="crispEdges">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#090d1d"/><stop offset="1" stop-color="#201a35"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#fff3c9" stop-opacity=".85"/><stop offset=".35" stop-color="#d7b8ff" stop-opacity=".28"/><stop offset="1" stop-color="#9a7bc9" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="320" height="180" fill="url(#sky)"/>
+<path d="M0 130L34 103 55 124 78 88 100 126 126 98 151 126 179 89 204 126 230 96 254 123 280 88 320 124V180H0Z" fill="#17182c"/>
+<path d="M0 150H320V180H0Z" fill="#100f20"/>
+<g fill="#4a3d60"><path d="M20 130V78H31V130M35 130V64H43V130M277 130V70H288V130M294 130V90H302V130"/></g>
+<g fill="#8b78a8"><path d="M17 79H45V84H17ZM274 71H305V76H274ZM115 148H205V153H115Z"/></g>
+<circle cx="160" cy="67" r="77" fill="url(#halo)"/>
+<circle cx="160" cy="65" r="39" fill="none" stroke="#cdb9e9" stroke-width="2" opacity=".8"/>
+<circle cx="160" cy="65" r="29" fill="none" stroke="#8c7aa9" stroke-width="1" stroke-dasharray="3 5"/>
+<path d="M148 42L160 31 172 42 177 63 171 78 160 85 149 78 143 63Z" fill="#d7c6e7"/>
+<path d="M151 45L160 39 169 45 172 62 167 72 160 76 153 72 148 62Z" fill="#332c49"/>
+<rect x="154" y="56" width="4" height="4" fill="#f3e7c7"/><rect x="163" y="56" width="4" height="4" fill="#f3e7c7"/>
+<path d="M151 84L139 108 143 146 154 146 160 119 166 146 177 146 181 108 169 84Z" fill="#77678e"/>
+<path d="M148 91L160 102 172 91 169 124 160 134 151 124Z" fill="#d7c3a1"/>
+<path d="M143 105L128 125 134 132 151 115M177 105L192 125 186 132 169 115" fill="none" stroke="#bca9d4" stroke-width="7"/>
+<path d="M153 146L147 166 158 166 160 147 163 166 174 166 168 146" fill="#443b5c"/>
+<path d="M132 28L117 16M188 28L203 16M160 12V0M117 65H98M222 65H203" stroke="#e6d6ad" stroke-width="2" opacity=".8"/>
+<g fill="#f2d9a1"><rect x="68" y="42" width="3" height="3"/><rect x="246" y="36" width="3" height="3"/><rect x="88" y="94" width="2" height="2"/><rect x="230" y="104" width="3" height="3"/><rect x="52" y="150" width="3" height="3"/><rect x="264" y="148" width="3" height="3"/></g>
+<path d="M38 169H282" stroke="#9e8ab9" stroke-width="1" opacity=".7"/>
+<text x="160" y="175" text-anchor="middle" fill="#eadfc8" font-family="monospace" font-size="7" letter-spacing="2">THE FIRST WITNESS</text>
+</svg>
