@@ -3659,13 +3659,6 @@ func _update_bestiary_journal() -> void:
 	lines.append("First encounter opens field notes; victory completes the record.")
 	lines.append("")
 	var entries := [
-
-func _update_bestiary_journal() -> void:
-	var lines := PackedStringArray()
-	lines.append("BESTIARY · FIELD ENCYCLOPEDIA")
-	lines.append("First encounter opens field notes; victory completes the record.")
-	lines.append("")
-	var entries := [
 		{"name":"HOLLOWLING","seen":"bestiary_seen_hollowling","defeated":["enemy_defeated_hollowling_03","enemy_defeated_hollowling_06"],"first":"A hollow-bodied pursuer was observed in the Echo Gallery or Rootbound Observatory.","full":"VITALITY · 3 HP. Pursues within 190 px at about 21 px/s. At close range it prepares a short dash after a 0.58 s wind-up; cooldown about 1.8 s, recovery about 0.72 s. VISUALS · idle, wind-up, hit flash and dissolving death frames. WEAKNESS · cast after its attack, during recovery; Ember Locket or Sealed Relic deals 2 damage instead of 1. REWARD · 2 Ash Shards and Ashglass Heart; a full satchel sends the relic to pending rewards."},
 		{"name":"THORN STALKER","seen":"bestiary_seen_thorn","defeated":["enemy_defeated_thorn_stalker_04","enemy_defeated_thorn_stalker_07"],"first":"A thorn-crowned hunter was observed in the Rain Archive or First Dawn Vault.","full":"VITALITY · 4 HP. Pursues at about 27 px/s. ATTACK · 0.72 s wind-up, then a targeted thorn shard at 105 px/s with 1.7 s lifetime; cooldown about 2 s and recovery about 0.72 s. VISUALS · three crown spikes, bright eyes, wind-up ring, hit flash and dissolve. WEAKNESS · leave the projectile line, then cast during recovery; Ember Locket or Sealed Relic deals 2 damage. REWARD · 3 Ash Shards and Thornbound Sigil; full satchel stores the relic as pending."},
 		{"name":"ASH WRAITH","seen":"bestiary_seen_wraith","defeated":["enemy_defeated_ash_wraith_05","enemy_defeated_ash_wraith_08"],"first":"A pale veil-shape was observed in the Silent Conservatory or Keeper’s Wake.","full":"VITALITY · 3 HP in room 5, 4 HP in room 8. Moves at about 18 px/s. ATTACK · 0.9 s wind-up, then a veil-step beyond the player's position; a close landing can strike. Cooldown about 1.8 s, recovery about 0.72 s. VISUALS · drifting arc, pale eyes, wind-up flash and dissolving motes. WEAKNESS · leave the marked landing point, then cast during recovery; Ember Locket or Sealed Relic deals 2 damage. REWARD · 4 Ash Shards and Wraithveil Cloak; full satchel stores the relic as pending."},
