@@ -33,3 +33,8 @@ Column map (0-based):
 - 6–7: two torch-flame frames
 
 The atlas is preloaded by `scripts/main.gd`. `_draw_room_details()` draws the room-specific props and animated details. `_draw_pixel_light()` adds stepped, hard-edged pixel light pools around sconces and crystals. Ambient motes use deterministic paths. No collision, navigation, puzzle, combat, or save data is attached to these decorative sprites.
+
+
+## Interactive object atlas
+
+`deadonion_interactive_atlas.svg` — 192×704 px, 6 columns × 22 room rows, each tile 32×32 px. Columns 0–5: rune/sigil, companion seal, mirror gate, altar/reliquary, story memory/artifact, portal seal. Every row uses its matching room palette. `scripts/main.gd` samples this atlas through `_draw_interactive_sprite()`; these visuals do not define collision or interaction logic.
