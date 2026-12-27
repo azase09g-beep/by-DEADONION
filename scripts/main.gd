@@ -254,8 +254,8 @@ func _draw_interactive_pixel_effect(kind: int, point: Vector2, size: Vector2, li
 			if lit:
 				draw_arc(point, size.x * (0.43 + pulse * 0.07), -0.35, TAU - 0.35, 16, Color(tint.r, tint.g, tint.b, 0.42 + pulse * 0.28), 1.0)
 				for i in range(4):
-					var angle := ambient_clock * 0.8 + phase + float(i) * TAU / 4.0
-					var spark := point + Vector2(cos(angle), sin(angle)) * (size.x * 0.52)
+					var rune_angle := ambient_clock * 0.8 + phase + float(i) * TAU / 4.0
+					var spark := point + Vector2(cos(rune_angle), sin(rune_angle)) * (size.x * 0.52)
 					draw_rect(Rect2(spark.round(), Vector2(2, 2)), Color("#fff0c4", 0.55 + shimmer * 0.35))
 				draw_rect(Rect2(point.x - 1.0, point.y - size.y * 0.58, 2.0, 3.0), Color("#fff0c4", 0.55 + pulse * 0.4))
 		1:
@@ -267,9 +267,9 @@ func _draw_interactive_pixel_effect(kind: int, point: Vector2, size: Vector2, li
 				if cycle < 0.62:
 					var burst := 1.0 - cycle / 0.62
 					for i in range(6):
-						var angle := phase + float(i) * TAU / 6.0
+						var seal_angle := phase + float(i) * TAU / 6.0
 						var travel := size.x * (0.34 + (1.0 - burst) * 0.55)
-						var shard := point + Vector2(cos(angle), sin(angle)) * travel
+						var shard := point + Vector2(cos(seal_angle), sin(seal_angle)) * travel
 						draw_rect(Rect2(shard.round(), Vector2(2, 2)), Color("#f4e3bf", burst * 0.85))
 		2:
 			# Mirror gate opening: two counter-rotating rings and a bright threshold.
@@ -282,26 +282,26 @@ func _draw_interactive_pixel_effect(kind: int, point: Vector2, size: Vector2, li
 			draw_rect(Rect2(point.x - size.x * 0.34, point.y + size.y * 0.34, size.x * 0.68, 2.0), Color("#221b2a", 0.72))
 			if lit:
 				for i in range(3):
-					var y := point.y + size.y * 0.22 - float(i) * 5.0 - pulse * 2.0
-					draw_rect(Rect2(point.x - 1.0, y, 2.0, 2.0), Color("#ffe4a8", 0.62 + shimmer * 0.30))
+					var altar_y := point.y + size.y * 0.22 - float(i) * 5.0 - pulse * 2.0
+					draw_rect(Rect2(point.x - 1.0, altar_y, 2.0, 2.0), Color("#ffe4a8", 0.62 + shimmer * 0.30))
 				draw_arc(point, size.x * 0.48, PI * 1.12, PI * 1.88, 14, Color("#e6d3a4", 0.55), 1.0)
 		4:
 			# Relic glow: levitation, four-point pixel glints and a slow halo.
 			if lit:
 				draw_arc(point + Vector2(0, sin(ambient_clock * 1.7 + phase) * 2.0), size.x * (0.42 + pulse * 0.08), 0.0, TAU, 20, Color("#d9c6ed", 0.32 + shimmer * 0.25), 1.0)
 				for i in range(4):
-					var angle := -ambient_clock * 0.7 + phase + float(i) * TAU / 4.0
-					var glint := point + Vector2(cos(angle) * size.x * 0.56, sin(angle) * size.y * 0.52)
+					var relic_angle := -ambient_clock * 0.7 + phase + float(i) * TAU / 4.0
+					var glint := point + Vector2(cos(relic_angle) * size.x * 0.56, sin(relic_angle) * size.y * 0.52)
 					draw_rect(Rect2(glint.round(), Vector2(2, 2)), Color("#fff0c4", 0.58 + pulse * 0.35))
 		5:
 			# Portal opening: expanding square motes and a breathing double threshold.
 			if lit:
-				var radius := size.x * (0.36 + pulse * 0.10)
-				draw_arc(point, radius, ambient_clock * 0.22 + phase, ambient_clock * 0.22 + phase + TAU * 0.82, 28, Color(tint.r, tint.g, tint.b, 0.62), 1.5)
-				draw_arc(point, radius * 0.62, -ambient_clock * 0.18 - phase, -ambient_clock * 0.18 - phase + TAU * 0.72, 20, Color("#fff0c4", 0.46), 1.0)
+				var portal_radius := size.x * (0.36 + pulse * 0.10)
+				draw_arc(point, portal_radius, ambient_clock * 0.22 + phase, ambient_clock * 0.22 + phase + TAU * 0.82, 28, Color(tint.r, tint.g, tint.b, 0.62), 1.5)
+				draw_arc(point, portal_radius * 0.62, -ambient_clock * 0.18 - phase, -ambient_clock * 0.18 - phase + TAU * 0.72, 20, Color("#fff0c4", 0.46), 1.0)
 				for i in range(4):
-					var angle := ambient_clock * 0.5 + phase + float(i) * TAU / 4.0
-					var mote := point + Vector2(cos(angle) * radius, sin(angle) * radius)
+					var portal_angle := ambient_clock * 0.5 + phase + float(i) * TAU / 4.0
+					var mote := point + Vector2(cos(portal_angle) * portal_radius, sin(portal_angle) * portal_radius)
 					draw_rect(Rect2(mote.round(), Vector2(2, 2)), Color("#f4e3bf", 0.75))
 
 func _ready() -> void:
