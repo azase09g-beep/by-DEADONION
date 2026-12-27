@@ -8,6 +8,9 @@ const CHARACTER_ATLAS = preload("res://assets/sprites/deadonion_character_atlas.
 const ROOT_BOSS_ATLAS = preload("res://assets/sprites/deadonion_root_boss_atlas.svg")
 const MIRROR_BOSS_ATLAS = preload("res://assets/sprites/deadonion_mirror_boss_atlas.svg")
 const ECLIPSE_BOSS_ATLAS = preload("res://assets/sprites/deadonion_eclipse_boss_atlas.svg")
+const ROOT_FINISHER_SHEET: Texture2D = preload("res://assets/sprites/finishers/root_crowned_finisher.png")
+const MIRROR_FINISHER_SHEET: Texture2D = preload("res://assets/sprites/finishers/mirror_abbess_finisher.png")
+const ECLIPSE_FINISHER_SHEET: Texture2D = preload("res://assets/sprites/finishers/eclipse_seraph_finisher.png")
 const PICKUPS := [
 	{"id": "sealed_relic", "room": 0, "position": Vector2(470, 220), "color": "#9d79c4"},
 	{"id": "ash_coin", "room": 0, "position": Vector2(150, 270), "color": "#d18a53"},
@@ -4485,40 +4488,38 @@ func _draw_arena_finisher(index: int, center: Vector2, accent: Color) -> void:
 	var elapsed := arena_boss_cinematic_elapsed
 	var progress := clampf(elapsed / 7.2, 0.0, 1.0)
 	var pulse := 0.5 + 0.5 * sin(elapsed * 8.0)
+	var sheets: Array[Texture2D] = [ROOT_FINISHER_SHEET, MIRROR_FINISHER_SHEET, ECLIPSE_FINISHER_SHEET]
+	var sheet: Texture2D = sheets[clampi(index, 0, 2)]
+	var frame_index := clampi(int(elapsed * (16.0 / 7.2)), 0, 15)
+	var source_rect := Rect2(float(frame_index % 4) * 64.0, float(int(frame_index / 4)) * 64.0, 64.0, 64.0)
+	var draw_size := Vector2(184.0, 184.0)
+	var sprite_alpha := clampf(1.0 - maxf(0.0, progress - 0.78) * 3.0, 0.18, 1.0)
+	draw_texture_rect_region(sheet, Rect2(center - draw_size * 0.5, draw_size), source_rect, Color(1.0, 1.0, 1.0, sprite_alpha))
 	if index == 0:
 		for root in range(13):
-			var angle := TAU * float(root) / 13.0
-			var start := center + Vector2(cos(angle), sin(angle)) * (155.0 - progress * 92.0)
-			var finish := center + Vector2(cos(angle), sin(angle)) * (24.0 + pulse * 9.0)
-			draw_line(start, finish, Color("#638b4e", 0.75 * (1.0 - progress * 0.35)), 5.0)
-			for leaf in range(4):
-				var point := start.lerp(finish, float(leaf + 1) / 5.0)
-				draw_rect(Rect2(point.x - 3, point.y - 4, 6, 8), Color("#b8d985", 1.0 - progress * 0.25))
-		for petal in range(12):
-			var angle := TAU * float(petal) / 12.0 + elapsed * 0.2
-			var radius := 16.0 + progress * 26.0
-			var point := center + Vector2(cos(angle), sin(angle)) * radius
-			draw_rect(Rect2(point.x - 4, point.y - 8, 8, 16), Color("#e0f0b0", 0.8))
+			var angle := TAU * float(root) / 13.0 + elapsed * 0.08
+			var start_point := center + Vector2(cos(angle), sin(angle)) * (155.0 - progress * 92.0)
+			var finish_point := center + Vector2(cos(angle), sin(angle)) * (24.0 + pulse * 9.0)
+			draw_line(start_point, finish_point, Color("#638b4e", 0.45 * (1.0 - progress * 0.35)), 3.0)
 	elif index == 1:
-		for shard in range(22):
-			var angle := TAU * float(shard) / 22.0 + float(shard % 3) * 0.12
-			var distance := 24.0 + progress * (48.0 + float((shard * 11) % 95))
+		for shard in range(12):
+			var angle := TAU * float(shard) / 12.0 + elapsed * 0.16
+			var distance := 62.0 + progress * (48.0 + float((shard * 11) % 70))
 			var point := center + Vector2(cos(angle), sin(angle)) * distance
-			var size := 3.0 + float(shard % 4)
-			draw_rect(Rect2(point.x - size, point.y - size * 1.8, size * 2.0, size * 3.6), Color("#bdeeff", 0.9 - progress * 0.35))
-			draw_rect(Rect2(point.x - 1, point.y - 1, 2, 2), Color("#ffffff"))
-		var crystal_scale := 8.0 + sin(elapsed * 3.0) * 2.0
-		draw_colored_polygon(PackedVector2Array([center + Vector2(0, -crystal_scale * 2.0), center + Vector2(crystal_scale, 0), center + Vector2(0, crystal_scale * 2.0), center + Vector2(-crystal_scale, 0)]), Color("#d9f7ff", 0.8))
+			draw_colored_polygon(PackedVector2Array([point + Vector2(0, -6), point + Vector2(4, 0), point + Vector2(0, 6), point + Vector2(-4, 0)]), Color("#bdeeff", 0.62 * (1.0 - progress * 0.3)))
 	else:
-		var radius := 18.0 + progress * 74.0
-		draw_circle(center, radius, Color("#100b1b", 0.9))
-		draw_arc(center, radius + 5.0, 0.0, TAU, 64, Color("#f0a7c3", 0.9 - progress * 0.25), 4.0)
-		for ray in range(24):
-			var angle := TAU * float(ray) / 24.0 + elapsed * 0.08
-			var inner := center + Vector2(cos(angle), sin(angle)) * (radius + 8.0)
-			var outer := center + Vector2(cos(angle), sin(angle)) * (radius + 24.0 + pulse * 20.0)
-			draw_line(inner, outer, Color("#f4c5d5", 0.9 - progress * 0.3), 2.0 if ray % 2 == 0 else 4.0)
-	for pixel in range(34):
+		var radius := 22.0 + progress * 82.0
+		draw_arc(center, radius, 0.0, TAU, 48, Color("#f0a7c3", 0.58 - progress * 0.2), 3.0)
+		for ray in range(16):
+			var angle := TAU * float(ray) / 16.0 + elapsed * 0.06
+			var inner := center + Vector2(cos(angle), sin(angle)) * (radius + 7.0)
+			var outer := center + Vector2(cos(angle), sin(angle)) * (radius + 20.0 + pulse * 12.0)
+			draw_line(inner, outer, Color("#f4c5d5", 0.55 - progress * 0.2), 2.0)
+	if frame_index in [3, 7, 11, 15]:
+		var impact_alpha := (1.0 - progress * 0.45) * (0.55 + pulse * 0.35)
+		draw_arc(center, 46.0 + float(frame_index) * 4.0, 0.0, TAU, 48, Color(accent, impact_alpha), 3.0)
+		draw_circle(center, 7.0 + pulse * 7.0, Color(accent, impact_alpha * 0.22))
+	for pixel in range(24):
 		var angle := float(pixel) * 2.399 + elapsed * (0.6 + float(index) * 0.1)
 		var radius := 22.0 + fposmod(float(pixel) * 19.0 + elapsed * 54.0, 150.0)
 		var point := center + Vector2(cos(angle), sin(angle)) * radius

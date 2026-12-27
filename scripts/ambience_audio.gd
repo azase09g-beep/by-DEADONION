@@ -291,14 +291,16 @@ func _process(delta: float) -> void:
 		var finisher_music := 0.0
 		if finisher_theme_time > 0.0 and finisher_theme_id >= 0:
 			var finisher_roots := [73.42, 103.83, 55.0]
-			var finisher_patterns: Array = [[0, 7, 12, 19, 12, 7], [0, 3, 7, 14, 10, 7], [0, 5, 12, 17, 24, 17]]
-			var finisher_step := int(finisher_theme_clock * 1.15) % 6
+			var finisher_patterns: Array = [[0, 7, 12, 19, 12, 7, 5, 12, 19, 24, 19, 12, 7, 5, 12, 24], [0, 3, 7, 14, 10, 7, 3, 10, 14, 17, 14, 10, 7, 3, 10, 17], [0, 5, 12, 17, 24, 17, 12, 5, 12, 17, 24, 29, 24, 17, 12, 24]]
+			var finisher_step := clampi(int(finisher_theme_clock * (16.0 / 7.2)), 0, 15)
 			var finisher_root: float = finisher_roots[finisher_theme_id]
 			var finisher_note: float = finisher_root * pow(2.0, float(finisher_patterns[finisher_theme_id][finisher_step]) / 12.0)
-			var finisher_beat := fposmod(finisher_theme_clock * 1.15, 1.0)
+			var finisher_beat := fposmod(finisher_theme_clock * (16.0 / 7.2), 1.0)
 			var finisher_envelope := sin(finisher_beat * PI) * minf(1.0, finisher_theme_time / 1.4)
 			finisher_music = sin(phase * finisher_root / 55.0) * 0.018 + sin(phase * finisher_note / 55.0) * 0.012 * finisher_envelope
 			finisher_music += sin(phase * finisher_note * 2.0 / 55.0) * 0.004 * finisher_envelope
+			var finisher_impact := 0.008 if finisher_step in [0, 4, 8, 12, 15] else 0.0
+			finisher_music += sin(phase * finisher_note * 4.0 / 55.0) * finisher_impact * (1.0 - finisher_beat) * minf(1.0, finisher_theme_time / 1.4)
 			if finisher_theme_id == 0:
 				finisher_music += sin(note_phase * 0.5) * 0.009 * finisher_envelope
 			elif finisher_theme_id == 1:
