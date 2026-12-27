@@ -35,7 +35,7 @@ const PICKUPS := [
 var player: CharacterBody2D
 var room_index := 0
 var altar_used := false
-var inventory_manager
+var inventory_manager: DeadonionInventory
 var message_label: Label
 var inventory_label: Label
 var interact_button: Button
@@ -4700,7 +4700,7 @@ func _draw_rare_reward_cinematic() -> void:
 	if rare_reward_cinematic_time <= 0.0:
 		return
 	var progress := 1.0 - rare_reward_cinematic_time / 2.4
-	var alpha := minf(1.0, progress * 5.0, rare_reward_cinematic_time * 2.0)
+	var alpha := minf(minf(1.0, progress * 5.0), rare_reward_cinematic_time * 2.0)
 	var center := Vector2(320, 190)
 	draw_circle(center, 20.0 + progress * 42.0, Color(0.88,0.72,1.0,0.08*alpha))
 	draw_arc(center, 16.0 + progress * 40.0, 0.0, TAU, 40, Color(0.92,0.78,1.0,alpha), 2.0)
