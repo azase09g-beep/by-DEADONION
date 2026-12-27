@@ -3189,9 +3189,16 @@ func _draw_room_interactives() -> void:
 			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("root_hollow_fivefold_solved"), 0.7)
 			if not inventory_manager.has_quest_flag("silent_bloom_found"):
 				_draw_interactive_sprite(4, Vector2(320, 180), Vector2(34, 40), true, 1.1)
+			_draw_interactive_sprite(4, Vector2(580, 140), Vector2(34, 40), true, 0.5)
 			if inventory_manager.has_quest_flag("conservatory_secret_open"):
 				_draw_interactive_sprite(1, Vector2(485, 260), Vector2(28, 32), true, 0.4)
 				_draw_interactive_sprite(1, Vector2(555, 260), Vector2(28, 32), true, 0.9)
+			if inventory_manager.has_quest_flag("root_hollow_chorus_solved"):
+				for leaf_point in [Vector2(480, 120), Vector2(520, 120), Vector2(560, 120)]:
+					_draw_interactive_sprite(0, leaf_point, Vector2(22, 30), true, leaf_point.x * 0.01)
+			if inventory_manager.has_quest_flag("root_hollow_memory_solved"):
+				for memory_sigil in [Vector2(480, 175), Vector2(520, 175), Vector2(560, 175)]:
+					_draw_interactive_sprite(0, memory_sigil, Vector2(22, 30), true, memory_sigil.x * 0.01)
 		6:
 			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
 			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("root_observatory_concordance"), 0.6)
@@ -3200,13 +3207,10 @@ func _draw_room_interactives() -> void:
 		7:
 			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
 			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("rootbound_final_chord"), 0.6)
-			for memory_point in [Vector2(130, 125), Vector2(510, 125)]:
-				_draw_interactive_sprite(4, memory_point, Vector2(24, 30), inventory_manager.has_quest_flag("rootbound_final_chord"), memory_point.x * 0.01)
 		8:
 			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
 			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("rootkeeper_words"), 0.6)
 			_draw_interactive_sprite(3, Vector2(320, 126), Vector2(54, 60), inventory_manager.has_quest_flag("rootkeeper_trial_solved"), 1.0)
-			_draw_interactive_sprite(4, Vector2(320, 285), Vector2(28, 34), inventory_manager.has_quest_flag("rootkeeper_trial_solved"), 1.3)
 		9:
 			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
 			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), _has_named_ending(), 0.6)
@@ -3244,7 +3248,6 @@ func _draw_room_interactives() -> void:
 			_draw_interactive_sprite(3, Vector2(320, 245), Vector2(48, 46), inventory_manager.has_quest_flag("post_arena_trial_" + str(room_index)), 0.8)
 			_draw_interactive_sprite(5, Vector2(320, 300), Vector2(42, 48), true, 1.2)
 		21:
-			_draw_interactive_sprite(5, Vector2(320, 326), Vector2(40, 38), true, 0.5)
 
 func _draw() -> void:
 	_draw_floor()
