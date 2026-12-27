@@ -474,3 +474,10 @@ Rootkeeper раскрывает, что пять спутников являют
 - `assets/bestiary/museum_secret_wing.svg`
 - `assets/bestiary/museum_crown_room.svg`
 - `assets/bestiary/museum_trophy.svg`
+
+
+### Трофейные модели и финальная витрина
+
+Для семи боссов добавлены отдельные пиксельные SVG-модели: `trophy_root.svg`, `trophy_mirror.svg`, `trophy_seraph.svg`, `trophy_warden.svg`, `trophy_matron.svg`, `trophy_archon.svg`, `trophy_guardian.svg`. В музее модель меняется в соответствии с выбранным боссом и анимируется небольшим покачиванием на пьедестале.
+
+В Crown Room вместо обычного портрета отображается отдельная корона-витрина с подписью **CROWN OF TEN NAMES · THE FINAL EXHIBIT**. Редкие портреты получают золотистую палитру после повторных побед: для обычных существ — после двух отдельных записей победы, для боссов — после победы и достижения второго цикла NG+.
