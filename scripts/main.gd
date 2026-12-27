@@ -1545,13 +1545,24 @@ func _try_room_interaction() -> bool:
 			else:
 				message_label.text = "The arena seal remains closed. Defeat its keeper first."
 			return true
-		if pos.distance_to(Vector2(320, 220)) < 40.0 and inventory_manager.has_quest_flag("arena_reward_pending_" + _arena_boss_reward()):
-			if inventory_manager.add_item(_arena_boss_reward()):
+		if pos.distance_to(Vector2(320, 220)) < 40.0:
+			var claimed_any := false
+			var normal_pending := "arena_reward_pending_" + _arena_boss_reward()
+			if inventory_manager.has_quest_flag(normal_pending) and inventory_manager.add_item(_arena_boss_reward()):
 				inventory_manager.record_event("arena_reward_" + _arena_boss_reward(), "Victory relic claimed: " + inventory_manager.item_name(_arena_boss_reward()) + ".")
-				message_label.text = "VICTORY RELIC CLAIMED: " + inventory_manager.item_name(_arena_boss_reward())
+				claimed_any = true
+			var perfect_key := "arena_perfect_reward_pending_" + str(room_index)
+			var perfect_reward := str(inventory_manager.puzzle_states.get(perfect_key, ""))
+			if not perfect_reward.is_empty() and inventory_manager.add_item(perfect_reward):
+				inventory_manager.puzzle_states.erase(perfect_key)
+				inventory_manager.record_event("arena_perfect_reward_claimed_" + str(room_index), "Flawless keepsake claimed: " + inventory_manager.item_name(perfect_reward) + ".")
+				claimed_any = true
+			if claimed_any:
+				message_label.text = "ARENA KEEPSAKE CLAIMED."
 				_update_inventory_ui()
 			else:
-				message_label.text = "Make room in your satchel before claiming the victory relic."
+				message_label.text = "No waiting keepsake, or make room in your satchel first."
+			inventory_manager.save_game()
 			return true
 		return true
 	if room_index == 13:
