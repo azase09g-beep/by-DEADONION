@@ -49,13 +49,17 @@ assert "draw_texture_rect_region(INTERACTIVE_ATLAS" in main
 
 environment_start = main.index("func _draw_environmental_motion()")
 environment_end = main.find("\\nfunc ", environment_start + 8)
+assert environment_end > environment_start, "environment helper boundary missing"
 environment = main[environment_start:environment_end]
 for feature in ("water_rooms", "root_rooms", "mushroom_rooms", "reflection_rooms", "waterfall_rooms"):
     assert feature in environment, f"environment feature set missing: {feature}"
 for effect in ("fog_index", "dust_index", "root_index", "mushroom_index", "fall_index", "reflection_index"):
     assert f"for {effect} in range(" in environment, f"bounded {effect} loop missing"
 assert "_draw_environmental_motion()" in main[main.index("func _draw()"):main.index("func _draw_companion_target_effect")]
-assert "queue_redraw()" in main[main.index("func _process"):main.index("\\nfunc ", main.index("func _process") + 8)]
+process_start = main.index("func _process")
+process_end = main.find("\\nfunc ", process_start + 8)
+assert process_end > process_start, "process function boundary missing"
+assert "queue_redraw()" in main[process_start:process_end]
 assert "add_child(" not in environment and "instantiate(" not in environment
 
 print("Environment motion: waterfalls, roots, mushrooms, dust, fog and reflections")
