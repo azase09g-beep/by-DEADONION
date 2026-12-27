@@ -416,3 +416,9 @@
 **Порядок строк:** 0–21 соответствует порядку комнат в `ROOM_NAMES`: The Hollow Sanctum, The Rootbound Vestibule, The Veiled Reliquary, The Echo Gallery, The Rain Archive, The Silent Conservatory, The Rootbound Observatory, The First Dawn Vault, The Keeper’s Wake, The Unwritten Room, The Afterglow Chamber, The Fivefold Crossing, The Mirror Orchard, The Heart of Afterglow, The Sixth Light Sanctum, The Root Cathedral, The Glass Ossuary, The Eclipse Crucible, The Crownroot Reliquary, The Shattered Reflection, The Starless Choir и The Unwritten Throne.
 
 Рендеринг использует целочисленные области исходного атласа и ближайшую фильтрацию в логическом кадре 640×360. Специальные сюжетные знаки, боссы, руны и эффекты поверх базовой архитектуры остаются отдельными слоями, чтобы не потерять механику и уникальные постановочные сцены.
+
+## Дополнительный Pixel Art атлас и анимация окружения
+
+`assets/environment/deadonion_room_detail_atlas.svg` — атлас 256×704 px (8×22 ячейки 32×32). Индексы строк совпадают с 22 комнатами из `ROOM_NAMES`; каждая строка имеет индивидуальную палитру и два уникальных декоративных объекта. Столбцы 2–3 — кадры растений, 4–5 — мерцающие кристаллы, 6–7 — факелы с двумя силуэтами пламени.
+
+`_draw_room_details()` добавляет эти объекты в каждую комнату поверх основного 22-строчного атласа окружения. ` _draw_pixel_light()` формирует пиксельные ступенчатые световые пятна у двух факелов и двух кристаллических групп; яркость плавно меняется от синусоидального времени. 14 пылинок движутся по повторяемым траекториям. Перерисовка окружения запускается каждые 0,08 секунды, включая комнаты 0–7. Это декоративный слой: он не участвует в физике, навигации, столкновениях или сохранении прогресса.
