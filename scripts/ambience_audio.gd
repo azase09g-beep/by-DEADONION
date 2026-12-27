@@ -128,6 +128,30 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 55.0
 			cue_level = 0.24
 			cue_time = 1.05
+		"secret_root_awakening":
+			cue_frequency = 65.41
+			cue_level = 0.23
+			cue_time = 3.8
+		"secret_glass_awakening":
+			cue_frequency = 1174.7
+			cue_level = 0.18
+			cue_time = 3.4
+		"secret_null_awakening":
+			cue_frequency = 41.2
+			cue_level = 0.25
+			cue_time = 4.2
+		"secret_root_ending":
+			cue_frequency = 523.25
+			cue_level = 0.24
+			cue_time = 4.6
+		"secret_glass_ending":
+			cue_frequency = 1567.98
+			cue_level = 0.20
+			cue_time = 4.1
+		"secret_null_ending":
+			cue_frequency = 261.63
+			cue_level = 0.24
+			cue_time = 5.0
 		"boss_victory":
 			cue_frequency = 783.99
 			cue_level = 0.22
