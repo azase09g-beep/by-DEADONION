@@ -3178,7 +3178,6 @@ func _draw_room_interactives() -> void:
 			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.8)
 		2:
 			_draw_interactive_sprite(5, Vector2(320, 65), Vector2(44, 52), true, 0.4)
-			_draw_interactive_sprite(3, Vector2(470, 210), Vector2(38, 34), not inventory_manager.has_opened_chest("reliquary_cache"), 0.9)
 		3:
 			_draw_interactive_sprite(5, Vector2(60, 300), Vector2(40, 48), true, 0.2)
 			_draw_interactive_sprite(5, Vector2(580, 300), Vector2(44, 50), inventory_manager.has_quest_flag("gallery_puzzle_solved"), 0.6)
