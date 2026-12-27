@@ -36,6 +36,17 @@ assert "distance_to(pickup.position) < 42.0" in pickup_func
 assert "distance_to(chest.position) < 44.0" in chest_func
 assert "Vector2(580, 140)" in helper, "Conservatory living-wall interaction sprite missing"
 assert "Vector2(480, 120)" in helper and "Vector2(480, 175)" in helper
+
+effect_start = main.index("func _draw_interactive_pixel_effect(")
+effect_end = main.find("\\nfunc ", effect_start + 8)
+effects = main[effect_start:effect_end]
+for kind, label in enumerate(("rune", "seal", "mirror gate", "altar", "relic", "portal")):
+    assert f"\\t\\t{kind}:" in effects, f"{label} animation missing"
+assert "cycle < 0.62" in effects, "seal break burst animation missing"
+assert "ambient_clock" in effects and "draw_arc(" in effects, "animated light/ring effects missing"
+assert "draw_texture_rect_region(INTERACTIVE_ATLAS" in main
+
+print("Animation states: rune, seal fracture, mirror gate, altar, relic, portal")
 print("Interactive atlas: 192x704 SVG parsed successfully")
 print("Room coverage: 22/22")
 print("Pickup/chest visuals: atlas-backed")
