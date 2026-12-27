@@ -36,25 +36,35 @@ jobs:
           grep -q 'export/android/java_sdk_path' "$SETTINGS" || echo 'export/android/java_sdk_path = "/usr/lib/jvm/java-17-openjdk-amd64"' >> "$SETTINGS"
           godot --version
           test -d /usr/lib/jvm/java-17-openjdk-amd64
+          mkdir -p "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
 
       - name: Import resources and validate GDScript
         shell: bash
         run: |
           set -euxo pipefail
-          godot --headless --editor --path . --import
-          godot --headless --editor --path . --quit
+          godot --headless --editor --path . --import 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing" /tmp/godot-import.log; then exit 1; fi
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-parse.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing" /tmp/godot-parse.log; then exit 1; fi
 
       - name: Run headless game smoke test
         shell: bash
         run: |
           set -euxo pipefail
-          timeout 25s godot --headless --path . --quit-after 8
+          timeout 25s godot --headless --path . --quit-after 8 2>&1 | tee /tmp/godot-smoke.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing" /tmp/godot-smoke.log; then exit 1; fi
 
       - name: Export Android APK
         shell: bash
         run: |
           set -euxo pipefail
           mkdir -p build/android
+          sed -i "s|keystore/debug=\"\"|keystore/debug=\"$HOME/.android/debug.keystore\"|" export_presets.cfg
+          sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|' export_presets.cfg
+          sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|' export_presets.cfg
           godot --headless --verbose --path . --export-debug "Android" build/android/DEADONION.apk
           test -s build/android/DEADONION.apk
           file build/android/DEADONION.apk
