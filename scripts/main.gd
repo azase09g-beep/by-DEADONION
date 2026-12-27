@@ -3053,7 +3053,7 @@ func _grant_secret_gallery_reward(item_id: String, reward_flag: String) -> void:
 		inventory_manager.save_game()
 
 func _claim_pending_secret_gallery_rewards() -> void:
-	for item_id in ["triune_coda", "threefold_seal", "unwritten_star"]:
+	for item_id in ["triune_coda", "threefold_seal", "unwritten_star", "witness_lantern"]:
 		var pending_key := "secret_gallery_reward_pending_" + item_id
 		if not bool(inventory_manager.puzzle_states.get(pending_key, false)):
 			continue
@@ -3097,35 +3097,39 @@ func _select_secret_ending(index: int) -> void:
 	_refresh_ending_gallery_ui()
 
 func _refresh_ending_gallery_ui() -> void:
-	var flags := ["secret_ending_crownroot", "secret_ending_glass_choir", "secret_ending_nullstar", "secret_ending_fourth_unlocked"]
-	var titles := ["THE ROOT REMEMBERS", "THE LAST TRUE REFLECTION", "THE QUIET BETWEEN STARS", "THE UNWRITTEN STAR"]
+	var flags := ["secret_ending_crownroot", "secret_ending_glass_choir", "secret_ending_nullstar", "secret_ending_fourth_unlocked", "unwritten_witness_complete"]
+	var titles := ["THE ROOT REMEMBERS", "THE LAST TRUE REFLECTION", "THE QUIET BETWEEN STARS", "THE UNWRITTEN STAR", "THE FIRST WITNESS"]
 	var descriptions := [
 		"The Warden returns its crown to the buried garden. A new root of dawn grows where its throne stood. Music: A Crown Made of Spring.",
 		"The Matron releases every stolen face. One clear mirror remains for the traveller. Music: A Thousand Clear Voices.",
 		"The Archon extinguishes its final orbit. Beyond the dark, a small star begins to answer. Music: The Silence Between Suns.",
-		"Root, reflection and star become one final memory. The fourth page was waiting for all three endings to be remembered. Music: The Unwritten Star."
+		"Root, reflection and star become one final memory. The fourth page was waiting for all three endings to be remembered. Music: The Unwritten Star.",
+		"The First Witness waits beyond the fourth ending. Complete the three memory trials, then return to the throne. Music: A World Before Names."
 	]
 	for index in range(ending_gallery_buttons.size()):
 		var unlocked := inventory_manager.has_quest_flag(str(flags[index]))
 		ending_gallery_buttons[index].disabled = not unlocked
-		ending_gallery_buttons[index].text = ("[x] " if unlocked else "[ ] ") + ["ROOT", "MIRROR", "STAR", "FOURTH"][index]
+		ending_gallery_buttons[index].text = ("[x] " if unlocked else "[ ] ") + ["ROOT", "MIRROR", "STAR", "FOURTH", "WITNESS"][index]
 	var selected_unlocked := inventory_manager.has_quest_flag(str(flags[ending_gallery_selected]))
 	ending_gallery_title.text = titles[ending_gallery_selected] if selected_unlocked else "SEALED MEMORY"
 	ending_gallery_description.text = descriptions[ending_gallery_selected] if selected_unlocked else "This page has not been written yet. Complete its secret boss ending to reveal the illustration, story and original musical theme."
-	ending_gallery_status.text = "UNLOCKED · REPLAY AVAILABLE" if selected_unlocked else ("THREE ENDINGS REQUIRED" if ending_gallery_selected == 3 else "DEFEAT THE SECRET KEEPER")
+	ending_gallery_status.text = "UNLOCKED · REPLAY AVAILABLE" if selected_unlocked else ("THREE ENDINGS REQUIRED" if ending_gallery_selected == 3 else ("COMPLETE THE THRONE TRIALS" if ending_gallery_selected == 4 else "DEFEAT THE SECRET KEEPER"))
 	ending_gallery_image.texture = ending_gallery_textures[ending_gallery_selected] if selected_unlocked else null
 	ending_gallery_replay_button.disabled = not selected_unlocked
 	if ending_gallery_selected == 3 and inventory_manager.has_quest_flag("secret_ending_fourth_complete"):
-		ending_gallery_status.text = "FOURTH ENDING COMPLETE · REPLAY AVAILABLE"
+		ending_gallery_status.text = "FOURTH ENDING COMPLETE · FIVE-STAGE REPLAY"
+	elif ending_gallery_selected == 4 and inventory_manager.has_quest_flag("unwritten_witness_complete"):
+		ending_gallery_status.text = "THE WITNESS REMEMBERED · REPLAY AVAILABLE"
 
 func _replay_secret_ending() -> void:
 	_refresh_secret_endings_unlocks()
-	var flags := ["secret_ending_crownroot", "secret_ending_glass_choir", "secret_ending_nullstar", "secret_ending_fourth_unlocked"]
+	var flags := ["secret_ending_crownroot", "secret_ending_glass_choir", "secret_ending_nullstar", "secret_ending_fourth_unlocked", "unwritten_witness_complete"]
 	if not inventory_manager.has_quest_flag(str(flags[ending_gallery_selected])):
 		return
 	ending_gallery_replay_index = ending_gallery_selected
-	ending_gallery_replay_time = 9.0
+	ending_gallery_replay_time = [9.0, 9.0, 9.0, 18.0, 22.0][ending_gallery_selected]
 	ending_gallery_replay_elapsed = 0.0
+	ending_gallery_replay_return_to_gallery = true
 	ending_gallery_panel.visible = false
 	if is_instance_valid(ambience_audio):
 		ambience_audio.call("play_secret_gallery_theme", ending_gallery_replay_index)
@@ -3134,41 +3138,79 @@ func _replay_secret_ending() -> void:
 func _finish_secret_ending_replay() -> void:
 	var replay_index := ending_gallery_replay_index
 	if replay_index == 3 and not inventory_manager.has_quest_flag("secret_ending_fourth_complete"):
-		inventory_manager.record_event("secret_ending_fourth_complete", "The Unwritten Star was witnessed. The fourth page is now part of the traveller's remembered world.")
+		inventory_manager.record_event("secret_ending_fourth_complete", "The Unwritten Star was witnessed through all five movements. The fourth page is now part of the traveller's remembered world.")
 		_grant_secret_gallery_reward("unwritten_star", "secret_gallery_reward_unwritten_star")
+	elif replay_index == 4 and not inventory_manager.has_quest_flag("unwritten_witness_complete"):
+		inventory_manager.record_event("unwritten_witness_complete", "The First Witness completed the last remembrance. The Unwritten Throne now remembers the traveller.")
+		_grant_secret_gallery_reward("witness_lantern", "secret_gallery_reward_witness_lantern")
 	elif replay_index >= 0:
-		inventory_manager.record_event("secret_ending_replayed_" + str(replay_index), "Revisited the secret ending gallery scene: " + ["The Root Remembers", "The Last True Reflection", "The Quiet Between Stars", "The Unwritten Star"][replay_index] + ".")
+		var replay_names := ["The Root Remembers", "The Last True Reflection", "The Quiet Between Stars", "The Unwritten Star", "The First Witness"]
+		inventory_manager.record_event("secret_ending_replayed_" + str(replay_index), "Revisited the secret ending gallery scene: " + replay_names[replay_index] + ".")
 	ending_gallery_replay_index = -1
 	if is_instance_valid(ambience_audio):
 		ambience_audio.call("stop_secret_gallery_theme")
-		ambience_audio.call("set_room_theme", room_index)
-	ending_gallery_panel.visible = true
-	_refresh_ending_gallery_ui()
+		if room_index == 21 and not ending_gallery_replay_return_to_gallery:
+			ambience_audio.call("play_secret_gallery_theme", 4)
+		else:
+			ambience_audio.call("set_room_theme", room_index)
+	if ending_gallery_replay_return_to_gallery:
+		ending_gallery_panel.visible = true
+		_refresh_ending_gallery_ui()
+	else:
+		ending_gallery_panel.visible = false
+		if is_instance_valid(player):
+			player.set_physics_process(true)
+	ending_gallery_replay_return_to_gallery = true
 	_update_journal_ui()
 	inventory_manager.save_game()
 	queue_redraw()
 
 func _draw_secret_ending_replay() -> void:
-	var index := clampi(ending_gallery_replay_index, 0, 3)
-	var titles := ["THE ROOT REMEMBERS", "THE LAST TRUE REFLECTION", "THE QUIET BETWEEN STARS", "THE UNWRITTEN STAR"]
+	var index := clampi(ending_gallery_replay_index, 0, 4)
+	var titles := ["THE ROOT REMEMBERS", "THE LAST TRUE REFLECTION", "THE QUIET BETWEEN STARS", "THE UNWRITTEN STAR", "THE FIRST WITNESS"]
 	var captions := [
 		"THE CROWN RETURNS TO THE GARDEN · A NEW ROOT OF DAWN",
 		"EVERY LOST FACE IS RELEASED · ONE MIRROR REMAINS",
 		"THE LAST ORBIT FALLS · A SMALL STAR ANSWERS",
-		"THREE MEMORIES BECOME ONE · THE FOURTH PAGE OPENS"
+		"THREE MEMORIES BECOME ONE · THE FOURTH PAGE OPENS",
+		"THE LAST WITNESS REMEMBERS THE WORLD BEFORE NAMES"
 	]
-	var fade_in := clampf(ending_gallery_replay_elapsed * 2.2, 0.0, 1.0)
-	var fade_out := clampf(ending_gallery_replay_time * 2.2, 0.0, 1.0)
+	var durations := [9.0, 9.0, 9.0, 18.0, 22.0]
+	var fade_in := clampf(ending_gallery_replay_elapsed * 1.6, 0.0, 1.0)
+	var fade_out := clampf(ending_gallery_replay_time * 1.6, 0.0, 1.0)
 	var alpha := minf(fade_in, fade_out)
-	draw_rect(Rect2(0, 0, 640, 360), Color(0.015, 0.01, 0.025, 0.94))
+	var progress := clampf(ending_gallery_replay_elapsed / durations[index], 0.0, 1.0)
+	draw_rect(Rect2(0, 0, 640, 360), Color(0.015, 0.01, 0.025, 0.96))
 	draw_texture_rect(ending_gallery_textures[index], Rect2(80, 52, 480, 270), false, Color(1.0, 1.0, 1.0, alpha))
 	draw_rect(Rect2(80, 52, 480, 270), Color(0.78, 0.69, 0.84, 0.8 * alpha), false, 2.0)
 	draw_rect(Rect2(80, 52, 480, 25), Color(0.025, 0.02, 0.04, 0.74 * alpha))
 	draw_string(ThemeDB.fallback_font, Vector2(90, 70), titles[index], HORIZONTAL_ALIGNMENT_CENTER, 460, 14, Color("#f0dfc0", alpha))
 	draw_string(ThemeDB.fallback_font, Vector2(80, 344), captions[index], HORIZONTAL_ALIGNMENT_CENTER, 480, 9, Color("#e0d0e7", alpha))
-	var progress := 1.0 - ending_gallery_replay_time / 9.0
 	draw_rect(Rect2(80, 350, 480, 3), Color("#3d3049", alpha))
 	draw_rect(Rect2(80, 350, 480.0 * progress, 3), Color("#d8c49c", alpha))
+	if index == 3:
+		var fourth_stage := mini(4, int(ending_gallery_replay_elapsed / 3.6))
+		var stage_titles := ["THE ROOT AWAKENS", "THE MIRROR OPENS", "THE STAR FALLS", "THREE MEMORIES JOIN", "THE FOURTH PAGE IS WRITTEN"]
+		for ring in range(4):
+			var radius := 26.0 + float(ring) * 22.0 + sin(ending_gallery_replay_elapsed * 1.2 + ring) * 4.0
+			draw_arc(Vector2(320, 188), radius, 0.0, TAU, 48, Color("#d8c49c", 0.46 * alpha), 1.0)
+		draw_string(ThemeDB.fallback_font, Vector2(150, 305), stage_titles[fourth_stage], HORIZONTAL_ALIGNMENT_CENTER, 340, 11, Color("#e8d9ed", alpha))
+		for shard in range(12):
+			var angle := TAU * float(shard) / 12.0 + ending_gallery_replay_elapsed * 0.22
+			var point := Vector2(320, 188) + Vector2(cos(angle), sin(angle)) * (42.0 + progress * 84.0)
+			draw_rect(Rect2(point.x - 2, point.y - 2, 4, 4), Color("#e7d6aa", alpha * 0.82))
+	elif index == 4:
+		var witness_stage := mini(5, int(ending_gallery_replay_elapsed / (22.0 / 6.0)))
+		var witness_titles := ["THE CHAMBER REMEMBERS", "A FIGURE TAKES SHAPE", "THE THREE TRIALS ANSWER", "THE WITNESS SPEAKS", "THE LANTERN IS GIVEN", "A WORLD WITHOUT AN END"]
+		var orbit_radius := 30.0 + progress * 95.0
+		for orbit in range(3):
+			var orbit_angle := ending_gallery_replay_elapsed * (0.25 + float(orbit) * 0.08) + TAU * float(orbit) / 3.0
+			var orbit_point := Vector2(320, 188) + Vector2(cos(orbit_angle), sin(orbit_angle)) * orbit_radius
+			draw_arc(Vector2(320, 188), orbit_radius, orbit_angle, orbit_angle + PI * 0.72, 30, Color("#c9b8e4", 0.55 * alpha), 2.0)
+			draw_circle(orbit_point, 3.0 + alpha * 2.0, Color("#f0dfbd", alpha))
+		draw_rect(Rect2(312, 142, 16, 48), Color("#d4c2e7", alpha))
+		draw_circle(Vector2(320, 132), 11.0, Color("#e7d9ed", alpha))
+		draw_string(ThemeDB.fallback_font, Vector2(140, 305), witness_titles[witness_stage], HORIZONTAL_ALIGNMENT_CENTER, 360, 11, Color("#e8d9ed", alpha))
 	for particle in range(18):
 		var angle := TAU * float(particle) / 18.0 + ending_gallery_replay_elapsed * 0.12
 		var point := Vector2(320, 187) + Vector2(cos(angle), sin(angle)) * (112.0 + sin(ending_gallery_replay_elapsed + particle) * 9.0)
