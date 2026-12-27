@@ -5636,7 +5636,7 @@ func _draw_hostile_creatures() -> void:
 			draw_arc(p+Vector2(0,5),18.0,PI*0.12,PI*0.88,18,Color(0.72,0.66,0.91,0.38),2.0)
 			draw_rect(Rect2(p.x-6,p.y-12,4,3),Color("#d8d1ff",eye_glow))
 			draw_rect(Rect2(p.x+2,p.y-12,4,3),Color("#d8d1ff",eye_glow))
-		if float(enemy.recovery) > 0.0:
+		if float(enemy.get("recovery", 0.0)) > 0.0:
 			draw_arc(p+Vector2(0,13),17.0,0.0,TAU,24,Color(0.75,0.68,0.88,0.18),1.0)
 		var ratio := float(enemy.hp) / float(enemy.max_hp)
 		draw_rect(Rect2(p.x-14,p.y-34,28,4),Color("#302431"))
