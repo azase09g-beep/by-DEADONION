@@ -497,7 +497,6 @@ func _build_hud() -> void:
 	journal_bestiary_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	journal_bestiary_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	journal_bestiary_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	journal_bestiary_portrait.region_enabled = true
 	journal_bestiary_card.add_child(journal_bestiary_portrait)
 	var bestiary_card_info := VBoxContainer.new()
 	bestiary_card_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -983,16 +982,17 @@ func _update_bestiary_gallery(animate_secret: bool = false) -> void:
 	var rare := _museum_rare_record_unlocked(index)
 	if museum_hall_index == 3 and inventory_manager.has_quest_flag("bestiary_complete_reward_unlocked"):
 		bestiary_gallery_portrait.texture = load("res://assets/bestiary/museum_trophy.svg") as Texture2D
-		bestiary_gallery_portrait.region_enabled = false
 		bestiary_gallery_portrait.modulate = Color("#ffe6a5")
 		bestiary_gallery_portrait.scale = Vector2.ONE * bestiary_gallery_zoom_value
 		bestiary_gallery_title.text = "CROWN OF TEN NAMES · THE FINAL EXHIBIT"
 		bestiary_gallery_details.text = "THE TEN REMEMBERED. A unique keepsake for discovering every creature across this save slot."
 		bestiary_gallery_status.text = "FINAL EXHIBIT · 100% ARCHIVE"
 		return
-	bestiary_gallery_portrait.texture = load("res://assets/bestiary/" + ids[index] + "_atlas.svg") as Texture2D
-	bestiary_gallery_portrait.region_enabled = true
-	bestiary_gallery_portrait.region_rect = Rect2(bestiary_gallery_frame * 64, 0, 64, 64)
+	var gallery_atlas := load("res://assets/bestiary/" + ids[index] + "_atlas.svg") as Texture2D
+	var gallery_frame_texture := AtlasTexture.new()
+	gallery_frame_texture.atlas = gallery_atlas
+	gallery_frame_texture.region = Rect2(bestiary_gallery_frame * 64, 0, 64, 64)
+	bestiary_gallery_portrait.texture = gallery_frame_texture
 	bestiary_gallery_portrait.modulate = (Color("#ffe6a5") if rare else Color.WHITE) if seen else Color(0.16, 0.14, 0.20, 1.0)
 	bestiary_gallery_portrait.scale = Vector2.ONE * bestiary_gallery_zoom_value
 	bestiary_gallery_portrait.pivot_offset = Vector2(44, 48)
@@ -4166,8 +4166,11 @@ func _update_bestiary_portrait() -> void:
 			defeated = true
 			break
 	var asset_path := "res://assets/bestiary/" + str(ids[index]) + "_atlas.svg"
-	journal_bestiary_portrait.texture = load(asset_path) as Texture2D
-	journal_bestiary_portrait.region_rect = Rect2(0, 0, 64, 64)
+	var bestiary_atlas := load(asset_path) as Texture2D
+	var bestiary_frame_texture := AtlasTexture.new()
+	bestiary_frame_texture.atlas = bestiary_atlas
+	bestiary_frame_texture.region = Rect2(0, 0, 64, 64)
+	journal_bestiary_portrait.texture = bestiary_frame_texture
 	journal_bestiary_portrait.modulate = Color.WHITE if seen else Color(0.20, 0.19, 0.25, 1.0)
 	journal_bestiary_title.text = str(names[index]) + "\n" + ("COMPLETE · ORIGIN REVEALED" if defeated else ("FIELD NOTES" if seen else "UNDISCOVERED"))
 	var visible_indices := _bestiary_visible_indices()
@@ -4198,7 +4201,9 @@ func _update_bestiary_portrait_animation() -> void:
 		journal_bestiary_portrait.modulate = Color(pulse, pulse, pulse, 1.0)
 	else:
 		frame = 0
-	journal_bestiary_portrait.region_rect = Rect2(frame * 64, 0, 64, 64)
+	var current_frame_texture := journal_bestiary_portrait.texture as AtlasTexture
+	if current_frame_texture != null:
+		current_frame_texture.region = Rect2(frame * 64, 0, 64, 64)
 
 func _update_bestiary_journal() -> void:
 	_sync_bestiary_trophies()
