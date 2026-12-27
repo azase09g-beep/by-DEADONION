@@ -4,7 +4,7 @@ The Windows workflow first exports and validates the self-contained x64 game, th
 
 ## Installer behavior
 - Installs per-user under `%LOCALAPPDATA%\\Programs\\DEADONION`; administrator rights are not required.
-- Adds a Start Menu shortcut and offers an optional Desktop shortcut.
+- Adds a Start Menu shortcut and creates a Desktop shortcut by default; the shortcut task can be deselected in setup.
 - Offers to launch the game after setup.
 - Windows' standard Apps / Installed apps uninstaller removes the installed program and shortcuts.
 - It deliberately does not delete Godot's `user://` data in the user's AppData profile. Settings and save slots therefore survive uninstall/reinstall.
