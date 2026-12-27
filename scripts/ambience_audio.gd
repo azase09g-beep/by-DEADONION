@@ -388,13 +388,13 @@ func _process(delta: float) -> void:
 		var secret_vow_tone := sin(phase * 1.57) * 0.0017 if ending_variant == "secret" and theme_room == 8 else 0.0
 		var cinematic_harmony := 0.0
 		if ending_scene_phase > 0:
-			var scene_root := [1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0][ending_scene_phase]
+			var scene_root: float = [1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0][clampi(ending_scene_phase, 0, 6)]
 			var ending_scale := 1.0 if ending_variant == "dawn" else (1.18 if ending_variant == "release" else 1.42)
 			cinematic_harmony = sin(phase * scene_root * ending_scale) * 0.0022 + sin(phase * scene_root * ending_scale * 1.5) * 0.0013
 		var arena_tone := 0.0
 		if theme_room >= 15 and theme_room <= 17:
-			var arena_root := THEME_ROOTS[theme_room]
-			var arena_fifth := THEME_FIFTHS[theme_room]
+			var arena_root: float = float(THEME_ROOTS[theme_room])
+			var arena_fifth: float = float(THEME_FIFTHS[theme_room])
 			arena_tone = sin(note_phase * 0.31) * 0.006 + sin(phase * arena_root / 55.0) * 0.008 + sin(phase * arena_fifth / 55.0) * 0.004
 		var afterglow_tone := (sin(note_phase * 0.18) + sin(note_phase * 0.27)) * 0.003 if theme_room == 10 else 0.0
 		var guardian_ascension_tone := (sin(phase * 0.37) * 0.009 + sin(phase * 0.56) * 0.006 + sin(phase * 0.83) * 0.003) if guardian_ascension_enabled else 0.0
