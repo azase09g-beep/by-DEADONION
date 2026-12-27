@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Static coverage for graphics profiles and Isaac-style PC input separation."""
+from pathlib import Path
+import re
+
+root = Path(__file__).resolve().parents[1]
+main = (root / "scripts/main.gd").read_text(encoding="utf-8")
+settings = (root / "scripts/settings_manager.gd").read_text(encoding="utf-8")
+project = (root / "project.godot").read_text(encoding="utf-8")
+workflow = (root / ".github/workflows/godot-validation.yml").read_text(encoding="utf-8")
+
+for profile in ("LOW", "MEDIUM", "HIGH"):
+    assert f'"{profile}": {{' in settings, f"missing graphics profile: {profile}"
+for field in ("redraw_interval", "room_motes", "fog_layers", "dust_motes", "root_count",
+              "mushroom_count", "waterfall_count", "drops_per_waterfall",
+              "reflection_count", "glow_strength"):
+    assert field in settings, f"quality profile missing {field}"
+assert "user://deadonion_settings.cfg" in settings
+assert 'config.set_value("graphics", "quality", quality)' in settings
+assert 'config.set_value("controls", "bindings", bindings)' in settings
+assert "func apply_bindings()" in settings and "InputMap.action_add_event" in settings
+
+# All movement defaults are WASD only; arrows have their own aiming actions.
+move_blocks = re.findall(r"(?ms)^(move_(?:up|down|left|right))=\{(.*?)^\}", project)
+assert len(move_blocks) == 4, "project.godot must define four movement actions"
+for action, body in move_blocks:
+    assert "physical_keycode" in body, f"{action} missing keyboard event"
+    assert not any(code in body for code in ("4194311", "4194313", "4194320", "4194322")), f"{action} must not consume arrow keys"
+for action in ("aim_up", "aim_down", "aim_left", "aim_right", "ability_cycle", "pause", "drop_item", "fullscreen_toggle"):
+    assert f'"{action}"' in settings, f"missing PC action {action}"
+
+for required in ("_build_settings_panel()", "_open_settings()", "_close_settings()",
+                 "settings_manager.get_quality_profile()", "aim_direction",
+                 "Input.is_action_just_pressed(\"ability_cycle\")",
+                 "Input.is_action_just_pressed(\"fullscreen_toggle\")"):
+    assert required in main, f"main integration missing: {required}"
+
+environment_start = main.index("func _draw_environmental_motion()")
+environment_end = main.find("\nfunc ", environment_start + 8)
+environment = main[environment_start:environment_end]
+for count_name in ("fog_layers", "dust_motes", "root_count", "mushroom_count",
+                   "waterfall_count", "drops_per_waterfall", "reflection_count"):
+    assert count_name in environment, f"environment quality does not scale {count_name}"
+assert "glow_strength" in main, "quality must scale glow strength"
+assert "settings_manager.get_quality_profile()" in main
+
+for maximum in (4, 18, 5, 5, 2, 6, 9):
+    assert re.search(rf"range\({maximum}\)", environment), f"missing bounded maximum loop {maximum}"
+assert "ambient_redraw_accumulator >= redraw_interval" in main
+assert "settings_controls_smoke.gd" in workflow
+assert "settings_controls_validation.py" in workflow
+print("Graphics profiles: LOW / MEDIUM / HIGH")
+print("Environment budgets: bounded and profile-driven")
+print("PC input: movement and directional aiming are separated")
+print("Settings: persistent quality and key bindings")
