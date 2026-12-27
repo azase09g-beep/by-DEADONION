@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240" shape-rendering="crispEdges">
+<rect width="480" height="240" fill="#211a12"/>
+<path d="M0 0H480V240H0Z" fill="none" stroke="#80613a" stroke-width="8"/>
+<g opacity=".55" fill="#80613a"><rect x="24" y="24" width="6" height="6"/><rect x="42" y="36" width="4" height="4"/><rect x="444" y="30" width="6" height="6"/><rect x="420" y="46" width="4" height="4"/><rect x="36" y="202" width="5" height="5"/><rect x="438" y="198" width="5" height="5"/></g>
+
+<polygon points="240,44 402,123 240,211 78,123" fill="#4a3925" stroke="#e6c77e" stroke-width="4"/>
+<polygon points="78 123 240 211 240 232 78 144" fill="#2b2119"/><polygon points="240 211 402 123 402 144 240 232" fill="#382a1d"/>
+<path d="M95 123L240 200 385 123M132 104L240 162 348 104M174 84L240 119 306 84" fill="none" stroke="#987744" stroke-width="3"/>
+<g fill="#8a693b" stroke="#e2c47a" stroke-width="3"><path d="M112 118V52H132V118Z"/><path d="M348 118V52H368V118Z"/><path d="M103 52H141L132 39H112Z"/><path d="M339 52H377L368 39H348Z"/></g>
+<g fill="#d9b866" stroke="#f6e5ad" stroke-width="2"><path d="M202 123L211 79 231 111 240 70 249 111 269 79 278 123Z"/><rect x="202" y="123" width="76" height="13"/></g>
+<g fill="#fff0b8"><rect x="208" y="91" width="8" height="8"/><rect x="236" y="80" width="8" height="8"/><rect x="264" y="91" width="8" height="8"/></g>
+<g fill="#b58a4e"><rect x="170" y="145" width="12" height="20"/><rect x="298" y="145" width="12" height="20"/><rect x="228" y="150" width="24" height="28"/></g>
+<path d="M240 20L248 35 265 38 252 50 255 67 240 58 225 67 228 50 215 38 232 35Z" fill="#f4dfa1" stroke="#fff1c8" stroke-width="2"/>
+<rect x="10" y="10" width="460" height="220" fill="none" stroke="#d1aa62" stroke-width="2"/>
+<rect x="12" y="12" width="456" height="25" fill="#211a12" opacity=".9"/>
+<text x="240" y="29" text-anchor="middle" fill="#f2dfa5" font-family="monospace" font-size="13" font-weight="bold" letter-spacing="3">CROWN ROOM</text>
+<text x="240" y="225" text-anchor="middle" fill="#b68b49" font-family="monospace" font-size="9" letter-spacing="2">TEN NAMES REMEMBERED</text>
+</svg>
