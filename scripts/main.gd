@@ -797,17 +797,17 @@ func _build_bestiary_gallery(parent: Control) -> void:
 	bestiary_gallery_panel.add_theme_stylebox_override("panel", _button_style(Color("#100d18")))
 	parent.add_child(bestiary_gallery_panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 3)
+	box.add_theme_constant_override("separation", 1)
 	bestiary_gallery_panel.add_child(box)
 	var heading := Label.new()
 	heading.text = "DEADONION · THE LIVING MUSEUM"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	heading.add_theme_font_size_override("font_size", 13)
+	heading.add_theme_font_size_override("font_size", 10)
 	heading.add_theme_color_override("font_color", Color("#e8d4b8"))
 	box.add_child(heading)
 	bestiary_gallery_title = Label.new()
 	bestiary_gallery_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bestiary_gallery_title.add_theme_font_size_override("font_size", 10)
+	bestiary_gallery_title.add_theme_font_size_override("font_size", 8)
 	bestiary_gallery_title.add_theme_color_override("font_color", Color("#d6b8dc"))
 	box.add_child(bestiary_gallery_title)
 	var halls := HBoxContainer.new()
@@ -818,6 +818,7 @@ func _build_bestiary_gallery(parent: Control) -> void:
 		var hall_button := Button.new()
 		hall_button.text = hall_names[hall_index]
 		hall_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hall_button.custom_minimum_size = Vector2(0, 16)
 		hall_button.add_theme_font_size_override("font_size", 7)
 		hall_button.pressed.connect(_museum_select_hall.bind(hall_index))
 		halls.add_child(hall_button)
@@ -845,34 +846,35 @@ func _build_bestiary_gallery(parent: Control) -> void:
 	side.add_theme_constant_override("separation", 2)
 	content.add_child(side)
 	bestiary_gallery_details = Label.new()
-	bestiary_gallery_details.custom_minimum_size = Vector2(146, 44)
+	bestiary_gallery_details.custom_minimum_size = Vector2(146, 28)
 	bestiary_gallery_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bestiary_gallery_details.add_theme_font_size_override("font_size", 8)
 	bestiary_gallery_details.add_theme_color_override("font_color", Color("#cfc2d7"))
 	side.add_child(bestiary_gallery_details)
 	museum_trophy_icon = TextureRect.new()
-	museum_trophy_icon.custom_minimum_size = Vector2(28, 22)
+	museum_trophy_icon.custom_minimum_size = Vector2(24, 16)
 	museum_trophy_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	museum_trophy_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	museum_trophy_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	museum_trophy_icon.texture = load("res://assets/bestiary/museum_trophy.svg") as Texture2D
 	side.add_child(museum_trophy_icon)
 	museum_hall_status = Label.new()
-	museum_hall_status.add_theme_font_size_override("font_size", 7)
+	museum_hall_status.add_theme_font_size_override("font_size", 6)
 	museum_hall_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side.add_child(museum_hall_status)
 	bestiary_gallery_status = Label.new()
-	bestiary_gallery_status.add_theme_font_size_override("font_size", 8)
+	bestiary_gallery_status.add_theme_font_size_override("font_size", 6)
 	bestiary_gallery_status.add_theme_color_override("font_color", Color("#d9bd8c"))
 	side.add_child(bestiary_gallery_status)
 	var zoom_label := Label.new()
 	zoom_label.text = "PORTRAIT SCALE"
-	zoom_label.add_theme_font_size_override("font_size", 7)
+	zoom_label.add_theme_font_size_override("font_size", 6)
 	side.add_child(zoom_label)
 	bestiary_gallery_zoom = HSlider.new()
 	bestiary_gallery_zoom.min_value = 0.75
 	bestiary_gallery_zoom.max_value = 2.4
 	bestiary_gallery_zoom.step = 0.05
+	bestiary_gallery_zoom.custom_minimum_size = Vector2(0, 12)
 	bestiary_gallery_zoom.value = 1.0
 	bestiary_gallery_zoom.value_changed.connect(_set_bestiary_gallery_zoom)
 	side.add_child(bestiary_gallery_zoom)
@@ -881,21 +883,25 @@ func _build_bestiary_gallery(parent: Control) -> void:
 	box.add_child(nav)
 	var previous_creature := Button.new()
 	previous_creature.text = "◀ CREATURE"
+	previous_creature.custom_minimum_size = Vector2(0, 17)
 	previous_creature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	previous_creature.pressed.connect(_gallery_previous_creature)
 	nav.add_child(previous_creature)
 	var previous_frame := Button.new()
 	previous_frame.text = "PREV FRAME"
+	previous_frame.custom_minimum_size = Vector2(0, 17)
 	previous_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	previous_frame.pressed.connect(_gallery_previous_frame)
 	nav.add_child(previous_frame)
 	var next_frame := Button.new()
 	next_frame.text = "NEXT FRAME"
+	next_frame.custom_minimum_size = Vector2(0, 17)
 	next_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	next_frame.pressed.connect(_gallery_next_frame)
 	nav.add_child(next_frame)
 	var next_creature := Button.new()
 	next_creature.text = "CREATURE ▶"
+	next_creature.custom_minimum_size = Vector2(0, 17)
 	next_creature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	next_creature.pressed.connect(_gallery_next_creature)
 	nav.add_child(next_creature)
@@ -910,17 +916,18 @@ func _build_bestiary_gallery(parent: Control) -> void:
 		var history_button := Button.new()
 		history_button.text = "SLOT %d" % slot_number
 		history_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		history_button.custom_minimum_size = Vector2(0, 16)
 		history_button.add_theme_font_size_override("font_size", 7)
 		history_button.pressed.connect(_museum_select_history_slot.bind(slot_number))
 		history_row.add_child(history_button)
 		museum_history_buttons.append(history_button)
 	museum_history_status = Label.new()
-	museum_history_status.add_theme_font_size_override("font_size", 7)
+	museum_history_status.add_theme_font_size_override("font_size", 6)
 	museum_history_status.add_theme_color_override("font_color", Color("#b7a9c5"))
 	box.add_child(museum_history_status)
 	var close := Button.new()
 	close.text = "RETURN TO MAIN MENU"
-	close.custom_minimum_size = Vector2(0, 21)
+	close.custom_minimum_size = Vector2(0, 16)
 	close.pressed.connect(_close_bestiary_gallery)
 	box.add_child(close)
 
@@ -939,6 +946,8 @@ func _open_bestiary_gallery() -> void:
 	ambience_audio.call("play_sfx", "bestiary_gallery_open")
 
 func _close_bestiary_gallery() -> void:
+	if is_instance_valid(museum_scene_tween) and museum_scene_tween.is_running():
+		museum_scene_tween.kill()
 	bestiary_gallery_panel.visible = false
 	startup_panel.visible = true
 	_refresh_start_menu()
@@ -1035,15 +1044,15 @@ func _update_museum_exhibition() -> void:
 	if museum_hall_index == 3 and unlocked:
 		bestiary_gallery_title.text = "CROWN OF TEN NAMES · THE FINAL EXHIBIT"
 		bestiary_gallery_details.text = "THE TEN REMEMBERED. The crown room records full discovery in this save slot."
-	if museum_scene_tween and museum_scene_tween.is_running():
+	if is_instance_valid(museum_scene_tween) and museum_scene_tween.is_running():
 		museum_scene_tween.kill()
-	museum_trophy_icon.rotation = 0.0
-	museum_scene_tween = create_tween().set_loops()
-	museum_scene_tween.tween_property(museum_trophy_icon, "rotation", 0.12, 0.5)
-	museum_scene_tween.tween_property(museum_trophy_icon, "rotation", -0.12, 1.0)
-	museum_scene_tween.tween_property(museum_trophy_icon, "rotation", 0.0, 0.5)
 	if is_instance_valid(museum_trophy_icon):
+		museum_trophy_icon.rotation = 0.0
 		museum_trophy_icon.modulate = Color("#e6c27a") if _bestiary_gallery_defeated(bestiary_gallery_index) else Color("#554b5d")
+		museum_scene_tween = create_tween().set_loops()
+		museum_scene_tween.tween_property(museum_trophy_icon, "rotation", 0.12, 0.5)
+		museum_scene_tween.tween_property(museum_trophy_icon, "rotation", -0.12, 1.0)
+		museum_scene_tween.tween_property(museum_trophy_icon, "rotation", 0.0, 0.5)
 
 func _museum_select_history_slot(slot_number: int) -> void:
 	museum_history_slot = clampi(slot_number, 1, InventoryScript.SAVE_SLOT_COUNT)
