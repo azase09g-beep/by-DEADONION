@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="240" viewBox="0 0 480 240" shape-rendering="crispEdges">
+<rect width="480" height="240" fill="#211520"/>
+<path d="M0 0H480V240H0Z" fill="none" stroke="#7d3e50" stroke-width="8"/>
+<g opacity=".55" fill="#7d3e50"><rect x="24" y="24" width="6" height="6"/><rect x="42" y="36" width="4" height="4"/><rect x="444" y="30" width="6" height="6"/><rect x="420" y="46" width="4" height="4"/><rect x="36" y="202" width="5" height="5"/><rect x="438" y="198" width="5" height="5"/></g>
+
+<polygon points="240,48 390,122 240,204 90,122" fill="#442b40" stroke="#d19a9e" stroke-width="3"/>
+<polygon points="90,122 240,204 240,226 90,144" fill="#281b2b"/><polygon points="240,204 390,122 390,144 240,226" fill="#352136"/>
+<path d="M112 123L240 191 368 123M140 109L240 162 340 109M175 92L240 126 305 92" fill="none" stroke="#8f596c" stroke-width="3"/>
+<g fill="#74445c" stroke="#d29a9e" stroke-width="3"><path d="M125 116V60H145V116Z"/><path d="M335 116V60H355V116Z"/><path d="M115 60H155L145 48H125Z"/><path d="M325 60H365L355 48H335Z"/></g>
+<g fill="#e6c28a" stroke="#f0d7a4" stroke-width="2"><polygon points="180,128 205,116 230,128 205,141"/><polygon points="240,100 270,116 240,132 210,116"/><polygon points="275,128 300,116 325,128 300,141"/></g>
+<g fill="#bd7d85"><path d="M195 111L205 75 216 111Z"/><path d="M229 94L240 58 251 94Z"/><path d="M264 111L275 75 286 111Z"/></g>
+<g fill="#f3d9a1"><rect x="235" y="76" width="10" height="24"/><rect x="231" y="68" width="18" height="8"/></g>
+<path d="M215 142L240 155 265 142" stroke="#f2d5a1" stroke-width="3" fill="none"/>
+<rect x="10" y="10" width="460" height="220" fill="none" stroke="#c17c83" stroke-width="2"/>
+<rect x="12" y="12" width="456" height="25" fill="#211520" opacity=".9"/>
+<text x="240" y="29" text-anchor="middle" fill="#e5bd8c" font-family="monospace" font-size="13" font-weight="bold" letter-spacing="3">BOSS WING</text>
+<text x="240" y="225" text-anchor="middle" fill="#a55d79" font-family="monospace" font-size="9" letter-spacing="2">THREE SEALED ARENAS</text>
+</svg>
