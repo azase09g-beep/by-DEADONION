@@ -212,6 +212,8 @@ func _ready() -> void:
 	ambience_audio = load("res://scripts/ambience_audio.gd").new()
 	add_child(ambience_audio)
 	ambience_audio.call("set_room_theme", room_index)
+	if room_index == 21:
+		ambience_audio.call("play_secret_gallery_theme", 4)
 	ambience_audio.call("set_sixth_light", room_index == 14)
 	if room_index == 21:
 		ambience_audio.call("play_secret_gallery_theme", 4)
@@ -3086,14 +3088,17 @@ func _close_ending_gallery() -> void:
 	ending_gallery_panel.visible = false
 	if is_instance_valid(ambience_audio):
 		ambience_audio.call("stop_secret_gallery_theme")
-		ambience_audio.call("set_room_theme", room_index)
+		if room_index == 21:
+			ambience_audio.call("play_secret_gallery_theme", 4)
+		else:
+			ambience_audio.call("set_room_theme", room_index)
 	if is_instance_valid(player):
 		player.set_physics_process(ending_gallery_restore_player)
 	ending_gallery_restore_player = false
 	_update_journal_ui()
 
 func _select_secret_ending(index: int) -> void:
-	ending_gallery_selected = clampi(index, 0, 3)
+	ending_gallery_selected = clampi(index, 0, 4)
 	_refresh_ending_gallery_ui()
 
 func _refresh_ending_gallery_ui() -> void:
