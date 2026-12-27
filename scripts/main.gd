@@ -4783,12 +4783,6 @@ func _draw_puzzles() -> void:
 	if room_index == 9:
 		if inventory_manager.has_quest_flag("rootbound_ending_complete"):
 			_draw_interactive_sprite(4, Vector2(320, 220), Vector2(52, 52), true, 0.2)
-	elif room_index == 8:
-		var keeper_progress := int(inventory_manager.puzzle_states.get("rootkeeper_trial", 0))
-		for i in range(5):
-			var keeper_point := Vector2(160 + i * 80, 210)
-			var lit := inventory_manager.has_quest_flag("rootkeeper_trial_solved") or i < keeper_progress
-			_draw_interactive_sprite(1, keeper_point, Vector2(34, 38), lit, float(i))
 	elif room_index == 7:
 		var final_progress := int(inventory_manager.puzzle_states.get("rootbound_final_chord", 0))
 		for i in range(3):
@@ -5031,10 +5025,21 @@ func _draw_finale_mage_emote() -> void:
 	draw_rect(Rect2(p.x - 2, p.y - 23, 4, 4), Color("#fff0c2"))
 
 func _draw_keeper_wake() -> void:
-	# The bespoke keeper and seals use crisp pixel-art assets; interaction geometry is unchanged.
+	# Keep the Rootkeeper's established character silhouette; only its puzzle seals use the new atlas.
 	var bob := sin(ambient_clock * 1.2) * 2.0
-	_draw_pixel_light(Vector2(320, 138 + bob), Color("#c7b5dd"), 0.45, 48.0)
-	_draw_interactive_sprite(3, Vector2(320, 142 + bob), Vector2(64, 72), true, 0.4)
+	draw_circle(Vector2(320, 138 + bob), 34.0 + sin(ambient_clock * 1.6) * 2.0, Color(0.72, 0.66, 0.88, 0.10))
+	draw_rect(Rect2(302, 112 + bob, 36, 44), Color("#3b344e"))
+	draw_rect(Rect2(296, 122 + bob, 48, 40), Color("#51465f"))
+	draw_rect(Rect2(306, 98 + bob, 28, 28), Color("#8c829b"))
+	draw_rect(Rect2(310, 108 + bob, 5, 4), Color("#e8d9b7"))
+	draw_rect(Rect2(325, 108 + bob, 5, 4), Color("#e8d9b7"))
+	draw_rect(Rect2(312, 120 + bob, 16, 3), Color("#302b3c"))
+	draw_rect(Rect2(290, 156 + bob, 60, 18), Color("#292638"))
+	draw_rect(Rect2(284, 170 + bob, 72, 7), Color("#7d718d"))
+	for i in range(5):
+		var ray_angle := ambient_clock * 0.25 + float(i) * TAU / 5.0
+		var ray_point := Vector2(320, 136 + bob) + Vector2(cos(ray_angle), sin(ray_angle)) * 45.0
+		draw_rect(Rect2(ray_point, Vector2(3, 3)), Color("#e6d5a9"))
 	var trial_progress := int(inventory_manager.puzzle_states.get("rootkeeper_trial", 0))
 	var seal_points := [Vector2(160, 210), Vector2(240, 210), Vector2(320, 210), Vector2(400, 210), Vector2(480, 210)]
 	for i in range(seal_points.size()):
@@ -6542,7 +6547,7 @@ func _draw_pixel_light(center: Vector2, tint: Color, strength: float, radius: fl
 
 func _draw_runes() -> void:
 	for index in range(2):
-		var point: Vector2 = [Vector2(136, 218), Vector2(520, 226)][index]
+		var point: Vector2 = [Vector2(128, 218), Vector2(512, 226)][index]
 		_draw_interactive_sprite(0, point, Vector2(28, 30), inventory_manager.secret_unlocked, float(index))
 func _draw_second_room() -> void:
 	# Room 1 now uses its dedicated atlas pillars and floor; no placeholder bars remain.
