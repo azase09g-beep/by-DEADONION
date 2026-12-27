@@ -44,6 +44,12 @@ jobs:
           set -euxo pipefail
           python3 tests/settings_controls_validation.py
 
+      - name: Validate bestiary portraits, phases, attacks and origin records
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python3 tests/bestiary_validation.py
+
       - name: Import resources and validate GDScript
         shell: bash
         run: |
@@ -59,6 +65,13 @@ jobs:
           set -euxo pipefail
           timeout 25s godot --headless --path . --script res://tests/settings_controls_smoke.gd 2>&1 | tee /tmp/godot-settings.log
           if grep -E "SCRIPT ERROR:|ERROR:|SETTINGS TEST:" /tmp/godot-settings.log; then exit 1; fi
+
+      - name: Test bestiary discovery and origin persistence in all three save slots
+        shell: bash
+        run: |
+          set -euxo pipefail
+          timeout 25s godot --headless --path . --script res://tests/bestiary_save_slots_smoke.gd 2>&1 | tee /tmp/godot-bestiary-slots.log
+          if grep -E "SCRIPT ERROR:|ERROR:|BESTIARY SLOT TEST:" /tmp/godot-bestiary-slots.log; then exit 1; fi
 
       - name: Test transitions through all 22 rooms
         shell: bash
