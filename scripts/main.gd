@@ -4419,6 +4419,16 @@ func _complete_post_arena_trial(chamber_id: int) -> void:
 	if not inventory_manager.has_quest_flag("post_arena_trial_" + str(chamber_id)):
 		message_label.text = "Three runes must answer in the correct order first."
 		return
+	var pending_boss_reward_key := "secret_boss_reward_pending_" + str(chamber_id)
+	var pending_boss_reward := str(inventory_manager.puzzle_states.get(pending_boss_reward_key, ""))
+	if not pending_boss_reward.is_empty() and inventory_manager.add_item(pending_boss_reward):
+		inventory_manager.puzzle_states.erase(pending_boss_reward_key)
+		inventory_manager.record_event("secret_boss_reward_" + pending_boss_reward, "Claimed the secret boss relic: " + inventory_manager.item_name(pending_boss_reward) + ".")
+		message_label.text = "SECRET RELIC CLAIMED · " + inventory_manager.item_name(pending_boss_reward)
+		ambience_audio.call("play_sfx", "rare_reward")
+		_update_inventory_ui()
+		inventory_manager.save_game()
+		return
 	var reward := _post_arena_reward_id(chamber_id)
 	if inventory_manager.has_item(reward):
 		message_label.text = "This chamber's relic is already in your satchel."
@@ -4524,7 +4534,8 @@ func _damage_secret_arena_boss(relic_id: String) -> void:
 			message_label.text = "SECRET VICTORY · " + inventory_manager.item_name(reward)
 		else:
 			inventory_manager.puzzle_states["secret_boss_reward_pending_" + str(room_index)] = reward
-			message_label.text = "SECRET VICTORY — make room and return for the relic."
+			inventory_manager.record_event("secret_boss_reward_pending_" + reward, "Secret victory recorded. The exclusive relic waits at the memory seal until the satchel has room.")
+			message_label.text = "SECRET VICTORY — make room and return to the memory seal for the relic."
 		ambience_audio.call("play_sfx", "rare_reward")
 	else:
 		message_label.text = str(_secret_boss_names()[_secret_boss_index()]) + " · PHASE %d · %d / 12" % [_secret_boss_phase(), hp]
