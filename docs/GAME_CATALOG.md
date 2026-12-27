@@ -381,3 +381,8 @@
 - `museum_trophy.svg`
 
 Новые звуковые ключи: `bestiary_museum_common`, `bestiary_museum_boss`, `bestiary_museum_secret`, `bestiary_museum_crown`.
+
+
+### Уникальные модели трофеев
+
+В витрине отображается отдельная пиксельная модель трофея каждого босса: Root Sigil, Abbess Mirror Shard, Seraph Star, Warden Thorn, Choir Prism, Nullstar Seal и Afterglow Crest. Модель меняется вместе с выбранной записью и покачивается в циклической анимации. Crown Room имеет отдельный финальный экспонат с короной Ten Names; он доступен при открытии отметки 100%, даже если сама награда пока ожидает свободную ячейку инвентаря.
