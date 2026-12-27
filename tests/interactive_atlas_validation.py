@@ -80,6 +80,12 @@ assert "add_child(player)" in player_builder, "player must remain a child render
 assert "for fog_index in range(3):" in environment and "for dust_index in range(8):" in environment
 assert "if root_rooms.has(room_index)" in environment and "if mushroom_rooms.has(room_index)" in environment
 assert "if waterfall_rooms.has(room_index)" in environment and "if reflection_rooms.has(room_index)" in environment
+# Each requested environment effect must expose a deterministic four-frame state.
+for frame_name in ("fog_frame", "root_frame", "mushroom_frame", "water_frame", "drop_frame", "reflection_frame"):
+    assert frame_name in environment, f"missing stepped animation state: {frame_name}"
+assert "animation_tick := int(floor(ambient_clock * 6.0))" in environment
+assert "roundf(fog_x)" in environment and "roundf(dust_x)" in environment
+assert "draw_rect(" in environment and "draw_line(" in environment
 
 
 # Environmental animation budget: bounded draw operations, no gameplay mutation.
