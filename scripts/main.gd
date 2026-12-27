@@ -81,6 +81,10 @@ var arena_boss_target := Vector2.ZERO
 var arena_boss_animation := 0.0
 var arena_boss_intro := 0.0
 var arena_boss_pattern_index := 0
+var arena_boss_flawless := true
+var arena_boss_cinematic_time := 0.0
+var arena_boss_cinematic_kind := ""
+var arena_boss_secret_phase_seen := false
 var hostile_death_effects: Array[Dictionary] = []
 var rare_reward_cinematic_time := 0.0
 var rare_reward_cinematic_name := ""
@@ -783,6 +787,7 @@ func _process(delta: float) -> void:
 	_process_pending_rare_rewards()
 	rare_reward_cinematic_time = maxf(0.0, rare_reward_cinematic_time - delta)
 	guardian_intro_time = maxf(0.0, guardian_intro_time - delta)
+	arena_boss_cinematic_time = maxf(0.0, arena_boss_cinematic_time - delta)
 	if guardian_ascension_cinematic_time > 0.0:
 		guardian_ascension_cinematic_time = maxf(0.0, guardian_ascension_cinematic_time - delta)
 		queue_redraw()
@@ -2185,8 +2190,12 @@ func _change_room(target_room: int) -> void:
 		arena_boss_timer = 4.0
 		arena_boss_pattern_index = 0
 		arena_boss_windup = 0.0
-		arena_boss_intro = 2.4
+		arena_boss_intro = 5.2
 		arena_boss_flash = 0.0
+		arena_boss_flawless = true
+		arena_boss_secret_phase_seen = false
+		arena_boss_cinematic_time = 0.0
+		arena_boss_cinematic_kind = ""
 	inventory_manager.record_event("room_seen_" + str(room_index), "Discovered: " + ROOM_NAMES[room_index] + ".")
 	if room_index >= 11 and room_index <= 13:
 		inventory_manager.mark_ngplus_room_found(room_index)
@@ -4116,6 +4125,8 @@ func _draw_hostile_creatures() -> void:
 func _damage_player(amount: int, reason: String) -> void:
 	if combat_invulnerability > 0.0:
 		return
+	if room_index >= 15 and room_index <= 17 and not inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete"):
+		arena_boss_flawless = false
 	combat_health = maxi(0, combat_health - amount)
 	combat_invulnerability = 1.1
 	message_label.text = reason + "  VITALITY %d/%d" % [combat_health, combat_max_health]
@@ -4220,6 +4231,8 @@ func _arena_boss_max_hp() -> int:
 func _arena_boss_phase() -> int:
 	var hp := _arena_boss_hp()
 	var maximum := _arena_boss_max_hp()
+	if arena_boss_flawless and arena_boss_secret_phase_seen:
+		return 4
 	return 1 if hp > maximum * 2 / 3 else (2 if hp > maximum / 3 else 3)
 
 func _arena_boss_hp() -> int:
@@ -4234,6 +4247,13 @@ func _damage_arena_boss(relic_id: String) -> void:
 		message_label.text = "Move closer to strike the arena keeper."
 		return
 	var hp := maxi(0, _arena_boss_hp() - (2 if relic_id in ["ember_locket", "sealed_relic"] else 1))
+	if arena_boss_flawless and hp <= 2 and not arena_boss_secret_phase_seen:
+		arena_boss_secret_phase_seen = true
+		arena_boss_cinematic_time = 2.8
+		arena_boss_cinematic_kind = "secret_phase"
+		arena_boss_timer = 2.4
+		message_label.text = "THE SEALED ASPECT AWAKENS — SECRET PHASE IV"
+		ambience_audio.call("play_sfx", "secret")
 	inventory_manager.puzzle_states["arena_boss_hp_" + str(room_index)] = hp
 	arena_boss_flash = 0.65
 	arena_boss_timer = minf(arena_boss_timer, 1.0)
@@ -4248,6 +4268,16 @@ func _damage_arena_boss(relic_id: String) -> void:
 		else:
 			inventory_manager.record_event("arena_reward_pending_" + reward, "Victory recorded. The relic waits at the arena altar until the satchel has room.")
 			message_label.text = "Victory! Make room and claim the relic at the altar."
+		if arena_boss_flawless:
+			var perfect_reward := ["root_crown_essence", "abbess_reflection", "seraph_starheart"][room_index - 15]
+			if inventory_manager.add_item(perfect_reward):
+				inventory_manager.record_event("arena_perfect_reward_" + perfect_reward, "Flawless victory keepsake recovered: " + inventory_manager.item_name(perfect_reward) + ".")
+			else:
+				inventory_manager.puzzle_states["arena_perfect_reward_pending_" + str(room_index)] = perfect_reward
+				inventory_manager.record_event("arena_perfect_reward_pending_" + str(room_index), "Flawless victory earned a second keepsake; it waits at the altar until the satchel has room.")
+			inventory_manager.record_event("arena_perfect_" + str(room_index), "Flawless victory: no arena strike touched the wanderer.")
+		arena_boss_cinematic_time = 6.0
+		arena_boss_cinematic_kind = "finisher"
 		arena_boss_windup = 0.0
 		arena_boss_timer = 999.0
 		ambience_audio.call("play_sfx", "boss_victory")
@@ -4269,16 +4299,16 @@ func _update_arena_boss(delta: float) -> void:
 	elif arena_boss_timer <= 0.0:
 		var phase := _arena_boss_phase()
 		var pattern_sets := [
-			[["root_bloom", "root_lash"], ["root_lash", "seedfall"], ["root_bloom", "seedfall", "root_lash"]],
-			[["mirror_lance", "mirror_split"], ["mirror_split", "shard_rain"], ["mirror_lance", "shard_rain", "mirror_split"]],
-			[["eclipse_wave", "cross"], ["cross", "starfall"], ["eclipse_wave", "starfall", "cross"]]
+			[["root_bloom", "root_lash"], ["root_lash", "seedfall"], ["root_bloom", "seedfall", "root_lash"], ["root_bloom", "seedfall", "root_lash"]],
+			[["mirror_lance", "mirror_split"], ["mirror_split", "shard_rain"], ["mirror_lance", "shard_rain", "mirror_split"], ["mirror_lance", "mirror_split", "shard_rain"]],
+			[["eclipse_wave", "cross"], ["cross", "starfall"], ["eclipse_wave", "starfall", "cross"], ["eclipse_wave", "cross", "starfall"]]
 		]
 		var patterns: Array = pattern_sets[room_index - 15][phase - 1]
 		arena_boss_attack = str(patterns[arena_boss_pattern_index % patterns.size()])
 		arena_boss_pattern_index += 1
 		arena_boss_target = player.global_position
-		arena_boss_windup = 1.25 if room_index == 15 else (1.05 if room_index == 16 else 0.9)
-		arena_boss_timer = 4.6 if room_index == 15 else (3.9 if room_index == 16 else 3.3)
+		arena_boss_windup = (0.72 if phase == 4 else (1.25 if room_index == 15 else (1.05 if room_index == 16 else 0.9)))
+		arena_boss_timer = (2.65 if phase == 4 else (4.6 if room_index == 15 else (3.9 if room_index == 16 else 3.3)))
 		message_label.text = _arena_boss_name() + " prepares " + arena_boss_attack.to_upper() + " — evade!"
 
 func _resolve_arena_boss_attack() -> void:
@@ -4364,9 +4394,20 @@ func _draw_arena_boss() -> void:
 		draw_rect(Rect2(244 + bar * 15, 286, 12, 5), accent if bar < hp else Color("#45313f"))
 	draw_string(ThemeDB.fallback_font, Vector2(224, 318), "SEAL BROKEN · NEXT ARENA OPEN" if complete else "CAST DURING RECOVERY · DODGE TELEGRAPHS", HORIZONTAL_ALIGNMENT_CENTER, 192, 8, Color("#c7b9c9"))
 	if arena_boss_intro > 0.0:
-		var alpha := minf(1.0, arena_boss_intro)
-		draw_rect(Rect2(0, 48, 640, 312), Color(0.02, 0.015, 0.03, alpha * 0.48))
-		draw_string(ThemeDB.fallback_font, Vector2(220, 190), titles[index], HORIZONTAL_ALIGNMENT_CENTER, 200, 16, Color(1.0, 0.92, 0.88, alpha))
+		var alpha := minf(1.0, arena_boss_intro / 2.4)
+		draw_rect(Rect2(0, 48, 640, 312), Color(0.02, 0.015, 0.03, alpha * 0.76))
+		var intro_lines := ["THE ROOTS REMEMBER YOUR NAME", "EVERY REFLECTION HAS A LAST FACE", "THE SKY CLOSES ITS FINAL EYE"]
+		draw_string(ThemeDB.fallback_font, Vector2(180, 174), intro_lines[index], HORIZONTAL_ALIGNMENT_CENTER, 280, 10, Color(accent, alpha))
+		draw_string(ThemeDB.fallback_font, Vector2(220, 198), titles[index], HORIZONTAL_ALIGNMENT_CENTER, 200, 16, Color(1.0, 0.92, 0.88, alpha))
+	if arena_boss_cinematic_time > 0.0:
+		var cinematic_alpha := minf(1.0, arena_boss_cinematic_time / 1.2)
+		draw_rect(Rect2(0, 48, 640, 312), Color(0.015, 0.01, 0.025, cinematic_alpha * 0.78))
+		var caption := "THE CROWN RETURNS TO THE ROOT" if index == 0 else ("THE LAST REFLECTION FALLS SILENT" if index == 1 else "THE NIGHT OPENS INTO DAWN")
+		if arena_boss_cinematic_kind == "secret_phase":
+			caption = "THE SEALED ASPECT AWAKENS · PHASE IV"
+		elif arena_boss_flawless and arena_boss_cinematic_kind == "finisher":
+			caption = "FLAWLESS · THE ARENA REMEMBERS"
+		draw_string(ThemeDB.fallback_font, Vector2(150, 188), caption, HORIZONTAL_ALIGNMENT_CENTER, 340, 12, Color(accent, cinematic_alpha))
 
 func _draw_arena_boss_attack() -> void:
 	if room_index < 15 or room_index > 17 or inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete"):
