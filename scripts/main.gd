@@ -3549,11 +3549,11 @@ func _record_bestiary_room_discovery() -> void:
 	if room_index == 13:
 		inventory_manager.record_event("bestiary_seen_afterglow_guardian", "A presence answered from the Heart of Afterglow. Its form changes with the remembered sequence.")
 	elif room_index >= 15 and room_index <= 17:
-		var names := ["THE ROOT-CROWNED", "THE MIRROR ABBESS", "THE ECLIPSE SERAPH"]
-		inventory_manager.record_event("bestiary_seen_arena_" + str(room_index), "First encounter recorded: " + names[room_index - 15] + " in " + ROOM_NAMES[room_index] + ".")
+		var arena_names := ["THE ROOT-CROWNED", "THE MIRROR ABBESS", "THE ECLIPSE SERAPH"]
+		inventory_manager.record_event("bestiary_seen_arena_" + str(room_index), "First encounter recorded: " + arena_names[room_index - 15] + " in " + ROOM_NAMES[room_index] + ".")
 	elif room_index >= 18 and room_index <= 20:
-		var names := ["CROWNROOT WARDEN", "GLASS CHOIR MATRON", "NULLSTAR ARCHON"]
-		inventory_manager.record_event("bestiary_seen_secret_" + str(room_index), "First encounter recorded: " + names[room_index - 18] + " in " + ROOM_NAMES[room_index] + ".")
+		var secret_names := ["CROWNROOT WARDEN", "GLASS CHOIR MATRON", "NULLSTAR ARCHON"]
+		inventory_manager.record_event("bestiary_seen_secret_" + str(room_index), "First encounter recorded: " + secret_names[room_index - 18] + " in " + ROOM_NAMES[room_index] + ".")
 
 func _update_bestiary_journal() -> void:
 	var lines := PackedStringArray()
