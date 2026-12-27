@@ -14,6 +14,9 @@ const ITEMS := {
 	"root_crown_essence": {"name": "Crownroot Essence", "description": "A flawless echo of the Root-Crowned, still warm with spring light.", "kind": "charm", "effect": "Perfect arena keepsake: the first relic cast after entering an arena briefly strengthens its effect."},
 	"abbess_reflection": {"name": "The Abbess’s True Reflection", "description": "A reflection that remained whole through every fracture.", "kind": "focus", "effect": "Perfect arena keepsake: reveals a hidden glimmer after a successful dodge."},
 	"seraph_starheart": {"name": "Seraph Starheart", "description": "A quiet star sealed at the heart of the eclipse.", "kind": "cloak", "effect": "Perfect arena keepsake: grants a brief veil after leaving an arena victorious."},
+	"crownroot_tear": {"name": "Crownroot Tear", "description": "A living drop of amber sap, found in the hidden chamber beyond the Root-Crowned.", "kind": "charm", "effect": "Rare post-arena relic: a quiet pulse strengthens the bearer after a flawless strike."},
+	"abbess_mirrorheart": {"name": "Abbess Mirrorheart", "description": "A clear heart of mirrored glass that keeps one unbroken reflection.", "kind": "focus", "effect": "Rare post-arena relic: reveals a brief glimmer after a successful dodge."},
+	"seraph_choir_ember": {"name": "Seraph Choir Ember", "description": "A warm ember carrying the last note of the Eclipse Seraph’s choir.", "kind": "cloak", "effect": "Rare post-arena relic: leaves a short veil of starlight after an ability."},
 	"sealed_relic": {"name": "Sealed Relic", "description": "A violet seal hums softly. It steadies nearby runes.", "kind": "focus", "effect": "Passive: +8% movement. Active: Seal Unbound reveals inscriptions."},
 	"ash_coin": {"name": "Ashen Coin", "description": "A coin warmed by a forgotten ember.", "kind": "charm", "effect": "Passive: +5% movement. Active: Coinsong marks hidden treasure."},
 	"moon_shard": {"name": "Moon Shard", "description": "A pale crystal that catches absent moonlight.", "kind": "focus", "effect": "Passive: +8% movement. Active: Moon Echo outlines creatures."},
@@ -78,7 +81,7 @@ func load_game(slot: int = 1) -> void:
 	opened_chests.clear()
 	for chest_id in config.get_value("world", "opened_chests", PackedStringArray()):
 		opened_chests.append(str(chest_id))
-	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 17)
+	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 20)
 	puzzle_states = config.get_value("world", "puzzle_states", {"echo_gallery": 0, "rain_archive": 0})
 	altar_used = bool(config.get_value("world", "altar_used", false))
 	secret_unlocked = bool(config.get_value("world", "secret_unlocked", false)) or items.has("root_key")
