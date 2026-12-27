@@ -87,6 +87,14 @@ var secret_boss_pattern_index := 0
 var secret_boss_attack := "crown_bloom"
 var secret_boss_target := Vector2.ZERO
 var secret_boss_atlases: Array[Texture2D] = []
+var secret_boss_intro_time := 0.0
+var secret_boss_intro_elapsed := 0.0
+var secret_boss_hit_time := 0.0
+var secret_boss_death_time := 0.0
+var secret_boss_death_elapsed := 0.0
+var secret_boss_finisher_kind := ""
+var secret_boss_ending_caption := ""
+var secret_boss_player_frozen := false
 var arena_boss_timer := 3.8
 var arena_boss_windup := 0.0
 var arena_boss_flash := 0.0
@@ -805,6 +813,21 @@ func _process(delta: float) -> void:
 	if is_instance_valid(startup_layer) and startup_layer.visible:
 		return
 	ambient_clock += delta
+	secret_boss_hit_time = maxf(0.0, secret_boss_hit_time - delta)
+	if secret_boss_intro_time > 0.0:
+		secret_boss_intro_time = maxf(0.0, secret_boss_intro_time - delta)
+		secret_boss_intro_elapsed += delta
+		queue_redraw()
+		if secret_boss_intro_time <= 0.0 and secret_boss_player_frozen and is_instance_valid(player):
+			secret_boss_player_frozen = false
+			player.set_physics_process(true)
+	if secret_boss_death_time > 0.0:
+		secret_boss_death_time = maxf(0.0, secret_boss_death_time - delta)
+		secret_boss_death_elapsed += delta
+		queue_redraw()
+		if secret_boss_death_time <= 0.0 and secret_boss_player_frozen and is_instance_valid(player):
+			secret_boss_player_frozen = false
+			player.set_physics_process(true)
 	_update_hostile_death_effects(delta)
 	_process_pending_rare_rewards()
 	rare_reward_cinematic_time = maxf(0.0, rare_reward_cinematic_time - delta)
@@ -2317,6 +2340,17 @@ func _change_room(target_room: int) -> void:
 		secret_boss_windup = 0.0
 		secret_boss_pattern_index = 0
 		secret_boss_flash = 0.0
+		secret_boss_hit_time = 0.0
+		secret_boss_death_time = 0.0
+		secret_boss_intro_time = 0.0
+		var intro_key := "secret_boss_intro_seen_" + str(room_index)
+		if not inventory_manager.has_quest_flag("secret_boss_" + str(room_index) + "_complete") and not bool(inventory_manager.puzzle_states.get(intro_key, false)):
+			secret_boss_intro_time = 5.2
+			secret_boss_intro_elapsed = 0.0
+			secret_boss_player_frozen = true
+			player.set_physics_process(false)
+			inventory_manager.puzzle_states[intro_key] = true
+			inventory_manager.record_event("secret_boss_intro_" + str(room_index), "Witnessed the awakening of " + str(_secret_boss_names()[room_index - 18]) + ".")
 		inventory_manager.record_event("post_arena_room_" + str(room_index), "Discovered the hidden post-victory chamber: " + ROOM_NAMES[room_index] + ".")
 	else:
 		player.global_position = Vector2(320, 82)
@@ -2905,6 +2939,15 @@ func _update_journal_ui() -> void:
 	lines.append("OBJECTIVES")
 	var goals := [
 		["relic_sealed_relic", "Find the Sealed Relic"],
+		["secret_boss_intro_18", "Witness the Crownroot Warden awaken"],
+		["secret_boss_18_complete", "Defeat the Crownroot Warden"],
+		["secret_ending_crownroot", "Unlock: The Root Remembers"],
+		["secret_boss_intro_19", "Witness the Glass Choir Matron awaken"],
+		["secret_boss_19_complete", "Defeat the Glass Choir Matron"],
+		["secret_ending_glass_choir", "Unlock: The Last True Reflection"],
+		["secret_boss_intro_20", "Witness the Nullstar Archon awaken"],
+		["secret_boss_20_complete", "Defeat the Nullstar Archon"],
+		["secret_ending_nullstar", "Unlock: The Quiet Between Stars"],
 		["altar_awakened", "Awaken the forgotten altar"],
 		["room_seen_1", "Explore the Rootbound Vestibule"],
 		["secret_room_found", "Find the Veiled Reliquary"],
@@ -2974,6 +3017,21 @@ func _update_journal_ui() -> void:
 	for goal in goals:
 		lines.append(("[x] " if inventory_manager.has_quest_flag(str(goal[0])) else "[ ] ") + str(goal[1]))
 	lines.append("")
+	lines.append("")
+	lines.append("SECRET BOSSES · FIELD NOTES")
+	var secret_boss_lore := [
+		["CROWNROOT WARDEN", "Born from the roots beneath the first buried crown. Its thorns defend a memory that was never meant to be owned.", "secret_boss_18_complete"],
+		["GLASS CHOIR MATRON", "A choir of reflections folded into one keeper. Each crystal shard holds a face the chamber tried to forget.", "secret_boss_19_complete"],
+		["NULLSTAR ARCHON", "Last cantor of the starless ring. It guarded the silence between the final star and the first new light.", "secret_boss_20_complete"]
+	]
+	for entry in secret_boss_lore:
+		lines.append(str(entry[0]) + " · " + ("DEFEATED" if inventory_manager.has_quest_flag(str(entry[2])) else "UNRESOLVED"))
+		lines.append(str(entry[1]))
+		lines.append("")
+	lines.append("SECRET ENDINGS")
+	lines.append(("[x] " if inventory_manager.has_quest_flag("secret_ending_crownroot") else "[ ] ") + "The Root Remembers")
+	lines.append(("[x] " if inventory_manager.has_quest_flag("secret_ending_glass_choir") else "[ ] ") + "The Last True Reflection")
+	lines.append(("[x] " if inventory_manager.has_quest_flag("secret_ending_nullstar") else "[ ] ") + "The Quiet Between Stars")
 	lines.append("")
 	lines.append("RELATIONSHIPS")
 	for creature_id in ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]:
@@ -4462,7 +4520,7 @@ func _update_secret_arena_boss(delta: float) -> void:
 	secret_boss_animation += delta
 	secret_boss_flash = maxf(0.0, secret_boss_flash - delta)
 	var boss_flag := "secret_boss_" + str(room_index) + "_complete"
-	if inventory_manager.has_quest_flag(boss_flag):
+	if inventory_manager.has_quest_flag(boss_flag) or secret_boss_death_time > 0.0 or secret_boss_intro_time > 0.0:
 		return
 	secret_boss_timer = maxf(0.0, secret_boss_timer - delta)
 	if secret_boss_windup > 0.0:
@@ -4508,6 +4566,7 @@ func _resolve_secret_boss_attack() -> void:
 	else:
 		message_label.text = str(_secret_boss_names()[_secret_boss_index()]) + " attack avoided."
 	secret_boss_flash = 0.5
+	secret_boss_hit_time = 0.48
 	var cues := ["crownroot_roar", "glass_chime", "nullstar_pulse"]
 	ambience_audio.call("play_sfx", cues[_secret_boss_index()])
 	queue_redraw()
@@ -4524,11 +4583,22 @@ func _damage_secret_arena_boss(relic_id: String) -> void:
 	var hp := maxi(0, _secret_boss_hp() - damage)
 	inventory_manager.puzzle_states["secret_boss_hp_" + str(room_index)] = hp
 	secret_boss_flash = 0.7
+	secret_boss_hit_time = 0.62
 	secret_boss_timer = minf(secret_boss_timer, 0.9)
 	ambience_audio.call("play_sfx", "boss_strike")
 	if hp <= 0:
 		var reward := str(_secret_boss_rewards()[_secret_boss_index()])
-		inventory_manager.record_event(flag, str(_secret_boss_names()[_secret_boss_index()]) + " was defeated in the secret arena.")
+		var boss_index := _secret_boss_index()
+		var ending_ids := ["secret_ending_crownroot", "secret_ending_glass_choir", "secret_ending_nullstar"]
+		var ending_texts := ["THE ROOT REMEMBERS · The Warden returns its crown to the buried garden. A new root of dawn grows where its throne stood.", "THE LAST TRUE REFLECTION · The Matron releases every stolen face. The chamber keeps one clear mirror for the traveller.", "THE QUIET BETWEEN STARS · The Archon extinguishes its final orbit. Beyond the dark, a small star begins to answer."]
+		secret_boss_ending_caption = ending_texts[boss_index]
+		secret_boss_finisher_kind = ["root_crownfall", "mirror_unweaving", "nullstar_rekindling"][boss_index]
+		secret_boss_death_time = 5.8
+		secret_boss_death_elapsed = 0.0
+		secret_boss_player_frozen = true
+		player.set_physics_process(false)
+		inventory_manager.record_event(flag, str(_secret_boss_names()[boss_index]) + " was defeated in the secret arena.")
+		inventory_manager.record_event(ending_ids[boss_index], secret_boss_ending_caption)
 		if inventory_manager.add_item(reward):
 			inventory_manager.record_event("secret_boss_reward_" + reward, "Secret boss relic recovered: " + inventory_manager.item_name(reward) + ".")
 			message_label.text = "SECRET VICTORY · " + inventory_manager.item_name(reward)
@@ -4581,8 +4651,65 @@ func _draw_secret_arena_boss() -> void:
 				draw_line(Vector2(x, 58), Vector2(640.0 - x, 350), Color(palette, 0.28 + progress * 0.35), 3.0)
 		else:
 			draw_arc(center, 24.0 + progress * 145.0, 0.0, TAU, 48, Color(palette, 0.3 + progress * 0.4), 4.0)
+	if secret_boss_hit_time > 0.0:
+		var hit_alpha := clampf(secret_boss_hit_time / 0.48, 0.0, 1.0)
+		for shard in range(8):
+			var hit_angle := TAU * float(shard) / 8.0 + secret_boss_animation
+			var hit_origin := center + Vector2(cos(hit_angle), sin(hit_angle)) * (30.0 + (1.0 - hit_alpha) * 28.0)
+			draw_line(hit_origin, hit_origin + Vector2(cos(hit_angle), sin(hit_angle)) * 13.0, Color(1.0, 0.92, 0.86, hit_alpha), 3.0)
 	if secret_boss_flash > 0.0:
 		draw_arc(center, 110.0, 0.0, TAU, 48, Color(1.0, 0.9, 1.0, secret_boss_flash), 4.0)
+	if secret_boss_intro_time > 0.0:
+		_draw_secret_boss_intro(index, center, palette)
+	if secret_boss_death_time > 0.0:
+		_draw_secret_boss_finisher(index, center, palette)
+
+func _draw_secret_boss_intro(index: int, center: Vector2, accent: Color) -> void:
+	var progress := clampf(1.0 - secret_boss_intro_time / 5.2, 0.0, 1.0)
+	var alpha := minf(1.0, minf(progress * 3.5, (1.0 - progress) * 3.0 + 0.15))
+	var titles := ["THE ROOT BELOW THE FIRST ROOT", "A THOUSAND FACES, ONE VOICE", "THE STAR THAT UNMADE THE SKY"]
+	var lines := ["THE CROWN WAS NEVER BURIED.", "EVERY SHARD REMEMBERS A NAME.", "DARKNESS IS NOT THE END OF LIGHT."]
+	draw_rect(Rect2(0, 48, 640, 312), Color(0.015, 0.012, 0.025, 0.78 * alpha))
+	for ray in range(7):
+		var angle := TAU * float(ray) / 7.0 + secret_boss_intro_elapsed * 0.18
+		var reach := 80.0 + progress * 190.0
+		draw_line(center - Vector2(cos(angle), sin(angle)) * reach, center + Vector2(cos(angle), sin(angle)) * reach, Color(accent, 0.28 * alpha), 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(135, 160), lines[index], HORIZONTAL_ALIGNMENT_CENTER, 370, 10, Color("#e8d9ed", alpha))
+	draw_string(ThemeDB.fallback_font, Vector2(110, 190), titles[index], HORIZONTAL_ALIGNMENT_CENTER, 420, 17, Color(accent, alpha))
+	draw_string(ThemeDB.fallback_font, Vector2(225, 222), "THE SEALED CHAMBER AWAKENS", HORIZONTAL_ALIGNMENT_CENTER, 190, 8, Color("#c7b9d1", alpha))
+
+func _draw_secret_boss_finisher(index: int, center: Vector2, accent: Color) -> void:
+	var progress := clampf(1.0 - secret_boss_death_time / 5.8, 0.0, 1.0)
+	var alpha := clampf(1.0 - progress * 0.72, 0.0, 1.0)
+	draw_rect(Rect2(0, 48, 640, 312), Color(0.01, 0.008, 0.02, 0.78 * minf(1.0, progress * 4.0)))
+	match secret_boss_finisher_kind:
+		"root_crownfall":
+			for root in range(11):
+				var x := 52.0 + float(root) * 54.0
+				var rise := progress * (45.0 + float(root % 4) * 16.0)
+				draw_line(Vector2(x, 305), Vector2(x + sin(progress * 8.0 + root) * 12.0, 305 - rise), Color("#9fc77c", alpha), 4.0)
+			for leaf in range(9):
+				var angle := TAU * float(leaf) / 9.0 + progress * 4.0
+				var point := center + Vector2(cos(angle), sin(angle)) * (20.0 + progress * 115.0)
+				draw_rect(Rect2(point.x - 3, point.y - 5, 6, 10), Color("#d9c47d", alpha))
+		"mirror_unweaving":
+			for shard in range(13):
+				var angle := TAU * float(shard) / 13.0
+				var start := center + Vector2(cos(angle), sin(angle)) * (18.0 + progress * 34.0)
+				var finish := center + Vector2(cos(angle), sin(angle)) * (35.0 + progress * 145.0)
+				draw_colored_polygon(PackedVector2Array([start, start + Vector2(5, -12), finish + Vector2(2, 3), finish + Vector2(-4, 8)]), Color("#a9e3ed", alpha * 0.72))
+		"nullstar_rekindling":
+			for orbit in range(5):
+				var radius := 20.0 + progress * (35.0 + orbit * 24.0)
+				draw_arc(center, radius, progress * 2.0 + orbit, progress * 2.0 + orbit + PI * 1.45, 32, Color("#d9a8e4", alpha * 0.8), 3.0)
+			for star in range(17):
+				var angle := TAU * float(star) / 17.0 - progress * 3.0
+				var point := center + Vector2(cos(angle), sin(angle)) * (25.0 + progress * 150.0)
+				draw_rect(Rect2(point.x - 2, point.y - 2, 4, 4), Color("#f0d7a1", alpha))
+	if progress > 0.24:
+		draw_string(ThemeDB.fallback_font, Vector2(100, 255), _secret_boss_names()[index] + " · DEFEATED", HORIZONTAL_ALIGNMENT_CENTER, 440, 14, Color(accent, alpha))
+	if progress > 0.48:
+		draw_string(ThemeDB.fallback_font, Vector2(90, 282), secret_boss_ending_caption, HORIZONTAL_ALIGNMENT_CENTER, 460, 9, Color("#eee0ed", alpha))
 
 func _draw_post_arena_chamber() -> void:
 	var pulse := 0.5 + 0.5 * sin(ambient_clock * 1.6)
