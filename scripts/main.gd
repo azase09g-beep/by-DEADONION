@@ -1072,8 +1072,8 @@ func _process(delta: float) -> void:
 		message_label.text = "E / TAP — Enter the hidden victory chamber" if inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete") else "A sealed memory waits for the keeper to fall."
 		interact_button.visible = inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete")
 	elif room_index >= 18 and room_index <= 20:
-		message_label.text = "E / TAP — Read the memory seal / claim relic"
-		interact_button.visible = player.global_position.distance_to(Vector2(320, 180)) < 46.0 or player.global_position.distance_to(Vector2(320, 300)) < 48.0
+		message_label.text = "E / TAP — Activate a rune" if not inventory_manager.has_quest_flag("post_arena_trial_" + str(room_index)) else "E / TAP — Claim the chamber relic"
+		interact_button.visible = _near_any_point(_post_arena_rune_points(room_index), 30.0) or player.global_position.distance_to(Vector2(320, 245)) < 46.0 or player.global_position.distance_to(Vector2(320, 300)) < 48.0
 	elif room_index < 7 and gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
@@ -1567,7 +1567,7 @@ func _try_room_interaction() -> bool:
 		if pos.distance_to(Vector2(320, 300)) < 48.0:
 			_change_room(15 + room_index - 18)
 			return true
-		if pos.distance_to(Vector2(320, 180)) < 46.0:
+		if pos.distance_to(Vector2(320, 245)) < 46.0:
 			_complete_post_arena_trial(room_index)
 			return true
 		var rune_points := _post_arena_rune_points(room_index)
@@ -2444,6 +2444,10 @@ func _draw() -> void:
 		_draw_sixth_light_sanctum()
 	elif room_index >= 15 and room_index <= 17:
 		_draw_arena_boss()
+		if inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete"):
+			var portal_pulse := 0.5 + 0.5 * sin(ambient_clock * 2.0)
+			draw_arc(Vector2(320, 90), 18.0 + portal_pulse * 4.0, 0.0, TAU, 24, Color("#c4d6a0", 0.8), 2.0)
+			draw_circle(Vector2(320, 90), 6.0 + portal_pulse * 2.0, Color("#d7edb5", 0.35))
 	elif room_index >= 18 and room_index <= 20:
 		_draw_post_arena_chamber()
 	if room_index == 8 or room_index == 9 or (room_index >= 11 and room_index <= 14):
@@ -4423,8 +4427,9 @@ func _draw_post_arena_chamber() -> void:
 		draw_rect(Rect2(point.x - 7, point.y - 7, 14, 14), rune_color, false, 2.0)
 		draw_line(point + Vector2(-10, 0), point + Vector2(10, 0), rune_color, 2.0)
 		draw_line(point + Vector2(0, -10), point + Vector2(0, 10), rune_color, 2.0)
-	draw_circle(Vector2(320, 180), 28.0 + pulse * 4.0, Color(accent.r, accent.g, accent.b, 0.13))
-	draw_arc(Vector2(320, 180), 36.0 + pulse * 3.0, 0.0, TAU, 36, accent, 2.0)
+	draw_circle(Vector2(320, 245), 28.0 + pulse * 4.0, Color(accent.r, accent.g, accent.b, 0.13))
+	draw_arc(Vector2(320, 245), 36.0 + pulse * 3.0, 0.0, TAU, 36, accent, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(275, 295), "MEMORY SEAL", HORIZONTAL_ALIGNMENT_CENTER, 90, 8, accent)
 	draw_string(ThemeDB.fallback_font, Vector2(225, 112), ROOM_NAMES[room_index].to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 190, 11, accent)
 	draw_string(ThemeDB.fallback_font, Vector2(250, 330), "RETURN TO THE ARENA", HORIZONTAL_ALIGNMENT_CENTER, 140, 9, Color("#b5a8bd"))
 
