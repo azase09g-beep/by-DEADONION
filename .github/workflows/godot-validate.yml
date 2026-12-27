@@ -1,0 +1,41 @@
+name: DEADONION · Godot validation
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Import, parse and smoke test (no APK)
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+      - name: Import resources
+        shell: bash
+        run: |
+          set -euxo pipefail
+          godot --headless --editor --path . --import 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing" /tmp/godot-import.log; then exit 1; fi
+      - name: Validate GDScript
+        shell: bash
+        run: |
+          set -euxo pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-parse.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing" /tmp/godot-parse.log; then exit 1; fi
+      - name: Headless smoke test
+        shell: bash
+        run: |
+          set -euxo pipefail
+          timeout 25s godot --headless --path . --quit-after 8 2>&1 | tee /tmp/godot-smoke.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing" /tmp/godot-smoke.log; then exit 1; fi
