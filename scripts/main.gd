@@ -5269,6 +5269,39 @@ func _draw_material_detail_pass() -> void:
 			if seed % 17 == 0:
 				draw_rect(Rect2(x + 7, y + 7, 3, 1), Color(palette[1].r, palette[1].g, palette[1].b, 0.38))
 				draw_rect(Rect2(x + 9, y + 8, 1, 2), Color(palette[1].r, palette[1].g, palette[1].b, 0.3))
+	# Room-wide handcrafted pixel clusters: bevels, mineral seams and themed inlays.
+	# Every mark is snapped to the 1 px logical grid; no filtered gradients or vector blur.
+	var room_accent: Color = palette[1]
+	var deep_accent: Color = palette[2]
+	for tile_y in range(64, 352, 16):
+		for tile_x in range(0, 640, 16):
+			var tile_seed: int = tile_x * 61 + tile_y * 37 + room_index * 997
+			var tile_kind: int = posmod(tile_seed, 11)
+			# Uneven top/left bevels and dark lower/right edges make each slab read as stone.
+			if tile_kind != 0:
+				draw_rect(Rect2(tile_x + 1, tile_y + 1, 11 + posmod(tile_seed, 4), 1), Color(room_accent.r, room_accent.g, room_accent.b, 0.30))
+				draw_rect(Rect2(tile_x + 14, tile_y + 2, 1, 11), Color(deep_accent.r, deep_accent.g, deep_accent.b, 0.58))
+				draw_rect(Rect2(tile_x + 2, tile_y + 14, 12, 1), Color(deep_accent.r, deep_accent.g, deep_accent.b, 0.48))
+			# Hand-placed-looking chips and hairline fractures, deterministically varied per room.
+			if tile_kind == 1 or tile_kind == 6:
+				draw_rect(Rect2(tile_x + 3 + posmod(tile_seed, 5), tile_y + 4, 3, 1), Color(room_accent.r, room_accent.g, room_accent.b, 0.72))
+				draw_rect(Rect2(tile_x + 7 + posmod(tile_seed / 5, 4), tile_y + 5, 1, 3), Color(deep_accent.r, deep_accent.g, deep_accent.b, 0.82))
+			elif tile_kind == 3:
+				draw_rect(Rect2(tile_x + 4, tile_y + 7, 1, 4), Color(deep_accent.r, deep_accent.g, deep_accent.b, 0.72))
+				draw_rect(Rect2(tile_x + 5, tile_y + 10, 4, 1), Color(room_accent.r, room_accent.g, room_accent.b, 0.52))
+			# A few rare material-specific pixels give rooms their own identity.
+			if (room_index == 5 or room_index == 11) and tile_kind == 4:
+				draw_rect(Rect2(tile_x + 5, tile_y + 8, 2, 4), Color("#8ba978", 0.82))
+				draw_rect(Rect2(tile_x + 7, tile_y + 7, 3, 1), Color("#c1c58b", 0.62))
+			elif (room_index == 4 or room_index == 16) and tile_kind == 8:
+				draw_rect(Rect2(tile_x + 5, tile_y + 5, 1, 5), Color("#a8d9e8", 0.82))
+				draw_rect(Rect2(tile_x + 6, tile_y + 7, 3, 1), Color("#d7f0ef", 0.68))
+			elif (room_index == 15 or room_index == 18) and tile_kind == 9:
+				draw_rect(Rect2(tile_x + 5, tile_y + 6, 5, 1), Color("#a7c27c", 0.72))
+				draw_rect(Rect2(tile_x + 7, tile_y + 7, 1, 4), Color("#77965f", 0.82))
+			elif (room_index == 6 or room_index == 20 or room_index == 21) and tile_kind == 10:
+				draw_rect(Rect2(tile_x + 6, tile_y + 5, 1, 5), Color("#b5a6e2", 0.72))
+				draw_rect(Rect2(tile_x + 4, tile_y + 7, 5, 1), Color("#e2d6f1", 0.62))
 	# A hand-built border with chipped highlights gives the room a stronger frame.
 	draw_rect(Rect2(0, 48, 640, 2), Color("#0a0810"))
 	draw_rect(Rect2(0, 49, 640, 1), Color(palette[0].r, palette[0].g, palette[0].b, 0.7))
