@@ -711,8 +711,8 @@ func _build_start_menu() -> void:
 	shade.color = Color("#090711")
 	root.add_child(shade)
 	startup_panel = PanelContainer.new()
-	startup_panel.position = Vector2(24, 16)
-	startup_panel.size = Vector2(432, 238)
+	startup_panel.position = Vector2(8, 8)
+	startup_panel.size = Vector2(464, 254)
 	startup_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
 	root.add_child(startup_panel)
 	var box := VBoxContainer.new()
@@ -748,7 +748,7 @@ func _build_start_menu() -> void:
 		slot_row.add_child(slot_button)
 		startup_slot_buttons.append(slot_button)
 	startup_status_label = Label.new()
-	startup_status_label.custom_minimum_size = Vector2(390, 34)
+	startup_status_label.custom_minimum_size = Vector2(440, 44)
 	startup_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	startup_status_label.add_theme_font_size_override("font_size", 9)
 	startup_status_label.add_theme_color_override("font_color", Color("#d9cde0"))
@@ -782,8 +782,8 @@ func _build_start_menu() -> void:
 
 func _build_bestiary_gallery(parent: Control) -> void:
 	bestiary_gallery_panel = PanelContainer.new()
-	bestiary_gallery_panel.position = Vector2(24, 8)
-	bestiary_gallery_panel.size = Vector2(432, 280)
+	bestiary_gallery_panel.position = Vector2(8, 8)
+	bestiary_gallery_panel.size = Vector2(464, 254)
 	bestiary_gallery_panel.visible = false
 	bestiary_gallery_panel.add_theme_stylebox_override("panel", _button_style(Color("#100d18")))
 	parent.add_child(bestiary_gallery_panel)
@@ -805,7 +805,7 @@ func _build_bestiary_gallery(parent: Control) -> void:
 	content.add_theme_constant_override("separation", 8)
 	box.add_child(content)
 	bestiary_gallery_portrait = TextureRect.new()
-	bestiary_gallery_portrait.custom_minimum_size = Vector2(176, 154)
+	bestiary_gallery_portrait.custom_minimum_size = Vector2(170, 140)
 	bestiary_gallery_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bestiary_gallery_portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	bestiary_gallery_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -813,11 +813,11 @@ func _build_bestiary_gallery(parent: Control) -> void:
 	bestiary_gallery_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	content.add_child(bestiary_gallery_portrait)
 	var side := VBoxContainer.new()
-	side.custom_minimum_size = Vector2(202, 0)
+	side.custom_minimum_size = Vector2(196, 0)
 	side.add_theme_constant_override("separation", 2)
 	content.add_child(side)
 	bestiary_gallery_details = Label.new()
-	bestiary_gallery_details.custom_minimum_size = Vector2(198, 82)
+	bestiary_gallery_details.custom_minimum_size = Vector2(192, 68)
 	bestiary_gallery_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bestiary_gallery_details.add_theme_font_size_override("font_size", 8)
 	bestiary_gallery_details.add_theme_color_override("font_color", Color("#cfc2d7"))
@@ -980,6 +980,7 @@ func _sync_bestiary_trophies() -> void:
 	for index in range(defeated_flags.size()):
 		if inventory_manager.has_quest_flag(defeated_flags[index]) and not inventory_manager.has_quest_flag(trophy_flags[index]):
 			inventory_manager.record_event(trophy_flags[index], "Bestiary trophy collected: " + trophy_names[index] + ".")
+			ambience_audio.call("play_sfx", "bestiary_trophy")
 
 func _claim_bestiary_completion_reward() -> void:
 	if _bestiary_discovery_count() < 10:
@@ -3865,6 +3866,7 @@ func _record_bestiary_entry(flag: String, title: String, description: String) ->
 		return
 	inventory_manager.record_event(flag, description)
 	_notify_bestiary_discovery(title)
+	_claim_bestiary_completion_reward()
 	if journal_panel.visible and journal_page == "bestiary":
 		_update_journal_ui()
 
@@ -3981,6 +3983,8 @@ func _update_bestiary_portrait_animation() -> void:
 	journal_bestiary_portrait.region_rect = Rect2(frame * 64, 0, 64, 64)
 
 func _update_bestiary_journal() -> void:
+	_sync_bestiary_trophies()
+	_claim_bestiary_completion_reward()
 	var lines := PackedStringArray()
 	lines.append("BESTIARY · FIELD ENCYCLOPEDIA")
 	lines.append("First encounter opens field notes; victory completes the record.")
