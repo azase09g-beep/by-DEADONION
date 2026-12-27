@@ -6936,7 +6936,6 @@ func _draw_environmental_motion() -> void:
 	var mushroom_rooms: Array[int] = [2, 5, 7, 9, 11, 18, 20, 21]
 	var reflection_rooms: Array[int] = [3, 4, 6, 12, 16, 19, 20]
 	var waterfall_rooms: Array[int] = [4, 10, 12, 16, 19]
-	var room_phase := float(room_index) * 0.37
 	var animation_tick := int(floor(ambient_clock * 6.0))
 	for fog_index in range(4):
 		if fog_index >= int(quality_profile.get("fog_layers", 3)):
