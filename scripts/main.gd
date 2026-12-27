@@ -52,6 +52,7 @@ var journal_panel: PanelContainer
 var journal_text: Label
 var journal_scroll: ScrollContainer
 var journal_bestiary_button: Button
+var journal_bestiary_card: HBoxContainer
 var journal_bestiary_portrait: TextureRect
 var journal_bestiary_title: Label
 var journal_bestiary_previous_button: Button
@@ -449,20 +450,20 @@ func _build_hud() -> void:
 	journal_bestiary_button.add_theme_stylebox_override("normal", _button_style(Color("#40334b")))
 	journal_bestiary_button.pressed.connect(_toggle_bestiary_journal)
 	journal_box.add_child(journal_bestiary_button)
-	var bestiary_card := HBoxContainer.new()
-	bestiary_card.add_theme_constant_override("separation", 6)
-	journal_box.add_child(bestiary_card)
+	journal_bestiary_card = HBoxContainer.new()
+	journal_bestiary_card.add_theme_constant_override("separation", 6)
+	journal_box.add_child(journal_bestiary_card)
 	journal_bestiary_portrait = TextureRect.new()
 	journal_bestiary_portrait.custom_minimum_size = Vector2(64, 64)
 	journal_bestiary_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	journal_bestiary_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	journal_bestiary_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	journal_bestiary_portrait.region_enabled = true
-	bestiary_card.add_child(journal_bestiary_portrait)
+	journal_bestiary_card.add_child(journal_bestiary_portrait)
 	var bestiary_card_info := VBoxContainer.new()
 	bestiary_card_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bestiary_card_info.add_theme_constant_override("separation", 3)
-	bestiary_card.add_child(bestiary_card_info)
+	journal_bestiary_card.add_child(bestiary_card_info)
 	journal_bestiary_title = Label.new()
 	journal_bestiary_title.custom_minimum_size = Vector2(128, 34)
 	journal_bestiary_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -3453,6 +3454,8 @@ func _update_ngplus_journal() -> void:
 func _update_journal_ui() -> void:
 	if not is_instance_valid(journal_text):
 		return
+	if is_instance_valid(journal_bestiary_card):
+		journal_bestiary_card.visible = journal_page == "bestiary"
 	if is_instance_valid(ngplus_journal_button):
 		ngplus_journal_button.visible = inventory_manager.new_game_plus_cycle() > 0
 	if journal_page == "bestiary":
