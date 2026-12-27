@@ -17,7 +17,7 @@ required = [
 missing = [item for item in required if item not in text]
 if missing:
     raise SystemExit("WINDOWS INSTALLER VALIDATION FAILED: missing " + ", ".join(missing))
-if "[UninstallDelete]" in text:
+if any(line.strip() == "[UninstallDelete]" for line in text.splitlines()):
     raise SystemExit("WINDOWS INSTALLER VALIDATION FAILED: uninstall must preserve AppData saves/settings")
 if "user:// settings and save slots" not in text:
     raise SystemExit("WINDOWS INSTALLER VALIDATION FAILED: save-preservation rationale missing")
