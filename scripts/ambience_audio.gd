@@ -109,7 +109,7 @@ func play_boss_finisher(boss_index: int) -> void:
 	cue_time = 1.8
 
 func play_secret_gallery_theme(ending_id: int) -> void:
-	gallery_theme_id = clampi(ending_id, 0, 3)
+	gallery_theme_id = clampi(ending_id, 0, 4)
 	gallery_theme_clock = 0.0
 	var opening_notes := [523.25, 783.99, 261.63, 659.25]
 	cue_frequency = opening_notes[gallery_theme_id]
@@ -380,8 +380,8 @@ func _process(delta: float) -> void:
 				finisher_music += sin(phase * finisher_root * 0.5 / 55.0) * 0.012 * (1.0 - finisher_beat) * minf(1.0, finisher_theme_time / 1.4)
 		var gallery_music := 0.0
 		if gallery_theme_id >= 0:
-			var gallery_roots := [73.42, 103.83, 55.0, 65.41]
-			var gallery_patterns: Array = [[0, 7, 12, 19, 17, 12, 7, 5], [0, 3, 7, 14, 17, 14, 10, 7], [0, 5, 12, 17, 24, 19, 12, 5], [0, 7, 14, 19, 24, 19, 26, 31]]
+			var gallery_roots := [73.42, 103.83, 55.0, 65.41, 46.25]
+			var gallery_patterns: Array = [[0, 7, 12, 19, 17, 12, 7, 5], [0, 3, 7, 14, 17, 14, 10, 7], [0, 5, 12, 17, 24, 19, 12, 5], [0, 7, 14, 19, 24, 19, 26, 31], [0, 2, 9, 14, 21, 19, 14, 7]]
 			var gallery_root: float = gallery_roots[gallery_theme_id]
 			var gallery_step := posmod(int(gallery_theme_clock * 1.6), 8)
 			var gallery_note: float = gallery_root * pow(2.0, float(gallery_patterns[gallery_theme_id][gallery_step]) / 12.0)
@@ -397,6 +397,8 @@ func _process(delta: float) -> void:
 					gallery_music += sin(phase * gallery_root * 0.5 / 55.0) * 0.010 * (1.0 - gallery_beat)
 				3:
 					gallery_music += sin(phase * gallery_note * 2.0 / 55.0) * 0.006 * gallery_envelope + sin(phase * gallery_note * 3.0 / 55.0) * 0.0025 * gallery_envelope
+				4:
+					gallery_music += sin(phase * gallery_root * 0.5 / 55.0) * 0.009 * (1.0 - gallery_beat) + sin(phase * gallery_note * 3.0 / 55.0) * 0.004 * gallery_envelope + sin(note_phase * 0.25) * 0.003
 		var sample := clampf(drone + slow_note + third_harmony + motif_tone + cue + rain + glass_tone + root_hum + room_motif + hollow_harmony + final_harmony + keeper_harmony + ending_harmony + variant_harmony + secret_vow_tone + cinematic_harmony + afterglow_tone + guardian_ascension_tone + sixth_light_chord + arena_tone + finisher_music + gallery_music, -0.3, 0.3)
 		playback.push_frame(Vector2(sample, sample * 0.97))
 		phase += TAU * 55.0 / MIX_RATE
