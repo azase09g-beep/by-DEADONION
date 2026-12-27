@@ -235,7 +235,7 @@ func _ready() -> void:
 	_build_player()
 	_build_companion_textures()
 	_init_hostile_creatures()
-	hostile_atlas = load("res://assets/sprites/deadonion_hostile_atlas.png") as Texture2D
+	hostile_atlas = load("res://assets/sprites/deadonion_hostile_atlas.svg") as Texture2D
 	boss_atlas = load("res://assets/sprites/deadonion_boss_atlas.svg") as Texture2D
 	root_boss_atlas = ROOT_BOSS_ATLAS
 	mirror_boss_atlas = MIRROR_BOSS_ATLAS
@@ -4407,7 +4407,7 @@ func _build_companion_textures() -> void:
 	companion_textures.clear()
 	companion_animation_frames.clear()
 	companion_animation_atlas = null
-	var atlas_path := "res://assets/sprites/deadonion_companion_atlas_20.png"
+	var atlas_path := "res://assets/sprites/deadonion_companion_atlas.svg"
 	if ResourceLoader.exists(atlas_path):
 		companion_animation_atlas = load(atlas_path) as Texture2D
 	var companion_ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
@@ -4946,7 +4946,6 @@ func _draw_observatory_companion_echoes() -> void:
 	if inventory_manager.has_quest_flag("root_observatory_concordance"):
 		draw_circle(Vector2(320, 280), 42.0 + sin(ambient_clock * 3.0) * 4.0, Color(0.82, 0.77, 0.96, 0.16))
 	if concordance_pulse_time > 0.0:
-		var companion_ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
 		for i in range(companion_ids.size()):
 			if inventory_manager.relationship_level(companion_ids[i]) < 2:
 				continue
