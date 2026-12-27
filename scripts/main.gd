@@ -57,6 +57,10 @@ var journal_bestiary_portrait: TextureRect
 var journal_bestiary_title: Label
 var journal_bestiary_previous_button: Button
 var journal_bestiary_next_button: Button
+var journal_bestiary_filter_button: Button
+var journal_bestiary_lore_button: Button
+var journal_bestiary_filter := "all"
+var journal_bestiary_lore_page := false
 var journal_bestiary_index := 0
 var bestiary_notification_time := 0.0
 var journal_page := "field"
@@ -450,6 +454,21 @@ func _build_hud() -> void:
 	journal_bestiary_button.add_theme_stylebox_override("normal", _button_style(Color("#40334b")))
 	journal_bestiary_button.pressed.connect(_toggle_bestiary_journal)
 	journal_box.add_child(journal_bestiary_button)
+	var bestiary_tools := HBoxContainer.new()
+	bestiary_tools.add_theme_constant_override("separation", 4)
+	journal_box.add_child(bestiary_tools)
+	journal_bestiary_filter_button = Button.new()
+	journal_bestiary_filter_button.text = "ALL RECORDS · FILTER"
+	journal_bestiary_filter_button.custom_minimum_size = Vector2(126, 20)
+	journal_bestiary_filter_button.add_theme_font_size_override("font_size", 7)
+	journal_bestiary_filter_button.pressed.connect(_cycle_bestiary_filter)
+	bestiary_tools.add_child(journal_bestiary_filter_button)
+	journal_bestiary_lore_button = Button.new()
+	journal_bestiary_lore_button.text = "SEALED PAGES"
+	journal_bestiary_lore_button.custom_minimum_size = Vector2(74, 20)
+	journal_bestiary_lore_button.add_theme_font_size_override("font_size", 7)
+	journal_bestiary_lore_button.pressed.connect(_toggle_bestiary_lore_pages)
+	bestiary_tools.add_child(journal_bestiary_lore_button)
 	journal_bestiary_card = HBoxContainer.new()
 	journal_bestiary_card.add_theme_constant_override("separation", 6)
 	journal_box.add_child(journal_bestiary_card)
@@ -3622,8 +3641,43 @@ func _record_bestiary_room_discovery() -> void:
 		var secret_names := ["CROWNROOT WARDEN", "GLASS CHOIR MATRON", "NULLSTAR ARCHON"]
 		_record_bestiary_entry("bestiary_seen_secret_" + str(room_index), secret_names[room_index - 18], "First encounter recorded: " + secret_names[room_index - 18] + " in " + ROOM_NAMES[room_index] + ".")
 
+func _bestiary_visible_indices() -> Array[int]:
+	var result: Array[int] = []
+	var groups := {"all": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], "creatures": [0, 1, 2], "arena": [3, 4, 5], "secret": [6, 7, 8], "guardian": [9]}
+	var candidates: Array = groups.get(journal_bestiary_filter, groups["all"])
+	var lore_ids := ["hollowling", "thorn_stalker", "ash_wraith", "root_crowned", "mirror_abbess", "eclipse_seraph", "crownroot_warden", "glass_choir_matron", "nullstar_archon", "afterglow_guardian"]
+	for candidate in candidates:
+		var index := int(candidate)
+		if journal_bestiary_lore_page and inventory_manager.has_quest_flag("bestiary_lore_" + lore_ids[index]):
+			result.append(index)
+		elif not journal_bestiary_lore_page:
+			result.append(index)
+	return result
+
+func _cycle_bestiary_filter() -> void:
+	var filters := ["all", "creatures", "arena", "secret", "guardian"]
+	var next_index := posmod(filters.find(journal_bestiary_filter) + 1, filters.size())
+	journal_bestiary_filter = filters[next_index]
+	var visible_indices := _bestiary_visible_indices()
+	if not visible_indices.is_empty():
+		journal_bestiary_index = visible_indices[0]
+	_update_journal_ui()
+
+func _toggle_bestiary_lore_pages() -> void:
+	journal_bestiary_lore_page = not journal_bestiary_lore_page
+	var visible_indices := _bestiary_visible_indices()
+	if not visible_indices.is_empty():
+		journal_bestiary_index = visible_indices[0]
+	_update_journal_ui()
+
 func _step_bestiary_selection(direction: int) -> void:
-	journal_bestiary_index = posmod(journal_bestiary_index + direction, 10)
+	var visible_indices := _bestiary_visible_indices()
+	if visible_indices.is_empty():
+		return
+	var current_position := visible_indices.find(journal_bestiary_index)
+	if current_position < 0:
+		current_position = 0
+	journal_bestiary_index = visible_indices[posmod(current_position + direction, visible_indices.size())]
 	_update_journal_ui()
 
 func _update_bestiary_portrait() -> void:
@@ -3645,21 +3699,41 @@ func _update_bestiary_portrait() -> void:
 	journal_bestiary_portrait.region_rect = Rect2(0, 0, 64, 64)
 	journal_bestiary_portrait.modulate = Color.WHITE if seen else Color(0.20, 0.19, 0.25, 1.0)
 	journal_bestiary_title.text = str(names[index]) + "\n" + ("COMPLETE · ORIGIN REVEALED" if defeated else ("FIELD NOTES" if seen else "UNDISCOVERED"))
-	journal_bestiary_previous_button.disabled = false
-	journal_bestiary_next_button.disabled = false
+	var visible_indices := _bestiary_visible_indices()
+	journal_bestiary_previous_button.disabled = visible_indices.size() <= 1
+	journal_bestiary_next_button.disabled = visible_indices.size() <= 1
+	journal_bestiary_filter_button.text = journal_bestiary_filter.to_upper() + " · FILTER"
+	journal_bestiary_lore_button.text = "ORIGIN PAGES" if journal_bestiary_lore_page else "SEALED PAGES"
+	journal_bestiary_portrait.pivot_offset = Vector2(32, 32)
+	journal_bestiary_portrait.scale = Vector2(0.82, 0.82)
+	var reveal_tween := create_tween()
+	reveal_tween.tween_property(journal_bestiary_portrait, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _update_bestiary_portrait_animation() -> void:
 	if not is_instance_valid(journal_bestiary_portrait) or journal_bestiary_portrait.texture == null:
 		return
 	var seen_flags := ["bestiary_seen_hollowling", "bestiary_seen_thorn", "bestiary_seen_wraith", "bestiary_seen_arena_15", "bestiary_seen_arena_16", "bestiary_seen_arena_17", "bestiary_seen_secret_18", "bestiary_seen_secret_19", "bestiary_seen_secret_20", "bestiary_seen_afterglow_guardian"]
 	var seen := inventory_manager.has_quest_flag(seen_flags[clampi(journal_bestiary_index, 0, seen_flags.size() - 1)])
-	var frame := posmod(int(floor(ambient_clock * 1.7)), 6) if seen else 0
+	var frame := 0
+	if seen:
+		var cycle := fposmod(ambient_clock, 4.8)
+		if cycle < 1.8:
+			frame = 0
+		elif cycle < 3.0:
+			frame = 1 + posmod(int(floor((cycle - 1.8) * 2.5)), 3)
+		else:
+			frame = 4 + posmod(int(floor((cycle - 3.0) * 3.2)), 2)
+		var pulse := 0.94 + 0.06 * sin(ambient_clock * 5.0)
+		journal_bestiary_portrait.modulate = Color(pulse, pulse, pulse, 1.0)
+	else:
+		frame = 0
 	journal_bestiary_portrait.region_rect = Rect2(frame * 64, 0, 64, 64)
 
 func _update_bestiary_journal() -> void:
 	var lines := PackedStringArray()
 	lines.append("BESTIARY · FIELD ENCYCLOPEDIA")
 	lines.append("First encounter opens field notes; victory completes the record.")
+	lines.append("FILTER · " + journal_bestiary_filter.to_upper() + (" · ORIGIN PAGES" if journal_bestiary_lore_page else ""))
 	lines.append("")
 	var entries := [
 		{"name":"HOLLOWLING","seen":"bestiary_seen_hollowling","defeated":["enemy_defeated_hollowling_03","enemy_defeated_hollowling_06"],"first":"A hollow-bodied pursuer was observed in the Echo Gallery or Rootbound Observatory.","full":"VITALITY · 3 HP. Pursues within 190 px at about 21 px/s. At close range it prepares a short dash after a 0.58 s wind-up; cooldown about 1.8 s, recovery about 0.72 s. VISUALS · idle, wind-up, hit flash and dissolving death frames. WEAKNESS · cast after its attack, during recovery; Ember Locket or Sealed Relic deals 2 damage instead of 1. REWARD · 2 Ash Shards and Ashglass Heart; a full satchel sends the relic to pending rewards."},
@@ -3674,10 +3748,36 @@ func _update_bestiary_journal() -> void:
 		{"name":"AFTERGLOW GUARDIAN","seen":"bestiary_seen_afterglow_guardian","defeated":["ngplus_boss_complete"],"first":"A guardian answers from the Heart of Afterglow. Its three remembered forms have appeared, but the full trial remains sealed.","full":"ARENA · Heart of Afterglow (13). This is a rune-and-companion trial, not an HP damage boss. PHASES · sequence progress shifts the forms ROOTKEEPER ECHO, MIRROR MATRIARCH and AFTERGLOW GUARDIAN. ATTACKS · I: Root Bloom / Root Lash; II: Mirror Lance / Mirror Split; III: Eclipse Wave / Cross / Seeking. TELEGRAPHS · about 1.25 s in phase I and 1.05 s later; intervals shorten from about 5 s to 3.1 s, with difficulty modifiers. WEAKNESS · follow the current NG+ journal sequence; matching runes and bonded companion strikes advance the trial. REWARD · Afterglow Crown and a cycle reward shard; cycle 3+ with all other requirements may unlock Sixth Light."}
 	]
 	var discovered_count := 0
-	for entry in entries:
-		if inventory_manager.has_quest_flag(str(entry.seen)):
+	var defeated_count := 0
+	var origin_count := 0
+	for entry_index in range(entries.size()):
+		var progress_entry: Dictionary = entries[entry_index]
+		if inventory_manager.has_quest_flag(str(progress_entry.seen)):
 			discovered_count += 1
-	lines.insert(2, "DISCOVERY · %d / %d  ·  %d%% COMPLETE" % [discovered_count, entries.size(), int(round(float(discovered_count) * 100.0 / float(entries.size())))])
+		var progress_defeated := false
+		for defeat_flag in progress_entry.defeated:
+			if inventory_manager.has_quest_flag(str(defeat_flag)):
+				progress_defeated = true
+				break
+		if progress_defeated:
+			defeated_count += 1
+			if inventory_manager.has_quest_flag("bestiary_lore_" + origin_ids[entry_index]):
+				origin_count += 1
+	var completion := int(round(float(discovered_count) * 100.0 / float(entries.size())))
+	lines.insert(2, "DISCOVERY · %d / %d  ·  %d%% COMPLETE" % [discovered_count, entries.size(), completion])
+	lines.append("COMBAT RECORDS · %d / %d  · ORIGINS · %d / %d" % [defeated_count, entries.size(), origin_count, entries.size()])
+	for threshold in [25, 50, 75, 100]:
+		var achievement_flag := "bestiary_achievement_%d" % threshold
+		if completion >= threshold and not inventory_manager.has_quest_flag(achievement_flag):
+			inventory_manager.record_event(achievement_flag, "Bestiary achievement unlocked: %d%% discovery." % threshold)
+			ambience_audio.call("play_sfx", "bestiary_achievement")
+			message_label.text = "BESTIARY ACHIEVEMENT · %d%%" % threshold
+	var achievement_count := 0
+	for threshold in [25, 50, 75, 100]:
+		if inventory_manager.has_quest_flag("bestiary_achievement_%d" % threshold):
+			achievement_count += 1
+	lines.append("ACHIEVEMENTS · %d / 4 DISCOVERY MILESTONES" % achievement_count)
+	lines.append("")
 	var origin_records := {
 		"HOLLOWLING": "It formed where the first traveller's shadow was cut away from its owner. The hollow in its chest is the shape of that missing shadow.",
 		"THORN STALKER": "It grew from the Rain Archive's first broken index. Each thorn is a page-number from a memory the archive refused to keep.",
@@ -3691,7 +3791,11 @@ func _update_bestiary_journal() -> void:
 		"AFTERGLOW GUARDIAN": "The Guardian is the combined echo of three completed cycles. It changes form because no single memory can contain the whole of it."
 	}
 	var origin_ids := ["hollowling", "thorn_stalker", "ash_wraith", "root_crowned", "mirror_abbess", "eclipse_seraph", "crownroot_warden", "glass_choir_matron", "nullstar_archon", "afterglow_guardian"]
-	for entry in entries:
+	var visible_indices := _bestiary_visible_indices()
+	for entry_index in range(entries.size()):
+		if not visible_indices.has(entry_index):
+			continue
+		var entry: Dictionary = entries[entry_index]
 		if not inventory_manager.has_quest_flag(str(entry.seen)):
 			lines.append("UNRECORDED PRESENCE")
 			lines.append("A field record appears after the first encounter in its domain.")
@@ -3705,13 +3809,15 @@ func _update_bestiary_journal() -> void:
 		lines.append(str(entry.name) + (" · COMPLETE" if defeated else " · FIELD NOTES"))
 		lines.append(str(entry.full) if defeated else str(entry.first) + "\nFurther combat details and rewards are recorded after victory.")
 		if defeated:
-			var origin_index := entries.find(entry)
-			var lore_flag := "bestiary_lore_" + str(origin_ids[origin_index])
+			var lore_flag := "bestiary_lore_" + str(origin_ids[entry_index])
 			if not inventory_manager.has_quest_flag(lore_flag):
 				inventory_manager.record_event(lore_flag, "Rare origin recovered: " + str(entry.name) + ". " + str(origin_records[entry.name]))
 				_notify_bestiary_discovery(str(entry.name), true)
-			lines.append("RARE ORIGIN · " + str(origin_records[entry.name]))
+			if inventory_manager.has_quest_flag(lore_flag):
+				lines.append("RARE ORIGIN · " + str(origin_records[entry.name]))
 		lines.append("")
+	if journal_bestiary_lore_page:
+		lines.append("ORIGIN ARCHIVE · only recovered pages are listed above.")
 	lines.append("ATLAS PREVIEW · PORTRAIT → PHASE I → PHASE II → PHASE III → ATTACK A → ATTACK B.")
 	lines.append("RECORDS COMPLETE · DEFEAT EACH PRESENCE TO REVEAL ITS FULL ENTRY.")
 	journal_text.text = "\n".join(lines)
