@@ -4515,7 +4515,7 @@ func _draw_arena_finisher(index: int, center: Vector2, accent: Color) -> void:
 			var inner := center + Vector2(cos(angle), sin(angle)) * (radius + 7.0)
 			var outer := center + Vector2(cos(angle), sin(angle)) * (radius + 20.0 + pulse * 12.0)
 			draw_line(inner, outer, Color("#f4c5d5", 0.55 - progress * 0.2), 2.0)
-	if frame_index in [3, 7, 11, 15]:
+	if frame_index in [0, 4, 8, 12, 15]:
 		var impact_alpha := (1.0 - progress * 0.45) * (0.55 + pulse * 0.35)
 		draw_arc(center, 46.0 + float(frame_index) * 4.0, 0.0, TAU, 48, Color(accent, impact_alpha), 3.0)
 		draw_circle(center, 7.0 + pulse * 7.0, Color(accent, impact_alpha * 0.22))
