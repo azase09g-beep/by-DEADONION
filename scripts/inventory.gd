@@ -11,9 +11,9 @@ const ITEMS := {
 	"verdant_heart": {"name": "Verdant Heart", "description": "A living heartwood core still beating beneath a crown of roots.", "kind": "charm", "effect": "Arena victory relic: its quiet pulse strengthens the bearer."},
 	"prism_of_silence": {"name": "Prism of Silence", "description": "A mirror prism that holds a reflection after the room goes dark.", "kind": "focus", "effect": "Arena victory relic: a shard of the Abbess’s reflected memory."},
 	"eclipse_mantle": {"name": "Eclipse Mantle", "description": "A dusk-woven mantle carrying the Seraph’s last falling star.", "kind": "cloak", "effect": "Arena victory relic: a mantle woven from the edge of the eclipse."},
-	"root_crown_essence": {"name": "Crownroot Essence", "description": "A flawless echo of the Root-Crowned, still warm with spring light.", "kind": "charm", "effect": "Perfect arena keepsake: the first relic cast after entering an arena briefly strengthens its effect."},
-	"abbess_reflection": {"name": "The Abbess’s True Reflection", "description": "A reflection that remained whole through every fracture.", "kind": "focus", "effect": "Perfect arena keepsake: reveals a hidden glimmer after a successful dodge."},
-	"seraph_starheart": {"name": "Seraph Starheart", "description": "A quiet star sealed at the heart of the eclipse.", "kind": "cloak", "effect": "Perfect arena keepsake: grants a brief veil after leaving an arena victorious."},
+	"root_crown_essence": {"name": "Crownroot Essence", "description": "A flawless echo of the Root-Crowned, still warm with spring light.", "kind": "charm", "effect": "Equipped passive: +10% movement speed; shares the charm slot."},
+	"abbess_reflection": {"name": "The Abbess’s True Reflection", "description": "A reflection that remained whole through every fracture.", "kind": "focus", "effect": "Equipped passive: +8% movement speed; shares the focus slot."},
+	"seraph_starheart": {"name": "Seraph Starheart", "description": "A quiet star sealed at the heart of the eclipse.", "kind": "cloak", "effect": "Equipped passive: +15% movement speed; shares the cloak slot."},
 	"crownroot_tear": {"name": "Crownroot Tear", "description": "A living drop of amber sap, found in the hidden chamber beyond the Root-Crowned.", "kind": "charm", "effect": "Rare post-arena relic: a quiet pulse strengthens the bearer after a flawless strike."},
 	"abbess_mirrorheart": {"name": "Abbess Mirrorheart", "description": "A clear heart of mirrored glass that keeps one unbroken reflection.", "kind": "focus", "effect": "Rare post-arena relic: reveals a brief glimmer after a successful dodge."},
 	"seraph_choir_ember": {"name": "Seraph Choir Ember", "description": "A warm ember carrying the last note of the Eclipse Seraph’s choir.", "kind": "cloak", "effect": "Rare post-arena relic: leaves a short veil of starlight after an ability."},
@@ -393,8 +393,9 @@ func movement_bonus() -> float:
 	for item_id in equipped.values():
 		if not str(item_id).is_empty():
 			match str(item_id):
-				"ember_locket", "rootweave_cloak": bonus += 0.15
-				"dusk_focus", "sealed_relic", "moon_shard": bonus += 0.08
+				"ember_locket", "rootweave_cloak", "seraph_choir_ember": bonus += 0.15
+				"dusk_focus", "sealed_relic", "moon_shard", "abbess_mirrorheart": bonus += 0.08
+				"crownroot_tear": bonus += 0.10
 				_: bonus += 0.05
 	return minf(bonus, 0.35)
 
