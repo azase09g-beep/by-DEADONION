@@ -10,6 +10,7 @@ on:
       - "scenes/**"
       - "assets/**"
       - "tests/**"
+      - "installer/**"
       - ".github/workflows/windows-build.yml"
   # Nightly Windows build (22:00 in the Netherlands during winter time).
   schedule:
@@ -137,5 +138,53 @@ jobs:
         with:
           name: DEADONION-Windows11-x64
           path: build/windows/DEADONION-Windows11-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  windows-installer:
+    name: Compile Windows 11 installer
+    needs: windows-export
+    runs-on: windows-latest
+    steps:
+      - name: Checkout installer definition and validation
+        uses: actions/checkout@v4
+
+      - name: Download Windows game package
+        uses: actions/download-artifact@v4
+        with:
+          name: DEADONION-Windows11-x64
+          path: downloaded
+
+      - name: Extract game files
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath "downloaded/DEADONION-Windows11-x64.zip" -DestinationPath "build/windows" -Force
+          if (!(Test-Path "build/windows/DEADONION.exe")) { throw "Game executable missing" }
+          if (!(Test-Path "build/windows/README-Windows11.txt")) { throw "Game README missing" }
+
+      - name: Validate installer safety rules
+        shell: pwsh
+        run: |
+          python tests/windows_installer_validation.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+
+      - name: Compile Windows 11 x64 installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "build/installer" | Out-Null
+          & "$env:ProgramFiles(x86)\\Inno Setup 6\\ISCC.exe" "/DBuildDir=build\\windows" "installer\\DEADONION.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "build/installer/DEADONION-Windows11-Setup-x64.exe")) { throw "Installer output missing" }
+          if ((Get-Item "build/installer/DEADONION-Windows11-Setup-x64.exe").Length -lt 1000000) { throw "Installer output unexpectedly small" }
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: DEADONION-Windows11-Installer-x64
+          path: build/installer/DEADONION-Windows11-Setup-x64.exe
           if-no-files-found: error
           retention-days: 30
