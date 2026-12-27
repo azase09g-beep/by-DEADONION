@@ -2,7 +2,7 @@ extends Node2D
 
 const ROOM_SIZE := Vector2(640, 360)
 const TILE := 16
-const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow", "The Sixth Light Sanctum", "The Root Cathedral", "The Glass Ossuary", "The Eclipse Crucible"]
+const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veiled Reliquary", "The Echo Gallery", "The Rain Archive", "The Silent Conservatory", "The Rootbound Observatory", "The First Dawn Vault", "The Keeper’s Wake", "The Unwritten Room", "The Afterglow Chamber", "The Fivefold Crossing", "The Mirror Orchard", "The Heart of Afterglow", "The Sixth Light Sanctum", "The Root Cathedral", "The Glass Ossuary", "The Eclipse Crucible", "The Crownroot Reliquary", "The Shattered Reflection", "The Starless Choir"]
 const InventoryScript = preload("res://scripts/inventory.gd")
 const CHARACTER_ATLAS = preload("res://assets/sprites/deadonion_character_atlas.png")
 const ROOT_BOSS_ATLAS = preload("res://assets/sprites/deadonion_root_boss_atlas.svg")
@@ -157,7 +157,7 @@ var ngplus_journal_button: Button
 func _ready() -> void:
 	inventory_manager = InventoryScript.new()
 	inventory_manager.load_game()
-	room_index = inventory_manager.room_index
+	room_index = clampi(inventory_manager.room_index, 0, ROOM_NAMES.size() - 1)
 	altar_used = inventory_manager.altar_used
 	_build_player()
 	_build_companion_textures()
@@ -1068,6 +1068,12 @@ func _process(delta: float) -> void:
 	elif room_index == 13 and player.global_position.distance_to(Vector2(60, 300)) < 48.0:
 		message_label.text = "E / TAP — Return to the Mirror Orchard"
 		interact_button.visible = true
+	elif room_index >= 15 and room_index <= 17 and player.global_position.distance_to(Vector2(320, 90)) < 42.0:
+		message_label.text = "E / TAP — Enter the hidden victory chamber" if inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete") else "A sealed memory waits for the keeper to fall."
+		interact_button.visible = inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete")
+	elif room_index >= 18 and room_index <= 20:
+		message_label.text = "E / TAP — Read the memory seal / claim relic"
+		interact_button.visible = player.global_position.distance_to(Vector2(320, 180)) < 46.0 or player.global_position.distance_to(Vector2(320, 300)) < 48.0
 	elif room_index < 7 and gate_distance < 58.0:
 		message_label.text = "E / TAP — " + ("Leave the hidden chamber" if room_index == 2 else "Enter the archway")
 		interact_button.visible = true
@@ -1557,7 +1563,26 @@ func _try_room_interaction() -> bool:
 			finale_emote_kind = "cycle_secret"
 			_start_ending_cinematic("cycle_secret")
 		return true
+	if room_index >= 18 and room_index <= 20:
+		if pos.distance_to(Vector2(320, 300)) < 48.0:
+			_change_room(15 + room_index - 18)
+			return true
+		if pos.distance_to(Vector2(320, 180)) < 46.0:
+			_complete_post_arena_trial(room_index)
+			return true
+		var rune_points := _post_arena_rune_points(room_index)
+		for rune_index in range(rune_points.size()):
+			if pos.distance_to(rune_points[rune_index]) < 30.0:
+				_advance_post_arena_trial(room_index, rune_index)
+				return true
+		return true
 	if room_index >= 15 and room_index <= 17:
+		if pos.distance_to(Vector2(320, 90)) < 42.0:
+			if inventory_manager.has_quest_flag("arena_boss_" + str(room_index) + "_complete"):
+				_change_room(18 + room_index - 15)
+			else:
+				message_label.text = "The hidden chamber answers only after victory."
+			return true
 		if pos.distance_to(Vector2(60, 300)) < 48.0:
 			_change_room(14 if room_index == 15 else room_index - 1)
 			return true
@@ -2272,6 +2297,9 @@ func _change_room(target_room: int) -> void:
 		player.global_position = Vector2(530, 300) if previous_room >= 15 else Vector2(110, 300)
 	elif room_index >= 15 and room_index <= 17:
 		player.global_position = Vector2(110, 300) if previous_room < room_index else Vector2(530, 300)
+	elif room_index >= 18 and room_index <= 20:
+		player.global_position = Vector2(320, 300)
+		inventory_manager.record_event("post_arena_room_" + str(room_index), "Discovered the hidden post-victory chamber: " + ROOM_NAMES[room_index] + ".")
 	else:
 		player.global_position = Vector2(320, 82)
 	player.velocity = Vector2.ZERO
@@ -2416,6 +2444,8 @@ func _draw() -> void:
 		_draw_sixth_light_sanctum()
 	elif room_index >= 15 and room_index <= 17:
 		_draw_arena_boss()
+	elif room_index >= 18 and room_index <= 20:
+		_draw_post_arena_chamber()
 	if room_index == 8 or room_index == 9 or (room_index >= 11 and room_index <= 14):
 		_draw_finale_companions()
 	if finale_emote_time > 0.0:
@@ -4324,6 +4354,79 @@ func _damage_arena_boss(relic_id: String) -> void:
 	inventory_manager.save_game()
 	queue_redraw()
 
+
+func _post_arena_rune_points(chamber_id: int) -> Array:
+	match chamber_id:
+		18:
+			return [Vector2(200, 190), Vector2(320, 190), Vector2(440, 190)]
+		19:
+			return [Vector2(440, 190), Vector2(200, 190), Vector2(320, 190)]
+		_:
+			return [Vector2(320, 190), Vector2(440, 190), Vector2(200, 190)]
+
+func _post_arena_reward_id(chamber_id: int) -> String:
+	return ["crownroot_tear", "abbess_mirrorheart", "seraph_choir_ember"][chamber_id - 18]
+
+func _advance_post_arena_trial(chamber_id: int, rune_index: int) -> void:
+	var progress_key := "post_arena_trial_progress_" + str(chamber_id)
+	var progress := int(inventory_manager.puzzle_states.get(progress_key, 0))
+	var sequence := [0, 1, 2] if chamber_id == 18 else ([2, 0, 1] if chamber_id == 19 else [1, 2, 0])
+	if inventory_manager.has_quest_flag("post_arena_trial_" + str(chamber_id)):
+		message_label.text = "The three runes have already given their answer."
+		return
+	if rune_index == sequence[progress]:
+		progress += 1
+		inventory_manager.puzzle_states[progress_key] = progress
+		message_label.text = "The chamber remembers. %d / 3" % progress
+		ambience_audio.call("play_sfx", "secret_chime")
+		if progress >= 3:
+			inventory_manager.record_event("post_arena_trial_" + str(chamber_id), "Completed the hidden three-rune trial in " + ROOM_NAMES[chamber_id] + ".")
+			message_label.text = "THE HIDDEN MEMORY OPENS — return to the central seal for its relic."
+	else:
+		inventory_manager.puzzle_states[progress_key] = 0
+		message_label.text = "The memory fractures. The sequence begins again."
+		ambience_audio.call("play_sfx", "mirror")
+	inventory_manager.save_game()
+	queue_redraw()
+
+func _complete_post_arena_trial(chamber_id: int) -> void:
+	if not inventory_manager.has_quest_flag("post_arena_trial_" + str(chamber_id)):
+		message_label.text = "Three runes must answer in the correct order first."
+		return
+	var reward := _post_arena_reward_id(chamber_id)
+	if inventory_manager.has_item(reward):
+		message_label.text = "This chamber's relic is already in your satchel."
+		return
+	if inventory_manager.add_item(reward):
+		inventory_manager.record_event("post_arena_relic_" + str(chamber_id), "Recovered the rare relic " + inventory_manager.item_name(reward) + ".")
+		message_label.text = "RARE RELIC CLAIMED · " + inventory_manager.item_name(reward)
+		ambience_audio.call("play_sfx", "rare_reward")
+	else:
+		message_label.text = "Your satchel is full. Return after making room."
+	_update_inventory_ui()
+	inventory_manager.save_game()
+
+func _draw_post_arena_chamber() -> void:
+	var pulse := 0.5 + 0.5 * sin(ambient_clock * 1.6)
+	var accent := Color("#a8c77d") if room_index == 18 else (Color("#9bd9ed") if room_index == 19 else Color("#d9a0c4"))
+	draw_rect(Rect2(54, 72, 532, 228), Color("#111522"))
+	draw_rect(Rect2(66, 84, 508, 204), Color("#202438"), false, 3.0)
+	for column in range(13):
+		var x := 82.0 + float(column) * 40.0
+		draw_line(Vector2(x, 90), Vector2(x + sin(ambient_clock + column) * 7.0, 278), Color(accent.r, accent.g, accent.b, 0.14), 2.0)
+	var points := _post_arena_rune_points(room_index)
+	for rune_index in range(points.size()):
+		var point: Vector2 = points[rune_index]
+		var active := int(inventory_manager.puzzle_states.get("post_arena_trial_progress_" + str(room_index), 0)) > rune_index
+		var rune_color := accent if active else Color(accent.r, accent.g, accent.b, 0.48)
+		draw_circle(point, 19.0 + pulse * 3.0, Color(rune_color.r, rune_color.g, rune_color.b, 0.12))
+		draw_rect(Rect2(point.x - 7, point.y - 7, 14, 14), rune_color, false, 2.0)
+		draw_line(point + Vector2(-10, 0), point + Vector2(10, 0), rune_color, 2.0)
+		draw_line(point + Vector2(0, -10), point + Vector2(0, 10), rune_color, 2.0)
+	draw_circle(Vector2(320, 180), 28.0 + pulse * 4.0, Color(accent.r, accent.g, accent.b, 0.13))
+	draw_arc(Vector2(320, 180), 36.0 + pulse * 3.0, 0.0, TAU, 36, accent, 2.0)
+	draw_string(ThemeDB.fallback_font, Vector2(225, 112), ROOM_NAMES[room_index].to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 190, 11, accent)
+	draw_string(ThemeDB.fallback_font, Vector2(250, 330), "RETURN TO THE ARENA", HORIZONTAL_ALIGNMENT_CENTER, 140, 9, Color("#b5a8bd"))
 
 func _update_boss_finisher_camera(delta: float) -> void:
 	if not is_instance_valid(arena_boss_camera):
