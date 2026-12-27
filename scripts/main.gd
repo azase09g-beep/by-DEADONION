@@ -978,6 +978,15 @@ func _update_bestiary_gallery(animate_secret: bool = false) -> void:
 	var seen := _bestiary_gallery_seen(index)
 	var defeated := _bestiary_gallery_defeated(index)
 	var rare := _museum_rare_record_unlocked(index)
+	if museum_hall_index == 3 and inventory_manager.has_quest_flag("bestiary_complete_reward_unlocked"):
+		bestiary_gallery_portrait.texture = load("res://assets/bestiary/museum_trophy.svg") as Texture2D
+		bestiary_gallery_portrait.region_enabled = false
+		bestiary_gallery_portrait.modulate = Color("#ffe6a5")
+		bestiary_gallery_portrait.scale = Vector2.ONE * bestiary_gallery_zoom_value
+		bestiary_gallery_title.text = "CROWN OF TEN NAMES · THE FINAL EXHIBIT"
+		bestiary_gallery_details.text = "THE TEN REMEMBERED. A unique keepsake for discovering every creature across this save slot."
+		bestiary_gallery_status.text = "FINAL EXHIBIT · 100% ARCHIVE"
+		return
 	bestiary_gallery_portrait.texture = load("res://assets/bestiary/" + ids[index] + "_atlas.svg") as Texture2D
 	bestiary_gallery_portrait.region_enabled = true
 	bestiary_gallery_portrait.region_rect = Rect2(bestiary_gallery_frame * 64, 0, 64, 64)
@@ -1048,7 +1057,14 @@ func _update_museum_exhibition() -> void:
 		museum_scene_tween.kill()
 	if is_instance_valid(museum_trophy_icon):
 		museum_trophy_icon.rotation = 0.0
-		museum_trophy_icon.modulate = Color("#e6c27a") if _bestiary_gallery_defeated(bestiary_gallery_index) else Color("#554b5d")
+		var trophy_ids := ["root", "mirror", "seraph", "warden", "matron", "archon", "guardian"]
+		var trophy_index := bestiary_gallery_index - 3
+		if trophy_index >= 0 and trophy_index < trophy_ids.size() and _bestiary_gallery_defeated(bestiary_gallery_index):
+			museum_trophy_icon.texture = load("res://assets/bestiary/trophy_" + trophy_ids[trophy_index] + ".svg") as Texture2D
+			museum_trophy_icon.modulate = Color.WHITE
+		else:
+			museum_trophy_icon.texture = load("res://assets/bestiary/museum_trophy.svg") as Texture2D
+			museum_trophy_icon.modulate = Color("#554b5d")
 		museum_scene_tween = create_tween().set_loops()
 		museum_scene_tween.tween_property(museum_trophy_icon, "rotation", 0.12, 0.5)
 		museum_scene_tween.tween_property(museum_trophy_icon, "rotation", -0.12, 1.0)
