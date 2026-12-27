@@ -4554,8 +4554,9 @@ func _draw_secret_arena_boss() -> void:
 	for ring in range(5):
 		draw_arc(center, 38.0 + ring * 24.0 + pulse * 5.0, 0.0, TAU, 48, Color(palette, 0.10 + pulse * 0.08), 2.0)
 	var atlas: Texture2D = secret_boss_atlases[index]
-	var frame := posmod(int(secret_boss_animation * (7.0 if secret_boss_windup > 0.0 else 4.0)), 12)
-	var source := Rect2(float(frame % 4) * 48.0, float(frame / 4) * 48.0, 48.0, 48.0)
+	var frame_row := 1 if secret_boss_windup > 0.0 else (2 if secret_boss_flash > 0.0 else 0)
+	var frame_column := posmod(int(secret_boss_animation * (7.0 if frame_row == 1 else 4.0)), 4)
+	var source := Rect2(float(frame_column) * 48.0, float(frame_row) * 48.0, 48.0, 48.0)
 	if atlas != null:
 		draw_texture_rect_region(atlas, Rect2(272, 78, 96, 96), source)
 	draw_string(ThemeDB.fallback_font, Vector2(204, 65), str(_secret_boss_names()[index]), HORIZONTAL_ALIGNMENT_CENTER, 232, 12, palette)
