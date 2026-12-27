@@ -113,6 +113,18 @@ func play_sfx(kind: String) -> void:
 			cue_frequency = 783.99
 			cue_level = 0.22
 			cue_time = 2.6
+		"finisher_impact":
+			cue_frequency = 92.5
+			cue_level = 0.25
+			cue_time = 0.62
+		"finisher_shatter":
+			cue_frequency = 1318.5
+			cue_level = 0.18
+			cue_time = 0.78
+		"finisher_release":
+			cue_frequency = 659.25
+			cue_level = 0.22
+			cue_time = 1.35
 		"guardian_ascension":
 			cue_frequency = 174.61
 			cue_level = 0.24
