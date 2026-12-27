@@ -89,7 +89,7 @@ func load_game(slot: int = 1) -> void:
 	opened_chests.clear()
 	for chest_id in config.get_value("world", "opened_chests", PackedStringArray()):
 		opened_chests.append(str(chest_id))
-	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 20)
+	room_index = clampi(int(config.get_value("world", "room_index", 0)), 0, 21)
 	puzzle_states = config.get_value("world", "puzzle_states", {"echo_gallery": 0, "rain_archive": 0})
 	altar_used = bool(config.get_value("world", "altar_used", false))
 	secret_unlocked = bool(config.get_value("world", "secret_unlocked", false)) or items.has("root_key")
