@@ -21,3 +21,15 @@ Column map (0-based):
 - 13: crystal cluster
 - 14: furniture / sarcophagus / cabinet
 - 15: wall crest / ornament
+
+
+
+## Room detail atlas
+
+`deadonion_room_detail_atlas.svg` — 256×704 px, 8 columns × 22 room rows, each cell 32×32 px. Each row uses a room-specific palette and contains:
+- 0–1: unique signature props / wall ornaments
+- 2–3: two foliage animation frames
+- 4–5: two crystal shimmer frames
+- 6–7: two torch-flame frames
+
+The atlas is preloaded by `scripts/main.gd`. `_draw_room_details()` draws the room-specific props and animated details. `_draw_pixel_light()` adds stepped, hard-edged pixel light pools around sconces and crystals. Ambient motes use deterministic paths. No collision, navigation, puzzle, combat, or save data is attached to these decorative sprites.
