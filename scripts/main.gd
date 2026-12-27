@@ -59,6 +59,16 @@ var journal_bestiary_previous_button: Button
 var journal_bestiary_next_button: Button
 var journal_bestiary_filter_button: Button
 var journal_bestiary_lore_button: Button
+var bestiary_gallery_button: Button
+var bestiary_gallery_panel: PanelContainer
+var bestiary_gallery_portrait: TextureRect
+var bestiary_gallery_title: Label
+var bestiary_gallery_details: Label
+var bestiary_gallery_status: Label
+var bestiary_gallery_zoom: HSlider
+var bestiary_gallery_index := 0
+var bestiary_gallery_frame := 0
+var bestiary_gallery_zoom_value := 1.0
 var journal_bestiary_filter := "all"
 var journal_bestiary_lore_page := false
 var journal_bestiary_index := 0
@@ -761,16 +771,243 @@ func _build_start_menu() -> void:
 	startup_ngplus_button.add_theme_stylebox_override("normal", _button_style(Color("#59496a")))
 	startup_ngplus_button.pressed.connect(_startup_new_game_plus)
 	box.add_child(startup_ngplus_button)
+	bestiary_gallery_button = Button.new()
+	bestiary_gallery_button.text = "CREATURE GALLERY · TROPHIES"
+	bestiary_gallery_button.custom_minimum_size = Vector2(390, 24)
+	bestiary_gallery_button.add_theme_stylebox_override("normal", _button_style(Color("#51405f")))
+	bestiary_gallery_button.pressed.connect(_open_bestiary_gallery)
+	box.add_child(bestiary_gallery_button)
+	_build_bestiary_gallery(root)
 	_refresh_start_menu()
 
+func _build_bestiary_gallery(parent: Control) -> void:
+	bestiary_gallery_panel = PanelContainer.new()
+	bestiary_gallery_panel.position = Vector2(24, 8)
+	bestiary_gallery_panel.size = Vector2(432, 280)
+	bestiary_gallery_panel.visible = false
+	bestiary_gallery_panel.add_theme_stylebox_override("panel", _button_style(Color("#100d18")))
+	parent.add_child(bestiary_gallery_panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 3)
+	bestiary_gallery_panel.add_child(box)
+	var heading := Label.new()
+	heading.text = "DEADONION · CREATURE GALLERY"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 13)
+	heading.add_theme_color_override("font_color", Color("#e8d4b8"))
+	box.add_child(heading)
+	bestiary_gallery_title = Label.new()
+	bestiary_gallery_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bestiary_gallery_title.add_theme_font_size_override("font_size", 10)
+	bestiary_gallery_title.add_theme_color_override("font_color", Color("#d6b8dc"))
+	box.add_child(bestiary_gallery_title)
+	var content := HBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	box.add_child(content)
+	bestiary_gallery_portrait = TextureRect.new()
+	bestiary_gallery_portrait.custom_minimum_size = Vector2(176, 154)
+	bestiary_gallery_portrait.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bestiary_gallery_portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bestiary_gallery_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bestiary_gallery_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	bestiary_gallery_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	content.add_child(bestiary_gallery_portrait)
+	var side := VBoxContainer.new()
+	side.custom_minimum_size = Vector2(202, 0)
+	side.add_theme_constant_override("separation", 2)
+	content.add_child(side)
+	bestiary_gallery_details = Label.new()
+	bestiary_gallery_details.custom_minimum_size = Vector2(198, 82)
+	bestiary_gallery_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	bestiary_gallery_details.add_theme_font_size_override("font_size", 8)
+	bestiary_gallery_details.add_theme_color_override("font_color", Color("#cfc2d7"))
+	side.add_child(bestiary_gallery_details)
+	bestiary_gallery_status = Label.new()
+	bestiary_gallery_status.add_theme_font_size_override("font_size", 8)
+	bestiary_gallery_status.add_theme_color_override("font_color", Color("#d9bd8c"))
+	side.add_child(bestiary_gallery_status)
+	var zoom_label := Label.new()
+	zoom_label.text = "PORTRAIT SCALE"
+	zoom_label.add_theme_font_size_override("font_size", 7)
+	side.add_child(zoom_label)
+	bestiary_gallery_zoom = HSlider.new()
+	bestiary_gallery_zoom.min_value = 0.75
+	bestiary_gallery_zoom.max_value = 2.4
+	bestiary_gallery_zoom.step = 0.05
+	bestiary_gallery_zoom.value = 1.0
+	bestiary_gallery_zoom.value_changed.connect(_set_bestiary_gallery_zoom)
+	side.add_child(bestiary_gallery_zoom)
+	var nav := HBoxContainer.new()
+	nav.add_theme_constant_override("separation", 3)
+	box.add_child(nav)
+	var previous_creature := Button.new()
+	previous_creature.text = "◀ CREATURE"
+	previous_creature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	previous_creature.pressed.connect(_gallery_previous_creature)
+	nav.add_child(previous_creature)
+	var previous_frame := Button.new()
+	previous_frame.text = "PREV FRAME"
+	previous_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	previous_frame.pressed.connect(_gallery_previous_frame)
+	nav.add_child(previous_frame)
+	var next_frame := Button.new()
+	next_frame.text = "NEXT FRAME"
+	next_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_frame.pressed.connect(_gallery_next_frame)
+	nav.add_child(next_frame)
+	var next_creature := Button.new()
+	next_creature.text = "CREATURE ▶"
+	next_creature.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	next_creature.pressed.connect(_gallery_next_creature)
+	nav.add_child(next_creature)
+	var close := Button.new()
+	close.text = "RETURN TO MAIN MENU"
+	close.custom_minimum_size = Vector2(0, 21)
+	close.pressed.connect(_close_bestiary_gallery)
+	box.add_child(close)
+
+func _open_bestiary_gallery() -> void:
+	_sync_bestiary_trophies()
+	_claim_bestiary_completion_reward()
+	startup_panel.visible = false
+	bestiary_gallery_panel.visible = true
+	bestiary_gallery_index = 0
+	bestiary_gallery_frame = 0
+	_update_bestiary_gallery(true)
+	ambience_audio.call("play_sfx", "bestiary_gallery_open")
+
+func _close_bestiary_gallery() -> void:
+	bestiary_gallery_panel.visible = false
+	startup_panel.visible = true
+	_refresh_start_menu()
+
+func _bestiary_gallery_ids() -> Array[String]:
+	return ["hollowling", "thorn_stalker", "ash_wraith", "root_crowned", "mirror_abbess", "eclipse_seraph", "crownroot_warden", "glass_choir_matron", "nullstar_archon", "afterglow_guardian"]
+
+func _bestiary_gallery_names() -> Array[String]:
+	return ["HOLLOWLING", "THORN STALKER", "ASH WRAITH", "THE ROOT-CROWNED", "THE MIRROR ABBESS", "THE ECLIPSE SERAPH", "CROWNROOT WARDEN", "GLASS CHOIR MATRON", "NULLSTAR ARCHON", "AFTERGLOW GUARDIAN"]
+
+func _bestiary_gallery_seen(index: int) -> bool:
+	var flags := ["bestiary_seen_hollowling", "bestiary_seen_thorn", "bestiary_seen_wraith", "bestiary_seen_arena_15", "bestiary_seen_arena_16", "bestiary_seen_arena_17", "bestiary_seen_secret_18", "bestiary_seen_secret_19", "bestiary_seen_secret_20", "bestiary_seen_afterglow_guardian"]
+	return inventory_manager.has_quest_flag(flags[clampi(index, 0, flags.size() - 1)])
+
+func _bestiary_gallery_defeated(index: int) -> bool:
+	var flags := [["enemy_defeated_hollowling_03", "enemy_defeated_hollowling_06"], ["enemy_defeated_thorn_stalker_04", "enemy_defeated_thorn_stalker_07"], ["enemy_defeated_ash_wraith_05", "enemy_defeated_ash_wraith_08"], ["arena_boss_15_complete"], ["arena_boss_16_complete"], ["arena_boss_17_complete"], ["secret_boss_18_complete"], ["secret_boss_19_complete"], ["secret_boss_20_complete"], ["ngplus_boss_complete"]]
+	for flag in flags[clampi(index, 0, flags.size() - 1)]:
+		if inventory_manager.has_quest_flag(str(flag)):
+			return true
+	return false
+
+func _update_bestiary_gallery(animate_secret: bool = false) -> void:
+	if not is_instance_valid(bestiary_gallery_portrait):
+		return
+	var ids := _bestiary_gallery_ids()
+	var names := _bestiary_gallery_names()
+	var index := clampi(bestiary_gallery_index, 0, ids.size() - 1)
+	var seen := _bestiary_gallery_seen(index)
+	var defeated := _bestiary_gallery_defeated(index)
+	bestiary_gallery_portrait.texture = load("res://assets/bestiary/" + ids[index] + "_atlas.svg") as Texture2D
+	bestiary_gallery_portrait.region_enabled = true
+	bestiary_gallery_portrait.region_rect = Rect2(bestiary_gallery_frame * 64, 0, 64, 64)
+	bestiary_gallery_portrait.modulate = Color.WHITE if seen else Color(0.16, 0.14, 0.20, 1.0)
+	bestiary_gallery_portrait.scale = Vector2.ONE * bestiary_gallery_zoom_value
+	bestiary_gallery_portrait.pivot_offset = bestiary_gallery_portrait.size * 0.5
+	var frame_names := ["PORTRAIT", "PHASE I", "PHASE II", "PHASE III", "ATTACK I", "ATTACK II"]
+	bestiary_gallery_title.text = "%s  ·  %s" % [names[index], "ARCHIVE COMPLETE" if defeated else ("DISCOVERED" if seen else "UNIDENTIFIED")]
+	bestiary_gallery_status.text = "PAGE %02d / 10  ·  %s  ·  FRAME %d / 6" % [index + 1, frame_names[bestiary_gallery_frame], bestiary_gallery_frame + 1]
+	var trophy_names := ["Crownroot Sigil", "Abbess Shard", "Seraph Star", "Warden Thorn", "Choir Prism", "Nullstar Seal", "Afterglow Crest"]
+	if index >= 3 and _bestiary_gallery_defeated(index):
+		bestiary_gallery_details.text = "TROPHY · " + trophy_names[index - 3] + "\nPermanent victory proof, saved to this slot."
+	elif seen:
+		bestiary_gallery_details.text = "FIELD ARCHIVE · 6 illustrated frames.\nBrowse portrait, three forms and two attack previews.\n\n" + ("Rare origin recovered." if inventory_manager.has_quest_flag("bestiary_lore_" + ids[index]) else "Origin remains sealed until victory.")
+	else:
+		bestiary_gallery_details.text = "UNIDENTIFIED PRESENCE\nEncounter this creature to reveal its portrait and records."
+	if animate_secret and index >= 6 and seen:
+		bestiary_gallery_panel.scale = Vector2(0.94, 0.94)
+		bestiary_gallery_panel.modulate = Color(0.65, 0.48, 0.78, 0.0)
+		var reveal := create_tween()
+		reveal.set_parallel(true)
+		reveal.tween_property(bestiary_gallery_panel, "scale", Vector2.ONE, 0.48).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		reveal.tween_property(bestiary_gallery_panel, "modulate", Color.WHITE, 0.48)
+		ambience_audio.call("play_sfx", "bestiary_gallery_secret")
+	else:
+		bestiary_gallery_panel.scale = Vector2.ONE
+		bestiary_gallery_panel.modulate = Color.WHITE
+
+func _gallery_previous_creature() -> void:
+	bestiary_gallery_index = posmod(bestiary_gallery_index - 1, 10)
+	bestiary_gallery_frame = 0
+	_update_bestiary_gallery(true)
+
+func _gallery_next_creature() -> void:
+	bestiary_gallery_index = posmod(bestiary_gallery_index + 1, 10)
+	bestiary_gallery_frame = 0
+	_update_bestiary_gallery(true)
+
+func _gallery_previous_frame() -> void:
+	bestiary_gallery_frame = posmod(bestiary_gallery_frame - 1, 6)
+	_update_bestiary_gallery()
+
+func _gallery_next_frame() -> void:
+	bestiary_gallery_frame = posmod(bestiary_gallery_frame + 1, 6)
+	_update_bestiary_gallery()
+
+func _set_bestiary_gallery_zoom(value: float) -> void:
+	bestiary_gallery_zoom_value = clampf(value, 0.75, 2.4)
+	if is_instance_valid(bestiary_gallery_portrait):
+		bestiary_gallery_portrait.scale = Vector2.ONE * bestiary_gallery_zoom_value
+
+func _bestiary_trophy_count() -> int:
+	var trophies := ["bestiary_trophy_root", "bestiary_trophy_mirror", "bestiary_trophy_seraph", "bestiary_trophy_warden", "bestiary_trophy_matron", "bestiary_trophy_archon", "bestiary_trophy_guardian"]
+	var total := 0
+	for flag in trophies:
+		if inventory_manager.has_quest_flag(flag):
+			total += 1
+	return total
+
+func _bestiary_discovery_count() -> int:
+	var flags := ["bestiary_seen_hollowling", "bestiary_seen_thorn", "bestiary_seen_wraith", "bestiary_seen_arena_15", "bestiary_seen_arena_16", "bestiary_seen_arena_17", "bestiary_seen_secret_18", "bestiary_seen_secret_19", "bestiary_seen_secret_20", "bestiary_seen_afterglow_guardian"]
+	var total := 0
+	for flag in flags:
+		if inventory_manager.has_quest_flag(flag):
+			total += 1
+	return total
+
+func _sync_bestiary_trophies() -> void:
+	var defeated_flags := ["arena_boss_15_complete", "arena_boss_16_complete", "arena_boss_17_complete", "secret_boss_18_complete", "secret_boss_19_complete", "secret_boss_20_complete", "ngplus_boss_complete"]
+	var trophy_flags := ["bestiary_trophy_root", "bestiary_trophy_mirror", "bestiary_trophy_seraph", "bestiary_trophy_warden", "bestiary_trophy_matron", "bestiary_trophy_archon", "bestiary_trophy_guardian"]
+	var trophy_names := ["Crownroot Sigil", "Abbess Shard", "Seraph Star", "Warden Thorn", "Choir Prism", "Nullstar Seal", "Afterglow Crest"]
+	for index in range(defeated_flags.size()):
+		if inventory_manager.has_quest_flag(defeated_flags[index]) and not inventory_manager.has_quest_flag(trophy_flags[index]):
+			inventory_manager.record_event(trophy_flags[index], "Bestiary trophy collected: " + trophy_names[index] + ".")
+
+func _claim_bestiary_completion_reward() -> void:
+	if _bestiary_discovery_count() < 10:
+		return
+	if not inventory_manager.has_quest_flag("bestiary_complete_reward_unlocked"):
+		inventory_manager.record_event("bestiary_complete_reward_unlocked", "The complete bestiary has been discovered. The Crown of Ten Names is yours.")
+		inventory_manager.puzzle_states["bestiary_crown_pending"] = true
+		inventory_manager.save_game()
+	if bool(inventory_manager.puzzle_states.get("bestiary_crown_pending", false)) and not inventory_manager.has_item("bestiary_crown"):
+		if inventory_manager.add_item("bestiary_crown"):
+			inventory_manager.puzzle_states["bestiary_crown_pending"] = false
+			inventory_manager.record_event("bestiary_crown_claimed", "Claimed the Crown of Ten Names, the 100% bestiary completion keepsake.")
+			ambience_audio.call("play_sfx", "bestiary_trophy")
+			inventory_manager.save_game()
+
 func _refresh_start_menu() -> void:
+	_sync_bestiary_trophies()
+	_claim_bestiary_completion_reward()
 	if not is_instance_valid(startup_status_label):
 		return
 	for index in range(startup_slot_buttons.size()):
 		startup_slot_buttons[index].text = ("▶ " if startup_selected_slot == index + 1 else "") + "SLOT %d" % (index + 1)
 	var endings := int(inventory_manager.has_quest_flag("ending_memory")) + int(inventory_manager.has_quest_flag("ending_release")) + int(inventory_manager.has_quest_flag("ending_secret"))
 	var can_ngplus := inventory_manager.can_begin_new_game_plus()
-	startup_status_label.text = "SLOT %d  ·  %d / 6 KEEPSAKES  ·  CYCLE %d  ·  %d / 3 ENDINGS\n%s" % [inventory_manager.save_slot, inventory_manager.items.size(), inventory_manager.new_game_plus_cycle(), endings, "Three endings recorded. New Game+ is ready." if can_ngplus else "New Game+ unlocks after recording all three first-journey endings."]
+	var trophy_count := _bestiary_trophy_count()
+	var discovered_count := _bestiary_discovery_count()
+	var reward_state := "CROWN CLAIMED" if inventory_manager.has_item("bestiary_crown") else ("CROWN WAITING · FREE A SLOT" if bool(inventory_manager.puzzle_states.get("bestiary_crown_pending", false)) else "CROWN SEALED")
+	startup_status_label.text = "SLOT %d  ·  %d / 6 KEEPSAKES  ·  CYCLE %d  ·  %d / 3 ENDINGS\nBESTIARY %d%%  ·  TROPHIES %d / 7  ·  %s\n%s" % [inventory_manager.save_slot, inventory_manager.items.size(), inventory_manager.new_game_plus_cycle(), endings, discovered_count * 10, trophy_count, reward_state, "Three endings recorded. New Game+ is ready." if can_ngplus else "New Game+ unlocks after recording all three first-journey endings."]
 	startup_ngplus_button.disabled = not can_ngplus
 	startup_new_game_button.text = "CONFIRM NEW GAME — RESET SLOT %d" % startup_selected_slot if startup_confirm_new_game else "NEW GAME"
 	startup_new_game_button.add_theme_stylebox_override("normal", _button_style(Color("#70434a") if startup_confirm_new_game else Color("#49334f")))
