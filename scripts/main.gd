@@ -52,6 +52,12 @@ var journal_panel: PanelContainer
 var journal_text: Label
 var journal_scroll: ScrollContainer
 var journal_bestiary_button: Button
+var journal_bestiary_portrait: TextureRect
+var journal_bestiary_title: Label
+var journal_bestiary_previous_button: Button
+var journal_bestiary_next_button: Button
+var journal_bestiary_index := 0
+var bestiary_notification_time := 0.0
 var journal_page := "field"
 var ability_cycle_button: Button
 var ability_cycle_index := 0
@@ -428,8 +434,8 @@ func _build_hud() -> void:
 	ending_gallery_button.pressed.connect(_open_ending_gallery)
 	hud.add_child(ending_gallery_button)
 	journal_panel = PanelContainer.new()
-	journal_panel.position = Vector2(246, 104)
-	journal_panel.size = Vector2(222, 246)
+	journal_panel.position = Vector2(246, 18)
+	journal_panel.size = Vector2(222, 330)
 	journal_panel.visible = false
 	journal_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
 	hud.add_child(journal_panel)
@@ -443,8 +449,43 @@ func _build_hud() -> void:
 	journal_bestiary_button.add_theme_stylebox_override("normal", _button_style(Color("#40334b")))
 	journal_bestiary_button.pressed.connect(_toggle_bestiary_journal)
 	journal_box.add_child(journal_bestiary_button)
+	var bestiary_card := HBoxContainer.new()
+	bestiary_card.add_theme_constant_override("separation", 6)
+	journal_box.add_child(bestiary_card)
+	journal_bestiary_portrait = TextureRect.new()
+	journal_bestiary_portrait.custom_minimum_size = Vector2(64, 64)
+	journal_bestiary_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	journal_bestiary_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	journal_bestiary_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	journal_bestiary_portrait.region_enabled = true
+	bestiary_card.add_child(journal_bestiary_portrait)
+	var bestiary_card_info := VBoxContainer.new()
+	bestiary_card_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bestiary_card_info.add_theme_constant_override("separation", 3)
+	bestiary_card.add_child(bestiary_card_info)
+	journal_bestiary_title = Label.new()
+	journal_bestiary_title.custom_minimum_size = Vector2(128, 34)
+	journal_bestiary_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	journal_bestiary_title.add_theme_font_size_override("font_size", 9)
+	journal_bestiary_title.add_theme_color_override("font_color", Color("#e8d0b1"))
+	bestiary_card_info.add_child(journal_bestiary_title)
+	var bestiary_nav := HBoxContainer.new()
+	bestiary_nav.add_theme_constant_override("separation", 4)
+	bestiary_card_info.add_child(bestiary_nav)
+	journal_bestiary_previous_button = Button.new()
+	journal_bestiary_previous_button.text = "◀"
+	journal_bestiary_previous_button.custom_minimum_size = Vector2(44, 22)
+	journal_bestiary_previous_button.add_theme_font_size_override("font_size", 9)
+	journal_bestiary_previous_button.pressed.connect(_step_bestiary_selection.bind(-1))
+	bestiary_nav.add_child(journal_bestiary_previous_button)
+	journal_bestiary_next_button = Button.new()
+	journal_bestiary_next_button.text = "▶"
+	journal_bestiary_next_button.custom_minimum_size = Vector2(44, 22)
+	journal_bestiary_next_button.add_theme_font_size_override("font_size", 9)
+	journal_bestiary_next_button.pressed.connect(_step_bestiary_selection.bind(1))
+	bestiary_nav.add_child(journal_bestiary_next_button)
 	journal_scroll = ScrollContainer.new()
-	journal_scroll.custom_minimum_size = Vector2(204, 154)
+	journal_scroll.custom_minimum_size = Vector2(204, 205)
 	journal_box.add_child(journal_scroll)
 	journal_text = Label.new()
 	journal_text.custom_minimum_size = Vector2(198, 360)
@@ -933,6 +974,12 @@ func _process(delta: float) -> void:
 	if is_instance_valid(startup_layer) and startup_layer.visible:
 		return
 	ambient_clock += delta
+	if bestiary_notification_time > 0.0:
+		bestiary_notification_time = maxf(0.0, bestiary_notification_time - delta)
+		if bestiary_notification_time <= 0.0 and is_instance_valid(message_label) and message_label.text.begins_with("NEW BESTIARY"):
+			message_label.text = ""
+	if journal_panel.visible and journal_page == "bestiary":
+		_update_bestiary_portrait_animation()
 	if ending_gallery_replay_time > 0.0:
 		ending_gallery_replay_time = maxf(0.0, ending_gallery_replay_time - delta)
 		ending_gallery_replay_elapsed += delta
@@ -1806,6 +1853,7 @@ func _try_room_interaction() -> bool:
 					ambience_audio.call("play_sfx", "fivefold")
 					if progress >= sequence.size():
 						inventory_manager.record_event("ngplus_boss_complete", "The Afterglow guardian was resolved through the five companions shared memory. The Afterglow Crown and a cycle reward were recorded.")
+						_unlock_bestiary_origin("afterglow_guardian")
 						if journal_panel.visible and journal_page == "bestiary":
 							_update_journal_ui()
 						inventory_manager.record_event("ngplus_reward_cycle_" + str(inventory_manager.new_game_plus_cycle()), "New Game+ cycle reward: the Afterglow Crown was earned.")
@@ -2932,6 +2980,7 @@ func _apply_companion_guardian_strike(companion_id: String, boss_index: int, tar
 			boss_attack_windup = 0.0
 			boss_attack_timer = 999.0
 			inventory_manager.record_event("ngplus_boss_complete", "The Afterglow guardian was resolved through companion combat abilities and the five companions shared memory.")
+			_unlock_bestiary_origin("afterglow_guardian")
 			if journal_panel.visible and journal_page == "bestiary":
 				_update_journal_ui()
 			inventory_manager.record_event("ngplus_reward_cycle_" + str(inventory_manager.new_game_plus_cycle()), "New Game+ cycle reward: the Afterglow Crown was earned.")
@@ -3545,17 +3594,71 @@ func _update_journal_ui() -> void:
 		lines.append("· " + inventory_manager.journal_entries[index])
 	journal_text.text = "\n".join(lines)
 
-func _record_bestiary_room_discovery() -> void:
-	if room_index == 13:
-		inventory_manager.record_event("bestiary_seen_afterglow_guardian", "A presence answered from the Heart of Afterglow. Its form changes with the remembered sequence.")
-	elif room_index >= 15 and room_index <= 17:
-		var arena_names := ["THE ROOT-CROWNED", "THE MIRROR ABBESS", "THE ECLIPSE SERAPH"]
-		inventory_manager.record_event("bestiary_seen_arena_" + str(room_index), "First encounter recorded: " + arena_names[room_index - 15] + " in " + ROOM_NAMES[room_index] + ".")
-	elif room_index >= 18 and room_index <= 20:
-		var secret_names := ["CROWNROOT WARDEN", "GLASS CHOIR MATRON", "NULLSTAR ARCHON"]
-		inventory_manager.record_event("bestiary_seen_secret_" + str(room_index), "First encounter recorded: " + secret_names[room_index - 18] + " in " + ROOM_NAMES[room_index] + ".")
+func _notify_bestiary_discovery(title: String, rare_lore: bool = false) -> void:
+	bestiary_notification_time = 3.6
+	if is_instance_valid(message_label):
+		message_label.text = ("NEW BESTIARY LORE · " if rare_lore else "NEW BESTIARY ENTRY · ") + title
+	if is_instance_valid(ambience_audio):
+		ambience_audio.call("play_sfx", "bestiary_lore" if rare_lore else "bestiary_discovery")
+
+func _record_bestiary_entry(flag: String, title: String, description: String) -> void:
+	if inventory_manager.has_quest_flag(flag):
+		return
+	inventory_manager.record_event(flag, description)
+	_notify_bestiary_discovery(title)
 	if journal_panel.visible and journal_page == "bestiary":
 		_update_journal_ui()
+
+func _record_bestiary_room_discovery() -> void:
+	if room_index == 13:
+		_record_bestiary_entry("bestiary_seen_afterglow_guardian", "AFTERGLOW GUARDIAN", "A presence answered from the Heart of Afterglow. Its form changes with the remembered sequence.")
+	elif room_index >= 15 and room_index <= 17:
+		var arena_names := ["THE ROOT-CROWNED", "THE MIRROR ABBESS", "THE ECLIPSE SERAPH"]
+		_record_bestiary_entry("bestiary_seen_arena_" + str(room_index), arena_names[room_index - 15], "First encounter recorded: " + arena_names[room_index - 15] + " in " + ROOM_NAMES[room_index] + ".")
+	elif room_index >= 18 and room_index <= 20:
+		var secret_names := ["CROWNROOT WARDEN", "GLASS CHOIR MATRON", "NULLSTAR ARCHON"]
+		_record_bestiary_entry("bestiary_seen_secret_" + str(room_index), secret_names[room_index - 18], "First encounter recorded: " + secret_names[room_index - 18] + " in " + ROOM_NAMES[room_index] + ".")
+
+func _step_bestiary_selection(direction: int) -> void:
+	journal_bestiary_index = posmod(journal_bestiary_index + direction, 10)
+	_update_journal_ui()
+
+func _update_bestiary_portrait() -> void:
+	if not is_instance_valid(journal_bestiary_portrait):
+		return
+	var ids := ["hollowling", "thorn_stalker", "ash_wraith", "root_crowned", "mirror_abbess", "eclipse_seraph", "crownroot_warden", "glass_choir_matron", "nullstar_archon", "afterglow_guardian"]
+	var names := ["HOLLOWLING", "THORN STALKER", "ASH WRAITH", "THE ROOT-CROWNED", "THE MIRROR ABBESS", "THE ECLIPSE SERAPH", "CROWNROOT WARDEN", "GLASS CHOIR MATRON", "NULLSTAR ARCHON", "AFTERGLOW GUARDIAN"]
+	var seen_flags := ["bestiary_seen_hollowling", "bestiary_seen_thorn", "bestiary_seen_wraith", "bestiary_seen_arena_15", "bestiary_seen_arena_16", "bestiary_seen_arena_17", "bestiary_seen_secret_18", "bestiary_seen_secret_19", "bestiary_seen_secret_20", "bestiary_seen_afterglow_guardian"]
+	var defeated_flags := [["enemy_defeated_hollowling_03", "enemy_defeated_hollowling_06"], ["enemy_defeated_thorn_stalker_04", "enemy_defeated_thorn_stalker_07"], ["enemy_defeated_ash_wraith_05", "enemy_defeated_ash_wraith_08"], ["arena_boss_15_complete"], ["arena_boss_16_complete"], ["arena_boss_17_complete"], ["secret_boss_18_complete"], ["secret_boss_19_complete"], ["secret_boss_20_complete"], ["ngplus_boss_complete"]]
+	var index := clampi(journal_bestiary_index, 0, ids.size() - 1)
+	var seen := inventory_manager.has_quest_flag(seen_flags[index])
+	var defeated := false
+	for flag in defeated_flags[index]:
+		if inventory_manager.has_quest_flag(str(flag)):
+			defeated = true
+			break
+	var asset_path := "res://assets/bestiary/" + str(ids[index]) + "_atlas.svg"
+	journal_bestiary_portrait.texture = load(asset_path) as Texture2D
+	journal_bestiary_portrait.region_rect = Rect2(0, 0, 64, 64)
+	journal_bestiary_portrait.modulate = Color.WHITE if seen else Color(0.20, 0.19, 0.25, 1.0)
+	journal_bestiary_title.text = str(names[index]) + "\n" + ("COMPLETE · ORIGIN REVEALED" if defeated else ("FIELD NOTES" if seen else "UNDISCOVERED"))
+	journal_bestiary_previous_button.disabled = false
+	journal_bestiary_next_button.disabled = false
+
+func _update_bestiary_portrait_animation() -> void:
+	if not is_instance_valid(journal_bestiary_portrait) or journal_bestiary_portrait.texture == null:
+		return
+	var seen_flags := ["bestiary_seen_hollowling", "bestiary_seen_thorn", "bestiary_seen_wraith", "bestiary_seen_arena_15", "bestiary_seen_arena_16", "bestiary_seen_arena_17", "bestiary_seen_secret_18", "bestiary_seen_secret_19", "bestiary_seen_secret_20", "bestiary_seen_afterglow_guardian"]
+	var seen := inventory_manager.has_quest_flag(seen_flags[clampi(journal_bestiary_index, 0, seen_flags.size() - 1)])
+	var frame := posmod(int(floor(ambient_clock * 1.7)), 6) if seen else 0
+	journal_bestiary_portrait.region_rect = Rect2(frame * 64, 0, 64, 64)
+
+func _update_bestiary_journal() -> void:
+	var lines := PackedStringArray()
+	lines.append("BESTIARY · FIELD ENCYCLOPEDIA")
+	lines.append("First encounter opens field notes; victory completes the record.")
+	lines.append("")
+	var entries := [
 
 func _update_bestiary_journal() -> void:
 	var lines := PackedStringArray()
@@ -3574,6 +3677,24 @@ func _update_bestiary_journal() -> void:
 		{"name":"NULLSTAR ARCHON","seen":"bestiary_seen_secret_20","defeated":["secret_boss_20_complete"],"first":"A keeper of the starless ring has appeared in The Starless Choir.","full":"CHAMBER · The Starless Choir (20). VITALITY · 12 HP, three phases. ATTACKS · Null Pulse (radial pulse), Void Orbit (dangerous circular ring), Starfall (targeted impact around the recorded position). Later phases combine patterns. VISUALS · violet 12-frame SVG atlas, orbiting void geometry and star-like hit flash. WEAKNESS · avoid the pulse radius, orbit ring and marked Starfall point; cast after wind-up; Ember Locket or Sealed Relic deals 2 damage. REWARDS · Nullstar Archon relic and The Quiet Between Stars; CENTRE → RIGHT → LEFT grants Seraph Choir Ember."},
 		{"name":"AFTERGLOW GUARDIAN","seen":"bestiary_seen_afterglow_guardian","defeated":["ngplus_boss_complete"],"first":"A guardian answers from the Heart of Afterglow. Its three remembered forms have appeared, but the full trial remains sealed.","full":"ARENA · Heart of Afterglow (13). This is a rune-and-companion trial, not an HP damage boss. PHASES · sequence progress shifts the forms ROOTKEEPER ECHO, MIRROR MATRIARCH and AFTERGLOW GUARDIAN. ATTACKS · I: Root Bloom / Root Lash; II: Mirror Lance / Mirror Split; III: Eclipse Wave / Cross / Seeking. TELEGRAPHS · about 1.25 s in phase I and 1.05 s later; intervals shorten from about 5 s to 3.1 s, with difficulty modifiers. WEAKNESS · follow the current NG+ journal sequence; matching runes and bonded companion strikes advance the trial. REWARD · Afterglow Crown and a cycle reward shard; cycle 3+ with all other requirements may unlock Sixth Light."}
 	]
+	var discovered_count := 0
+	for entry in entries:
+		if inventory_manager.has_quest_flag(str(entry.seen)):
+			discovered_count += 1
+	lines.insert(2, "DISCOVERY · %d / %d  ·  %d%% COMPLETE" % [discovered_count, entries.size(), int(round(float(discovered_count) * 100.0 / float(entries.size())))])
+	var origin_records := {
+		"HOLLOWLING": "It formed where the first traveller's shadow was cut away from its owner. The hollow in its chest is the shape of that missing shadow.",
+		"THORN STALKER": "It grew from the Rain Archive's first broken index. Each thorn is a page-number from a memory the archive refused to keep.",
+		"ASH WRAITH": "It is the last warmth of a candle extinguished before the Conservatory was built; its veil repeats the shape of that vanished flame.",
+		"THE ROOT-CROWNED": "The crown was once a seed planted beneath the Cathedral. It learned to imitate a keeper after hearing generations of footsteps above it.",
+		"THE MIRROR ABBESS": "The Abbess began as one reflection that refused to disappear when its glass was shattered. The choir of shards slowly gave it a voice.",
+		"THE ECLIPSE SERAPH": "It was shaped from the shadow cast by the first star in the Crucible. Its wings are fragments of the light it could not contain.",
+		"CROWNROOT WARDEN": "The Warden grew around the first buried crown, not to rule the garden but to keep its oldest promise from being unearthed.",
+		"GLASS CHOIR MATRON": "The Matron is a chorus of forgotten faces compressed into one crystal body; every shard preserves a different memory.",
+		"NULLSTAR ARCHON": "The Archon guarded the silent interval between the last extinguished star and the first light that followed it.",
+		"AFTERGLOW GUARDIAN": "The Guardian is the combined echo of three completed cycles. It changes form because no single memory can contain the whole of it."
+	}
+	var origin_ids := ["hollowling", "thorn_stalker", "ash_wraith", "root_crowned", "mirror_abbess", "eclipse_seraph", "crownroot_warden", "glass_choir_matron", "nullstar_archon", "afterglow_guardian"]
 	for entry in entries:
 		if not inventory_manager.has_quest_flag(str(entry.seen)):
 			lines.append("UNRECORDED PRESENCE")
@@ -3587,9 +3708,18 @@ func _update_bestiary_journal() -> void:
 				break
 		lines.append(str(entry.name) + (" · COMPLETE" if defeated else " · FIELD NOTES"))
 		lines.append(str(entry.full) if defeated else str(entry.first) + "\nFurther combat details and rewards are recorded after victory.")
+		if defeated:
+			var origin_index := entries.find(entry)
+			var lore_flag := "bestiary_lore_" + str(origin_ids[origin_index])
+			if not inventory_manager.has_quest_flag(lore_flag):
+				inventory_manager.record_event(lore_flag, "Rare origin recovered: " + str(entry.name) + ". " + str(origin_records[entry.name]))
+				_notify_bestiary_discovery(str(entry.name), true)
+			lines.append("RARE ORIGIN · " + str(origin_records[entry.name]))
 		lines.append("")
+	lines.append("ATLAS PREVIEW · PORTRAIT → PHASE I → PHASE II → PHASE III → ATTACK A → ATTACK B.")
 	lines.append("RECORDS COMPLETE · DEFEAT EACH PRESENCE TO REVEAL ITS FULL ENTRY.")
 	journal_text.text = "\n".join(lines)
+	_update_bestiary_portrait()
 
 func _init_hostile_creatures() -> void:
 	hostile_creatures = [
@@ -4639,6 +4769,28 @@ func _draw_mirror_orchard() -> void:
 	draw_string(ThemeDB.fallback_font, Vector2(242, 292), "MIRROR ORCHARD · CYCLE %d" % inventory_manager.new_game_plus_cycle(), HORIZONTAL_ALIGNMENT_CENTER, 156.0, 11, Color("#d3e1e8"))
 	draw_string(ThemeDB.fallback_font, Vector2(252, 318), "RIGHT · LEFT · CENTRE", HORIZONTAL_ALIGNMENT_CENTER, 136.0, 8, Color("#9db5c0"))
 
+func _unlock_bestiary_origin(entry_id: String) -> void:
+	var origins := {
+		"hollowling": ["HOLLOWLING", "It formed where the first traveller's shadow was cut away from its owner."],
+		"thorn": ["THORN STALKER", "It grew from the Rain Archive's first broken index."],
+		"wraith": ["ASH WRAITH", "It is the last warmth of a candle extinguished before the Conservatory was built."],
+		"root_crowned": ["THE ROOT-CROWNED", "The crown was once a seed planted beneath the Cathedral."],
+		"mirror_abbess": ["THE MIRROR ABBESS", "The Abbess began as one reflection that refused to disappear."],
+		"eclipse_seraph": ["THE ECLIPSE SERAPH", "It was shaped from the shadow cast by the first star in the Crucible."],
+		"crownroot_warden": ["CROWNROOT WARDEN", "The Warden grew around the first buried crown to keep its oldest promise."],
+		"glass_choir_matron": ["GLASS CHOIR MATRON", "The Matron is a chorus of forgotten faces compressed into one crystal body."],
+		"nullstar_archon": ["NULLSTAR ARCHON", "The Archon guarded the silence between the last star and the first new light."],
+		"afterglow_guardian": ["AFTERGLOW GUARDIAN", "The Guardian is the combined echo of three completed cycles."]
+	}
+	if not origins.has(entry_id):
+		return
+	var lore_flag := "bestiary_lore_" + entry_id
+	if inventory_manager.has_quest_flag(lore_flag):
+		return
+	var lore: Array = origins[entry_id]
+	inventory_manager.record_event(lore_flag, "Rare origin recovered: " + str(lore[0]) + ". " + str(lore[1]))
+	_notify_bestiary_discovery(str(lore[0]), true)
+
 func _grant_combat_reward(enemy: Dictionary) -> void:
 	var flag := "enemy_defeated_" + str(enemy.id)
 	if inventory_manager.has_quest_flag(flag):
@@ -4662,6 +4814,7 @@ func _grant_combat_reward(enemy: Dictionary) -> void:
 		_update_journal_ui()
 	inventory_manager.save_game()
 	message_label.text = "VICTORY · +%d ASH SHARDS%s" % [reward, " · " + inventory_manager.item_name(rare_item) if item_added else " · RARE RELIC STORED"]
+	_unlock_bestiary_origin(str(enemy.kind))
 
 
 func _begin_hostile_death(enemy: Dictionary) -> void:
@@ -4705,11 +4858,8 @@ func _update_hostile_creatures(delta: float) -> void:
 		var distance := position.distance_to(player.global_position)
 		if distance <= 190.0:
 			var bestiary_flag := "bestiary_seen_" + str(enemy.kind)
-			if not inventory_manager.has_quest_flag(bestiary_flag):
-				var species_name := "Hollowling" if str(enemy.kind) == "hollowling" else ("Thorn Stalker" if str(enemy.kind) == "thorn" else "Ash Wraith")
-				inventory_manager.record_event(bestiary_flag, "First field encounter: " + species_name + ". The bestiary has begun a new entry.")
-				if journal_panel.visible and journal_page == "bestiary":
-					_update_journal_ui()
+			var species_name := "Hollowling" if str(enemy.kind) == "hollowling" else ("Thorn Stalker" if str(enemy.kind) == "thorn" else "Ash Wraith")
+			_record_bestiary_entry(bestiary_flag, species_name, "First field encounter: " + species_name + ". The bestiary has begun a new entry.")
 		if float(enemy.windup) > 0.0:
 			enemy.windup = maxf(0.0, float(enemy.windup) - delta)
 			if float(enemy.windup) <= 0.0:
@@ -4969,6 +5119,7 @@ func _damage_arena_boss(relic_id: String) -> void:
 	ambience_audio.call("play_sfx", "boss_strike")
 	if hp <= 0:
 		inventory_manager.record_event(flag, _arena_boss_name() + " was defeated in its own sealed arena.")
+		_unlock_bestiary_origin(["root_crowned", "mirror_abbess", "eclipse_seraph"][room_index - 15])
 		if journal_panel.visible and journal_page == "bestiary":
 			_update_journal_ui()
 		var reward := _arena_boss_reward()
@@ -5160,6 +5311,7 @@ func _damage_secret_arena_boss(relic_id: String) -> void:
 		secret_boss_player_frozen = true
 		player.set_physics_process(false)
 		inventory_manager.record_event(flag, str(_secret_boss_names()[boss_index]) + " was defeated in the secret arena.")
+		_unlock_bestiary_origin(["crownroot_warden", "glass_choir_matron", "nullstar_archon"][boss_index])
 		if journal_panel.visible and journal_page == "bestiary":
 			_update_journal_ui()
 		inventory_manager.record_event(ending_ids[boss_index], secret_boss_ending_caption)
