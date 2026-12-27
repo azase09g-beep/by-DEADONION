@@ -3554,6 +3554,8 @@ func _record_bestiary_room_discovery() -> void:
 	elif room_index >= 18 and room_index <= 20:
 		var secret_names := ["CROWNROOT WARDEN", "GLASS CHOIR MATRON", "NULLSTAR ARCHON"]
 		inventory_manager.record_event("bestiary_seen_secret_" + str(room_index), "First encounter recorded: " + secret_names[room_index - 18] + " in " + ROOM_NAMES[room_index] + ".")
+	if journal_panel.visible and journal_page == "bestiary":
+		_update_journal_ui()
 
 func _update_bestiary_journal() -> void:
 	var lines := PackedStringArray()
@@ -4716,7 +4718,9 @@ func _update_hostile_creatures(delta: float) -> void:
 					"thorn":
 						hostile_projectiles.append({"position": position, "velocity": direction * 105.0, "life": 1.7, "room": room_index, "kind": "thorn"})
 					"wraith":
-						var landing := player.global_position + direction * 58.0
+						var target_position: Vector2 = enemy.get("target_position", player.global_position)
+						var target_direction := (target_position - position).normalized()
+						var landing := target_position + target_direction * 34.0
 						enemy.position = landing
 						if landing.distance_to(player.global_position) < 46.0:
 							_damage_player(1, "The Ash Wraith tears through the veil.")
@@ -4727,6 +4731,8 @@ func _update_hostile_creatures(delta: float) -> void:
 				enemy.recovery = 0.72
 		elif distance < 178.0 and float(enemy.cooldown) <= 0.0:
 			enemy.windup = 0.72 if str(enemy.kind) == "thorn" else (0.9 if str(enemy.kind) == "wraith" else 0.58)
+			if str(enemy.kind) == "wraith":
+				enemy.target_position = player.global_position
 			enemy.dash = Vector2.ZERO
 		elif distance < 190.0:
 			var speed := 27.0 if str(enemy.kind) == "thorn" else (18.0 if str(enemy.kind) == "wraith" else 21.0)
