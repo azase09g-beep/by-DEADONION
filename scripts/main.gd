@@ -7,6 +7,7 @@ const InventoryScript = preload("res://scripts/inventory.gd")
 const CHARACTER_ATLAS = preload("res://assets/sprites/deadonion_character_atlas.png")
 const ENVIRONMENT_ATLAS: Texture2D = preload("res://assets/environment/deadonion_environment_atlas.svg")
 const ROOM_DETAIL_ATLAS: Texture2D = preload("res://assets/environment/deadonion_room_detail_atlas.svg")
+const INTERACTIVE_ATLAS: Texture2D = preload("res://assets/environment/deadonion_interactive_atlas.svg")
 const ROOT_BOSS_ATLAS = preload("res://assets/sprites/deadonion_root_boss_atlas.svg")
 const MIRROR_BOSS_ATLAS = preload("res://assets/sprites/deadonion_mirror_boss_atlas.svg")
 const ECLIPSE_BOSS_ATLAS = preload("res://assets/sprites/deadonion_eclipse_boss_atlas.svg")
@@ -3827,25 +3828,19 @@ func _draw_unwritten_throne() -> void:
 	var trial_stage := clampi(int(inventory_manager.puzzle_states.get("unwritten_trial_stage", 0)), 0, 3)
 	var trial_progress := int(inventory_manager.puzzle_states.get("unwritten_trial_progress", 0))
 	var trial_names := ["ROOT", "REFLECTION", "STAR"]
-	var trial_colors := [Color("#a8c987"), Color("#a9d8e6"), Color("#d7b6e8")]
 	for index in range(trial_points.size()):
 		var point: Vector2 = trial_points[index]
 		var complete := inventory_manager.has_quest_flag("unwritten_trial_" + str(index + 1))
 		var active := index == trial_stage and not inventory_manager.has_quest_flag("unwritten_trials_complete")
-		var rune_color: Color = trial_colors[index] if complete or active else Color("#625a70")
-		draw_circle(point, 19.0 + pulse * 3.0, Color(rune_color.r, rune_color.g, rune_color.b, 0.12 + (0.12 if active else 0.0)))
-		draw_arc(point, 15.0 + pulse * 2.0, 0.0, TAU, 28, rune_color, 2.0)
-		draw_line(point + Vector2(-9, 0), point + Vector2(9, 0), rune_color, 2.0)
-		draw_line(point + Vector2(0, -9), point + Vector2(0, 9), rune_color, 2.0)
-		draw_string(ThemeDB.fallback_font, point + Vector2(-23, 34), trial_names[index], HORIZONTAL_ALIGNMENT_CENTER, 46, 8, rune_color)
+		_draw_interactive_sprite(0, point, Vector2(42, 42), complete or active, float(index) * 1.1)
+		draw_string(ThemeDB.fallback_font, point + Vector2(-23, 34), trial_names[index], HORIZONTAL_ALIGNMENT_CENTER, 46, 8, Color("#e2d5ee") if complete or active else Color("#8b8298"))
 		if active and trial_progress > 0:
 			draw_string(ThemeDB.fallback_font, point + Vector2(-8, -24), str(trial_progress), HORIZONTAL_ALIGNMENT_CENTER, 16, 8, Color("#f0e5c9"))
 	_draw_first_witness_sprite(Vector2(320, 116), pulse)
 	draw_string(ThemeDB.fallback_font, Vector2(220, 48), "THE UNWRITTEN THRONE", HORIZONTAL_ALIGNMENT_CENTER, 200, 12, Color("#e2d5ee"))
 	draw_string(ThemeDB.fallback_font, Vector2(238, 290), "THREE MEMORIES · ONE WITNESS", HORIZONTAL_ALIGNMENT_CENTER, 164, 8, Color("#bfb1d0"))
-	draw_arc(Vector2(320, 326), 18.0 + pulse * 2.0, PI, TAU, 24, Color("#a99ac5", 0.75), 2.0)
+	_draw_interactive_sprite(5, Vector2(320, 326), Vector2(40, 36), true, 0.6)
 	draw_string(ThemeDB.fallback_font, Vector2(278, 352), "RETURN", HORIZONTAL_ALIGNMENT_CENTER, 84, 8, Color("#b9abc9"))
-
 func _draw_first_witness_sprite(center: Vector2, pulse: float) -> void:
 	var aura := Color("#d9c9ee", 0.10 + pulse * 0.08)
 	draw_circle(center, 43.0 + pulse * 5.0, aura)
@@ -4774,62 +4769,47 @@ func _draw_pickups() -> void:
 func _draw_puzzles() -> void:
 	if room_index == 9:
 		if inventory_manager.has_quest_flag("rootbound_ending_complete"):
-			draw_circle(Vector2(320, 220), 36.0 + sin(ambient_clock * 1.5) * 3.0, Color(0.9, 0.82, 0.65, 0.16))
+			_draw_interactive_sprite(4, Vector2(320, 220), Vector2(52, 52), true, 0.2)
 	elif room_index == 8:
 		var keeper_progress := int(inventory_manager.puzzle_states.get("rootkeeper_trial", 0))
 		for i in range(5):
 			var keeper_point := Vector2(160 + i * 80, 210)
 			var lit := inventory_manager.has_quest_flag("rootkeeper_trial_solved") or i < keeper_progress
-			draw_circle(keeper_point, 18.0 + sin(ambient_clock * 2.0 + float(i)) * 2.0, Color(0.76, 0.69, 0.9, 0.12))
-			draw_rect(Rect2(keeper_point.x - 7, keeper_point.y - 12, 14, 24), Color("#d6c4e5") if lit else Color("#555066"))
+			_draw_interactive_sprite(1, keeper_point, Vector2(34, 38), lit, float(i))
 	elif room_index == 7:
 		var final_progress := int(inventory_manager.puzzle_states.get("rootbound_final_chord", 0))
 		for i in range(3):
 			var memory_point := Vector2(200 + i * 120, 175)
 			var lit := inventory_manager.has_quest_flag("rootbound_final_chord") or i < final_progress
-			draw_circle(memory_point, 16.0 + sin(ambient_clock * 2.2 + float(i)) * 2.0, Color(0.76, 0.83, 0.9, 0.10))
-			draw_rect(Rect2(memory_point.x - 7, memory_point.y - 16, 14, 32), Color("#3a4054"))
-			draw_rect(Rect2(memory_point.x - 3, memory_point.y - 12, 6, 24), Color("#d7e7ed") if lit else Color("#586073"))
+			_draw_interactive_sprite(4, memory_point, Vector2(30, 42), lit, float(i))
 		if inventory_manager.has_quest_flag("rootbound_final_chord"):
-			draw_circle(Vector2(320, 260), 30.0 + sin(ambient_clock * 2.0) * 3.0, Color(0.82, 0.79, 0.68, 0.16))
+			_draw_interactive_sprite(3, Vector2(320, 260), Vector2(46, 46), true, 1.0)
 	elif room_index == 6:
 		var observatory_progress := int(inventory_manager.puzzle_states.get("root_observatory_echo", 0))
 		for i in range(3):
 			var point := Vector2(200 + i * 120, 210)
 			var active := inventory_manager.has_quest_flag("root_observatory_resonance") or i < observatory_progress
-			draw_circle(point, 18.0 + sin(ambient_clock * 2.0 + float(i)) * 2.0, Color(0.72, 0.65, 0.9, 0.08))
-			draw_rect(Rect2(point.x - 8, point.y - 22, 16, 44), Color("#403a59"))
-			draw_rect(Rect2(point.x - 4, point.y - 17, 8, 34), Color("#c7b6e8") if active else Color("#625b79"))
-			draw_rect(Rect2(point.x - 2, point.y - 5, 4, 10), Color("#f0dba8") if active else Color("#343047"))
+			_draw_interactive_sprite(0, point, Vector2(36, 48), active, float(i) * 0.7)
 		if inventory_manager.has_quest_flag("root_observatory_resonance"):
-			draw_circle(Vector2(320, 280), 26.0 + sin(ambient_clock * 2.5) * 3.0, Color(0.78, 0.69, 0.92, 0.14))
+			_draw_interactive_sprite(3, Vector2(320, 280), Vector2(48, 48), true, 0.8)
 		if inventory_manager.has_quest_flag("root_observatory_concordance"):
-			draw_rect(Rect2(564, 276, 52, 40), Color("#4a465e"))
-			draw_rect(Rect2(572, 282, 36, 5), Color("#d8c9a5"))
+			_draw_interactive_sprite(5, Vector2(590, 296), Vector2(56, 48), true, 1.2)
 	elif room_index == 3:
 		for i in range(3):
 			var point := Vector2(200 + i * 120, 210)
 			var active := inventory_manager.has_quest_flag("gallery_puzzle_solved") or i < gallery_progress
-			draw_rect(Rect2(point.x - 11, point.y - 17, 22, 34), Color("#34283e"))
-			draw_rect(Rect2(point.x - 7, point.y - 13, 14, 26), Color("#b68bce") if active else Color("#65506d"))
-			draw_rect(Rect2(point.x - 3, point.y - 8, 6, 4), Color("#f0d5a0") if active else Color("#392e43"))
+			_draw_interactive_sprite(0, point, Vector2(30, 42), active, float(i))
 		if inventory_manager.has_quest_flag("gallery_puzzle_solved"):
-			draw_rect(Rect2(568, 280, 48, 34), Color("#4b3d59"))
-			draw_rect(Rect2(576, 286, 32, 3), Color("#d1a6e2"))
+			_draw_interactive_sprite(5, Vector2(592, 297), Vector2(52, 42), true, 0.5)
 	elif room_index == 4:
 		for i in range(3):
 			var point := Vector2(200 + i * 120, 190)
 			var active := inventory_manager.has_quest_flag("archive_puzzle_solved") or i < archive_progress
-			draw_rect(Rect2(point.x - 13, point.y - 22, 26, 44), Color("#263c49"))
-			draw_rect(Rect2(point.x - 9, point.y - 18, 18, 36), Color("#8fb8c4") if active else Color("#526d78"))
-			draw_line(point + Vector2(-5, -9), point + Vector2(5, 9), Color("#d5e8df"), 1.0)
-			draw_line(point + Vector2(5, -9), point + Vector2(-5, 9), Color("#d5e8df"), 1.0)
+			_draw_interactive_sprite(2, point, Vector2(34, 48), active, float(i) * 0.6)
 		if inventory_manager.has_quest_flag("archive_puzzle_solved"):
-			draw_rect(Rect2(568, 280, 48, 34), Color("#263342"))
-			draw_rect(Rect2(576, 286, 32, 3), Color("#8fb8c4"))
+			_draw_interactive_sprite(5, Vector2(592, 297), Vector2(52, 42), true, 0.4)
 			if inventory_manager.has_quest_flag("secret_path_revealed"):
-				draw_rect(Rect2(588, 291, 8, 13), Color("#d1c5a0"))
-
+				_draw_interactive_sprite(5, Vector2(592, 282), Vector2(28, 36), true, 1.4)
 func _draw_chests() -> void:
 	var chests := [
 		{"id": "sanctum_cache", "room": 0, "position": Vector2(500, 145)},
@@ -4970,19 +4950,15 @@ func _draw_first_dawn_vault() -> void:
 func _draw_hidden_memories() -> void:
 	var memory_points: Array[Dictionary] = []
 	if room_index == 7:
-		memory_points = [{"id": "hidden_memory_wisp", "position": Vector2(130, 125), "color": Color("#f2d49a")}, {"id": "hidden_memory_moth", "position": Vector2(510, 125), "color": Color("#c9b8df")}]
+		memory_points = [{"id": "hidden_memory_wisp", "position": Vector2(130, 125)}, {"id": "hidden_memory_moth", "position": Vector2(510, 125)}]
 	elif room_index == 8:
-		memory_points = [{"id": "hidden_memory_rootkeeper", "position": Vector2(320, 285), "color": Color("#b7c6d9")}]
+		memory_points = [{"id": "hidden_memory_rootkeeper", "position": Vector2(320, 285)}]
 	for memory in memory_points:
 		if inventory_manager.has_quest_flag(str(memory.id)):
 			continue
 		var p: Vector2 = memory.position
 		var bob := sin(ambient_clock * 2.2 + p.x * 0.01) * 2.0
-		draw_rect(Rect2(p.x - 7, p.y - 7 + bob, 14, 14), Color("#292638"))
-		draw_rect(Rect2(p.x - 4, p.y - 10 + bob, 8, 20), memory.color)
-		draw_rect(Rect2(p.x - 2, p.y - 13 + bob, 4, 4), Color("#fff0c2"))
-		draw_rect(Rect2(p.x - 10, p.y + 8 + bob, 20, 2), Color(0.82, 0.78, 0.68, 0.35))
-
+		_draw_interactive_sprite(4, p + Vector2(0, bob), Vector2(30, 34), true, p.x * 0.01)
 func _draw_finale_companions() -> void:
 	var ids := ["candle_wisp", "hush_moth", "rootling", "stone_listener", "veil_watcher"]
 	var centers := [Vector2(192, 260), Vector2(256, 270), Vector2(320, 264), Vector2(384, 270), Vector2(448, 260)]
@@ -5042,45 +5018,17 @@ func _draw_finale_mage_emote() -> void:
 	draw_rect(Rect2(p.x - 2, p.y - 23, 4, 4), Color("#fff0c2"))
 
 func _draw_keeper_wake() -> void:
-	# The room architecture comes from the shared 22-room atlas; only the bespoke keeper remains here.
+	# The bespoke keeper and seals use crisp pixel-art assets; interaction geometry is unchanged.
 	var bob := sin(ambient_clock * 1.2) * 2.0
-	draw_circle(Vector2(320, 138 + bob), 34.0 + sin(ambient_clock * 1.6) * 2.0, Color(0.72, 0.66, 0.88, 0.10))
-	draw_rect(Rect2(302, 112 + bob, 36, 44), Color("#3b344e"))
-	draw_rect(Rect2(296, 122 + bob, 48, 40), Color("#51465f"))
-	draw_rect(Rect2(306, 98 + bob, 28, 28), Color("#8c829b"))
-	draw_rect(Rect2(310, 108 + bob, 5, 4), Color("#e8d9b7"))
-	draw_rect(Rect2(325, 108 + bob, 5, 4), Color("#e8d9b7"))
-	draw_rect(Rect2(312, 120 + bob, 16, 3), Color("#302b3c"))
-	draw_rect(Rect2(290, 156 + bob, 60, 18), Color("#292638"))
-	draw_rect(Rect2(284, 170 + bob, 72, 7), Color("#7d718d"))
-	for i in range(5):
-		var ray_angle := ambient_clock * 0.25 + float(i) * TAU / 5.0
-		var ray_point := Vector2(320, 136 + bob) + Vector2(cos(ray_angle), sin(ray_angle)) * 45.0
-		draw_rect(Rect2(ray_point, Vector2(3, 3)), Color("#e6d5a9"))
+	_draw_pixel_light(Vector2(320, 138 + bob), Color("#c7b5dd"), 0.45, 48.0)
+	_draw_interactive_sprite(3, Vector2(320, 142 + bob), Vector2(64, 72), true, 0.4)
 	var trial_progress := int(inventory_manager.puzzle_states.get("rootkeeper_trial", 0))
 	var seal_points := [Vector2(160, 210), Vector2(240, 210), Vector2(320, 210), Vector2(400, 210), Vector2(480, 210)]
 	for i in range(seal_points.size()):
 		var p: Vector2 = seal_points[i]
 		var lit := inventory_manager.has_quest_flag("rootkeeper_trial_solved") or i < trial_progress
-		draw_circle(p, 17.0 + sin(ambient_clock * 2.0 + float(i)) * 2.0, Color(0.74, 0.68, 0.88, 0.10))
-		draw_rect(Rect2(p.x - 8, p.y - 10, 16, 20), Color("#555066") if lit else Color("#302b40"))
-		match i:
-			0:
-				draw_rect(Rect2(p.x - 3, p.y - 6, 6, 12), Color("#f0d39a") if lit else Color("#766b7e"))
-				draw_rect(Rect2(p.x - 1, p.y - 10, 3, 4), Color("#fff0b0") if lit else Color("#766b7e"))
-			1:
-				draw_rect(Rect2(p.x - 8, p.y - 4, 6, 9), Color("#c7b3dc") if lit else Color("#766b7e"))
-				draw_rect(Rect2(p.x + 2, p.y - 4, 6, 9), Color("#c7b3dc") if lit else Color("#766b7e"))
-			2:
-				draw_line(p, p + Vector2(-5, -7), Color("#b3c99a") if lit else Color("#766b7e"), 2.0)
-				draw_line(p, p + Vector2(5, -7), Color("#b3c99a") if lit else Color("#766b7e"), 2.0)
-			3:
-				draw_arc(p, 5.0 + fposmod(ambient_clock * 4.0, 5.0), 0.0, TAU, 12, Color("#c4d0e2") if lit else Color("#766b7e"), 1.0)
-			4:
-				draw_line(p + Vector2(-5, -7), p + Vector2(-2, 8), Color("#d0c0df") if lit else Color("#766b7e"), 2.0)
-				draw_line(p + Vector2(5, -7), p + Vector2(2, 8), Color("#d0c0df") if lit else Color("#766b7e"), 2.0)
+		_draw_interactive_sprite(1, p, Vector2(32, 38), lit, float(i) * 0.8)
 	draw_string(ThemeDB.fallback_font, Vector2(264, 326), "THE KEEPER’S WAKE", HORIZONTAL_ALIGNMENT_CENTER, 150.0, 9, Color("#d8cce0"))
-
 func _draw_cinematic_mage(center: Vector2, frame: int) -> void:
 	var step := float(frame % 4)
 	var robe_color := Color("#45405b") if finale_emote_kind != "release" else Color("#52606a")
@@ -5323,18 +5271,13 @@ func _draw_fivefold_crossing() -> void:
 
 func _draw_mirror_orchard() -> void:
 	var points := [Vector2(200, 190), Vector2(320, 190), Vector2(440, 190)]
-	var mirror_frame: int = 4 + posmod(int(floor(ambient_clock * 3.0)), 2)
 	for i in range(points.size()):
 		var aligned := inventory_manager.has_quest_flag("ngplus_mirror_gate") or int(inventory_manager.puzzle_states.get("ngplus_mirror_sequence", 0)) > [2, 0, 1].find(i)
-		var mirror_point: Vector2 = points[i]
-		var mirror_tint := Color("#b5d3dd") if aligned else Color("#536d79")
-		_draw_pixel_light(mirror_point, mirror_tint, 0.62 if aligned else 0.28, 28.0)
-		draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(mirror_point - Vector2(22, 28), Vector2(44, 56)), Rect2(mirror_frame * 32, 12 * 32, 32, 32))
-	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(20, 270, 48, 56), Rect2(0, 12 * 32, 32, 32))
-	draw_texture_rect_region(ROOM_DETAIL_ATLAS, Rect2(572, 270, 48, 56), Rect2(32, 12 * 32, 32, 32))
+		_draw_interactive_sprite(2, points[i], Vector2(48, 64), aligned, float(i) * 0.9)
+	_draw_interactive_sprite(5, Vector2(44, 298), Vector2(48, 56), true, 0.2)
+	_draw_interactive_sprite(5, Vector2(596, 298), Vector2(48, 56), inventory_manager.has_quest_flag("ngplus_mirror_gate"), 0.8)
 	draw_string(ThemeDB.fallback_font, Vector2(242, 292), "MIRROR ORCHARD · CYCLE %d" % inventory_manager.new_game_plus_cycle(), HORIZONTAL_ALIGNMENT_CENTER, 156.0, 11, Color("#d3e1e8"))
 	draw_string(ThemeDB.fallback_font, Vector2(252, 318), "RIGHT · LEFT · CENTRE", HORIZONTAL_ALIGNMENT_CENTER, 136.0, 8, Color("#9db5c0"))
-
 func _unlock_bestiary_origin(entry_id: String) -> void:
 	var origins := {
 		"hollowling": ["HOLLOWLING", "It formed where the first traveller's shadow was cut away from its owner."],
@@ -6585,11 +6528,9 @@ func _draw_pixel_light(center: Vector2, tint: Color, strength: float, radius: fl
 
 
 func _draw_runes() -> void:
-	for point in [Vector2(128, 218), Vector2(512, 226)]:
-		draw_rect(Rect2(point.x, point.y, 16, 2), Color("#684b77"))
-		draw_rect(Rect2(point.x + 7, point.y - 6, 2, 14), Color("#684b77"))
-		draw_rect(Rect2(point.x + 3, point.y - 3, 10, 2), Color("#a17cba"))
-
+	for index in range(2):
+		var point: Vector2 = [Vector2(136, 218), Vector2(520, 226)][index]
+		_draw_interactive_sprite(0, point, Vector2(28, 30), inventory_manager.secret_unlocked, float(index))
 func _draw_second_room() -> void:
 	# Room 1 now uses its dedicated atlas pillars and floor; no placeholder bars remain.
 	return
