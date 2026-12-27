@@ -2,6 +2,9 @@
 
 Android-first gothic fantasy pixel adventure made with Godot 4.
 
+## Game Wiki
+The living game encyclopedia is maintained in [`docs/GAME_WIKI.md`](docs/GAME_WIKI.md). It records rooms, characters, companions, relics, puzzles, bosses, endings, music, save systems, development updates and verification status.
+
 ## Current prototype
 - 480×270 logical canvas, nearest-neighbour pixel rendering and landscape layout.
 - Fourteen handcrafted rooms: the original eleven, plus Fivefold Crossing, Mirror Orchard and Heart of Afterglow, unlocked through New Game+.
