@@ -17,6 +17,10 @@ const ITEMS := {
 	"crownroot_tear": {"name": "Crownroot Tear", "description": "A living drop of amber sap, found in the hidden chamber beyond the Root-Crowned.", "kind": "charm", "effect": "Rare post-arena relic: a quiet pulse strengthens the bearer after a flawless strike."},
 	"abbess_mirrorheart": {"name": "Abbess Mirrorheart", "description": "A clear heart of mirrored glass that keeps one unbroken reflection.", "kind": "focus", "effect": "Rare post-arena relic: reveals a brief glimmer after a successful dodge."},
 	"seraph_choir_ember": {"name": "Seraph Choir Ember", "description": "A warm ember carrying the last note of the Eclipse Seraph’s choir.", "kind": "cloak", "effect": "Rare post-arena relic: leaves a short veil of starlight after an ability."},
+
+	"crownroot_warden": {"name": "Crownroot Warden", "description": "A guardian grown around the first buried crown.", "kind": "charm", "effect": "Secret boss relic: +12% movement speed."},
+	"glass_choir_matron": {"name": "Glass Choir Matron", "description": "A many-voiced reflection bound inside a crystal reliquary.", "kind": "focus", "effect": "Secret boss relic: +12% movement speed."},
+	"nullstar_archon": {"name": "Nullstar Archon", "description": "The starless choir's last keeper, wearing a ring of extinguished suns.", "kind": "cloak", "effect": "Secret boss relic: +12% movement speed."},
 	"sealed_relic": {"name": "Sealed Relic", "description": "A violet seal hums softly. It steadies nearby runes.", "kind": "focus", "effect": "Passive: +8% movement. Active: Seal Unbound reveals inscriptions."},
 	"ash_coin": {"name": "Ashen Coin", "description": "A coin warmed by a forgotten ember.", "kind": "charm", "effect": "Passive: +5% movement. Active: Coinsong marks hidden treasure."},
 	"moon_shard": {"name": "Moon Shard", "description": "A pale crystal that catches absent moonlight.", "kind": "focus", "effect": "Passive: +8% movement. Active: Moon Echo outlines creatures."},
@@ -395,7 +399,7 @@ func movement_bonus() -> float:
 			match str(item_id):
 				"ember_locket", "rootweave_cloak", "seraph_choir_ember": bonus += 0.15
 				"dusk_focus", "sealed_relic", "moon_shard", "abbess_mirrorheart": bonus += 0.08
-				"crownroot_tear": bonus += 0.10
+				"crownroot_tear", "crownroot_warden", "glass_choir_matron", "nullstar_archon": bonus += 0.12
 				_: bonus += 0.05
 	return minf(bonus, 0.35)
 
