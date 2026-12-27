@@ -1,0 +1,138 @@
+name: DEADONION · Windows 11 x64
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "project.godot"
+      - "export_presets.cfg"
+      - "scripts/**"
+      - "scenes/**"
+      - "assets/**"
+      - "tests/**"
+      - ".github/workflows/windows-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-export:
+    name: Validate and build Windows x64 game
+    runs-on: ubuntu-24.04
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Install build utilities
+        shell: bash
+        run: |
+          set -euxo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends python3 zip
+
+      - name: Configure Godot 4.4.1 export templates
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$HOME/.local/share/godot/export_templates" "$HOME/.config/godot"
+          if [ -d /root/.local/share/godot/export_templates/4.4.1.stable ]; then
+            cp -a /root/.local/share/godot/export_templates/4.4.1.stable "$HOME/.local/share/godot/export_templates/"
+          fi
+          TEMPLATE="$HOME/.local/share/godot/export_templates/4.4.1.stable/windows_release_x86_64.exe"
+          if [ ! -s "$TEMPLATE" ]; then
+            echo "Godot 4.4.1 Windows x86_64 export template is missing: $TEMPLATE"
+            find /root/.local/share/godot/export_templates -maxdepth 2 -type f -print || true
+            exit 1
+          fi
+          godot --version
+
+      - name: Validate project resources and GDScript
+        shell: bash
+        run: |
+          set -euxo pipefail
+          godot --headless --editor --path . --import 2>&1 | tee /tmp/godot-import.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing" /tmp/godot-import.log; then exit 1; fi
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-parse.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing" /tmp/godot-parse.log; then exit 1; fi
+
+      - name: Validate atlas, graphics presets and PC controls
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python3 tests/interactive_atlas_validation.py
+          python3 tests/settings_controls_validation.py
+          python3 tests/windows_export_validation.py
+
+      - name: Test settings persistence and PC input mappings
+        shell: bash
+        run: |
+          set -euxo pipefail
+          timeout 25s godot --headless --path . --script res://tests/settings_controls_smoke.gd 2>&1 | tee /tmp/godot-settings.log
+          if grep -E "SCRIPT ERROR:|ERROR:|SETTINGS TEST:" /tmp/godot-settings.log; then exit 1; fi
+
+      - name: Test transitions through all 22 rooms
+        shell: bash
+        run: |
+          set -euxo pipefail
+          timeout 45s godot --headless --path . --script res://tests/room_transition_smoke.gd 2>&1 | tee /tmp/godot-room-transitions.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing|ROOM TRANSITION TEST:" /tmp/godot-room-transitions.log; then exit 1; fi
+
+      - name: Run headless game smoke test
+        shell: bash
+        run: |
+          set -euxo pipefail
+          timeout 25s godot --headless --path . --quit-after 8 2>&1 | tee /tmp/godot-smoke.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|ERROR: Error loading image|ERROR: Error importing" /tmp/godot-smoke.log; then exit 1; fi
+
+      - name: Export Windows 11 x64 executable
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p build/windows
+          godot --headless --verbose --path . --export-release "Windows Desktop" build/windows/DEADONION.exe 2>&1 | tee /tmp/godot-windows-export.log
+          if grep -E "ERROR:|Export failed|No export template" /tmp/godot-windows-export.log; then exit 1; fi
+          python3 tests/windows_export_validation.py build/windows/DEADONION.exe
+          cat > build/windows/README-Windows11.txt <<'EOF'
+          DEADONION — Windows 11 x64
+
+          HOW TO START
+          1. Extract the entire ZIP archive into a normal folder.
+          2. Double-click DEADONION.exe.
+          3. Keep the executable and its folder together.
+
+          REQUIREMENTS
+          - Windows 11, 64-bit (x64)
+          - No Godot Editor installation is required.
+
+          CONTROLS
+          - WASD: move
+          - Arrow keys: choose aim direction
+          - Space: use active relic
+          - Q: switch active relic
+          - E: interact
+          - I: inventory
+          - Tab: journal
+          - Esc: options / pause
+          - F11: fullscreen
+          Controls and graphics quality can be changed in OPTIONS.
+          Android touch controls remain in the mobile version.
+
+          This is an unsigned development build. The Windows executable is
+          packaged for testing and is not digitally code-signed.
+          EOF
+          zip -j -9 build/windows/DEADONION-Windows11-x64.zip build/windows/DEADONION.exe build/windows/README-Windows11.txt
+          test -s build/windows/DEADONION-Windows11-x64.zip
+          ls -lh build/windows/DEADONION.exe build/windows/DEADONION-Windows11-x64.zip
+
+      - name: Upload Windows game archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: DEADONION-Windows11-x64
+          path: build/windows/DEADONION-Windows11-x64.zip
+          if-no-files-found: error
+          retention-days: 30
