@@ -252,7 +252,7 @@ func _draw_interactive_pixel_effect(kind: int, point: Vector2, size: Vector2, li
 		0:
 			# Rune activation: a segmented halo and orbiting square sparks.
 			if lit:
-				draw_arc(point, size.x * (0.43 + pulse * 0.07), -0.35, TAU - 0.35, 16, Color(tint, 0.42 + pulse * 0.28), 1.0)
+				draw_arc(point, size.x * (0.43 + pulse * 0.07), -0.35, TAU - 0.35, 16, Color(tint.r, tint.g, tint.b, 0.42 + pulse * 0.28), 1.0)
 				for i in range(4):
 					var angle := ambient_clock * 0.8 + phase + float(i) * TAU / 4.0
 					var spark := point + Vector2(cos(angle), sin(angle)) * (size.x * 0.52)
@@ -297,7 +297,7 @@ func _draw_interactive_pixel_effect(kind: int, point: Vector2, size: Vector2, li
 			# Portal opening: expanding square motes and a breathing double threshold.
 			if lit:
 				var radius := size.x * (0.36 + pulse * 0.10)
-				draw_arc(point, radius, ambient_clock * 0.22 + phase, ambient_clock * 0.22 + phase + TAU * 0.82, 28, Color(tint, 0.62), 1.5)
+				draw_arc(point, radius, ambient_clock * 0.22 + phase, ambient_clock * 0.22 + phase + TAU * 0.82, 28, Color(tint.r, tint.g, tint.b, 0.62), 1.5)
 				draw_arc(point, radius * 0.62, -ambient_clock * 0.18 - phase, -ambient_clock * 0.18 - phase + TAU * 0.72, 20, Color("#fff0c4", 0.46), 1.0)
 				for i in range(4):
 					var angle := ambient_clock * 0.5 + phase + float(i) * TAU / 4.0
