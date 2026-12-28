@@ -65,6 +65,12 @@ preserve_me="DEADONION_USER_DATA_SENTINEL"
     Assert-Missing (Join-Path $installDir "README-Windows11.txt") "Installed README remains after uninstall."
     Assert-Missing $desktopShortcut "Desktop shortcut remains after uninstall."
     Assert-Missing $startShortcut "Start Menu shortcut remains after uninstall."
+    if (Test-Path -LiteralPath $installDir) {
+        $remainingFiles = @(Get-ChildItem -LiteralPath $installDir -Force)
+        if ($remainingFiles.Count -gt 0) {
+            throw "Installed program directory still contains files after uninstall: $($remainingFiles.Name -join ', ')"
+        }
+    }
     Assert-Exists $settingsFile "Godot user:// settings were removed by uninstall."
     $settingsHashAfter = (Get-FileHash -LiteralPath $settingsFile -Algorithm SHA256).Hash
     if ($settingsHashAfter -ne $settingsHashBefore) {
