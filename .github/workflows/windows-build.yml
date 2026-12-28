@@ -11,6 +11,7 @@ on:
       - "assets/**"
       - "tests/**"
       - "installer/**"
+      - "docs/**"
       - ".github/workflows/windows-build.yml"
   # Nightly Windows build and installer (22:00 Netherlands winter / 23:00 summer).
   schedule:
@@ -171,7 +172,7 @@ jobs:
           if (!(Test-Path "build/windows/DEADONION.exe")) { throw "Game executable missing" }
           if (!(Test-Path "build/windows/README-Windows11.txt")) { throw "Game README missing" }
 
-      - name: Validate installer safety rules
+      - name: Validate installer safety rules and language strings
         shell: pwsh
         run: |
           python tests/windows_installer_validation.py
@@ -185,15 +186,26 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path "build/installer" | Out-Null
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DBuildDir=$PWD\build\windows" "installer\\DEADONION.iss"
+          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          & $iscc "/DBuildDir=$PWD\build\windows" "installer\DEADONION.iss"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path "build/installer/DEADONION-Windows11-Setup-x64.exe")) { throw "Installer output missing" }
           if ((Get-Item "build/installer/DEADONION-Windows11-Setup-x64.exe").Length -lt 1000000) { throw "Installer output unexpectedly small" }
 
-      - name: Test Windows installer install, shortcuts, settings preservation and uninstall
+      - name: Compile constrained installer for disk-space guard test
         shell: pwsh
         run: |
-          ./tests/windows_installer_integration.ps1 -InstallerPath "build/installer/DEADONION-Windows11-Setup-x64.exe"
+          $diskTestOutput = Join-Path $PWD "build\installer-diskcheck"
+          New-Item -ItemType Directory -Force -Path $diskTestOutput | Out-Null
+          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          & $iscc "/DBuildDir=$PWD\build\windows" "/DMinimumFreeSpaceMB=2147483647" "/DInstallerOutputDir=$diskTestOutput" "installer\DEADONION.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path (Join-Path $diskTestOutput "DEADONION-Windows11-Setup-x64.exe"))) { throw "Disk-space test installer output missing" }
+
+      - name: Test Windows installer languages, disk-space guard, shortcuts, settings preservation and uninstall
+        shell: pwsh
+        run: |
+          ./tests/windows_installer_integration.ps1 -InstallerPath "build/installer/DEADONION-Windows11-Setup-x64.exe" -DiskSpaceFailureInstallerPath "build/installer-diskcheck/DEADONION-Windows11-Setup-x64.exe"
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
