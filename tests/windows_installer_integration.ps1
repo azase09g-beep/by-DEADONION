@@ -34,6 +34,7 @@ quality="HIGH"
 preserve_me="DEADONION_USER_DATA_SENTINEL"
 '@
     Set-Content -LiteralPath $settingsFile -Value $sentinel -Encoding UTF8
+    $settingsHashBefore = (Get-FileHash -LiteralPath $settingsFile -Algorithm SHA256).Hash
     $env:APPDATA = $appDataRoot
 
     Write-Host "INSTALLER TEST: silent install"
@@ -65,9 +66,9 @@ preserve_me="DEADONION_USER_DATA_SENTINEL"
     Assert-Missing $desktopShortcut "Desktop shortcut remains after uninstall."
     Assert-Missing $startShortcut "Start Menu shortcut remains after uninstall."
     Assert-Exists $settingsFile "Godot user:// settings were removed by uninstall."
-    $savedSettings = Get-Content -LiteralPath $settingsFile -Raw
-    if ($savedSettings -notmatch "DEADONION_USER_DATA_SENTINEL") {
-        throw "Godot user:// settings content changed during uninstall."
+    $settingsHashAfter = (Get-FileHash -LiteralPath $settingsFile -Algorithm SHA256).Hash
+    if ($settingsHashAfter -ne $settingsHashBefore) {
+        throw "Godot user:// settings file changed during uninstall."
     }
 
     Write-Host "WINDOWS INSTALLER INTEGRATION: PASS"
