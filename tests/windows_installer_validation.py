@@ -68,7 +68,7 @@ integration = Path("tests/windows_installer_integration.ps1")
 if integration.exists():
     test_text = integration.read_text(encoding="utf-8")
     for marker in (
-        "-DiskSpaceFailureInstallerPath",
+        "DiskSpaceFailureInstallerPath",
         '"/LANG=$language"',
         "DEADONION: disk space check rejected",
         "settingsHashFinal",
