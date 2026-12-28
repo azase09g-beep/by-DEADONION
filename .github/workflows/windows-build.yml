@@ -190,6 +190,11 @@ jobs:
           if (!(Test-Path "build/installer/DEADONION-Windows11-Setup-x64.exe")) { throw "Installer output missing" }
           if ((Get-Item "build/installer/DEADONION-Windows11-Setup-x64.exe").Length -lt 1000000) { throw "Installer output unexpectedly small" }
 
+      - name: Test Windows installer install, shortcuts, settings preservation and uninstall
+        shell: pwsh
+        run: |
+          ./tests/windows_installer_integration.ps1 -InstallerPath "build/installer/DEADONION-Windows11-Setup-x64.exe"
+
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
