@@ -192,6 +192,8 @@ var ability_cooldown := 0.0
 var basic_attack_cooldown := 0.0
 var basic_attack_flash := 0.0
 var basic_attack_button: Button
+var heavy_attack_button: Button
+var dodge_button: Button
 var heavy_attack_cooldown := 0.0
 var heavy_attack_flash := 0.0
 var dodge_cooldown := 0.0
@@ -477,6 +479,30 @@ func _build_hud() -> void:
 	basic_attack_button.pressed.connect(_perform_basic_attack)
 	hud.add_child(basic_attack_button)
 	basic_attack_button.visible = not _is_desktop_build()
+	heavy_attack_button = Button.new()
+	heavy_attack_button.name = "AndroidHeavyAttackButton"
+	heavy_attack_button.text = "HEAVY"
+	heavy_attack_button.size = Vector2(58, 58)
+	heavy_attack_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	heavy_attack_button.position = Vector2(-220, -82)
+	heavy_attack_button.add_theme_color_override("font_color", Color("#ffe4c2"))
+	heavy_attack_button.add_theme_stylebox_override("normal", _button_style(Color("#57402e")))
+	heavy_attack_button.add_theme_stylebox_override("pressed", _button_style(Color("#96704b")))
+	heavy_attack_button.pressed.connect(_perform_heavy_attack)
+	hud.add_child(heavy_attack_button)
+	heavy_attack_button.visible = not _is_desktop_build()
+	dodge_button = Button.new()
+	dodge_button.name = "AndroidDodgeButton"
+	dodge_button.text = "DODGE"
+	dodge_button.size = Vector2(58, 58)
+	dodge_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	dodge_button.position = Vector2(-82, -82)
+	dodge_button.add_theme_color_override("font_color", Color("#d5e8f0"))
+	dodge_button.add_theme_stylebox_override("normal", _button_style(Color("#2e4250")))
+	dodge_button.add_theme_stylebox_override("pressed", _button_style(Color("#52778a")))
+	dodge_button.pressed.connect(_perform_dodge)
+	hud.add_child(dodge_button)
+	dodge_button.visible = not _is_desktop_build()
 	touch_controls = Control.new()
 	touch_controls.name = "AndroidTouchControls"
 	touch_controls.set_script(load("res://scripts/touch_controls.gd"))
@@ -2167,6 +2193,12 @@ func _process(delta: float) -> void:
 		ability_button.disabled = ability_cooldown > 0.0 or _equipped_ability_kind().is_empty()
 	if is_instance_valid(ability_cycle_button):
 		ability_cycle_button.disabled = _equipped_ability_ids().size() < 2
+	if is_instance_valid(heavy_attack_button):
+		heavy_attack_button.disabled = heavy_attack_cooldown > 0.0
+		heavy_attack_button.text = "WAIT" if heavy_attack_cooldown > 0.0 else "HEAVY"
+	if is_instance_valid(dodge_button):
+		dodge_button.disabled = dodge_cooldown > 0.0
+		dodge_button.text = "WAIT" if dodge_cooldown > 0.0 else "DODGE"
 	if is_instance_valid(journal_panel) and journal_panel.visible:
 		_update_journal_ui()
 	var nearby := _get_nearby_pickup()
@@ -3893,6 +3925,8 @@ func _draw() -> void:
 	_draw_arena_boss_attack()
 	_draw_companion_target_effect()
 	_draw_basic_attack_arc()
+	_draw_heavy_attack_arc()
+	_draw_dodge_afterimage()
 	if companion_combo_time > 0.0:
 		_draw_companion_concordance_effect()
 	if bool(inventory_manager.puzzle_states.get("ngplus_crown_unlocked", false)):
@@ -4189,6 +4223,27 @@ func _draw_basic_attack_arc() -> void:
 		var point: Vector2 = center + Vector2(cos(pixel_angle), sin(pixel_angle)) * 27.0
 		draw_rect(Rect2(point.round(), Vector2(3, 2)), Color("#ffe4c2", strength))
 
+
+func _draw_heavy_attack_arc() -> void:
+	if heavy_attack_flash <= 0.0 or not is_instance_valid(player):
+		return
+	var direction: Vector2 = aim_direction.normalized() if aim_direction.length_squared() > 0.01 else player.facing.normalized()
+	if direction.length_squared() <= 0.01:
+		direction = Vector2.DOWN
+	var center: Vector2 = player.global_position + direction * 24.0
+	var strength: float = clampf(heavy_attack_flash / 0.34, 0.0, 1.0)
+	var angle: float = direction.angle()
+	draw_arc(center, 37.0, angle - 1.15, angle + 1.15, 18, Color("#f5d49a", strength), 4.0)
+	draw_arc(center, 30.0, angle - 0.88, angle + 0.88, 14, Color("#fff0cf", strength * 0.8), 2.0)
+
+func _draw_dodge_afterimage() -> void:
+	if dodge_time <= 0.0 or not is_instance_valid(player):
+		return
+	var strength: float = clampf(dodge_time / 0.24, 0.0, 1.0)
+	var origin: Vector2 = player.global_position - dodge_direction * (12.0 + (1.0 - strength) * 22.0)
+	draw_rect(Rect2(origin - Vector2(9, 15), Vector2(18, 30)), Color("#a9d8e6", strength * 0.30), true)
+	draw_rect(Rect2(origin - Vector2(5, 11), Vector2(10, 22)), Color("#e0d6f0", strength * 0.22), true)
+
 func _draw_companion_target_effect() -> void:
 	if companion_combat_effect_time <= 0.0:
 		return
@@ -4318,10 +4373,10 @@ func _perform_heavy_attack() -> void:
 	if direction.length_squared() <= 0.01:
 		direction = Vector2.DOWN
 	if room_index >= 15 and room_index <= 17:
-		_damage_arena_boss("heavy_strike")
+		_damage_arena_boss("sealed_relic")
 		return
 	if room_index >= 18 and room_index <= 20:
-		_damage_secret_arena_boss("heavy_strike")
+		_damage_secret_arena_boss("sealed_relic")
 		return
 	var best_index := -1
 	var best_distance := 104.0
