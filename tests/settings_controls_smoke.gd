@@ -23,7 +23,10 @@ func _run_settings_test() -> void:
 		push_error("SETTINGS TEST: quality did not persist")
 		quit(1)
 		return
-	if int(restored.bindings.get("attack", 0)) != KEY_F:\n\t\tpush_error("SETTINGS TEST: basic attack default key is not F")\n\t\tquit(1)\n\t\treturn\n\tif int(restored.bindings.get("move_up", 0)) != KEY_T:
+	if int(restored.bindings.get("attack", 0)) != KEY_F:
+		push_error("SETTINGS TEST: basic attack default key is not F")
+		quit(1)
+		return\n\tif int(restored.bindings.get("move_up", 0)) != KEY_T:
 		push_error("SETTINGS TEST: key binding did not persist")
 		quit(1)
 		return
