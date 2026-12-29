@@ -66,9 +66,9 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: interaction prompt overlaps right-side action rail")
 		quit(1)
 		return
-	var viewport_width := game.get_viewport_rect().size.x
-	var expected_rail_width := minf(100.0, maxf(76.0, (viewport_width - 24.0) * 0.18))
-	var expected_rail_x := viewport_width - expected_rail_width - 14.0
+	var viewport_width: float = game.get_viewport_rect().size.x
+	var expected_rail_width: float = minf(100.0, maxf(76.0, (viewport_width - 24.0) * 0.18))
+	var expected_rail_x: float = viewport_width - expected_rail_width - 14.0
 	if ability_button == null or ability_button.position.distance_to(Vector2(expected_rail_x, 12.0)) > 1.0 or ability_button.size.x > expected_rail_width + 1.0:
 		push_error("PC CONTROLS TEST: responsive right-side PC HUD layout is incorrect")
 		quit(1)
