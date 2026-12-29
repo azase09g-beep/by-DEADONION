@@ -972,16 +972,24 @@ func _apply_desktop_ui_layout() -> void:
 	postgame_button.position = Vector2(rail_x, 167)
 	postgame_button.size = Vector2(rail_width, 27)
 	postgame_button.add_theme_font_size_override("font_size", 10)
-	var inventory_width := minf(252.0, maxf(188.0, safe_width * 0.42))
-	var inventory_height := minf(244.0, maxf(176.0, safe_height * 0.72))
+	var inventory_width := minf(276.0, maxf(216.0, safe_width * 0.38))
+	var inventory_height := minf(272.0, maxf(184.0, safe_height * 0.76))
 	inventory_panel.position = Vector2(14.0, minf(104.0, maxf(72.0, viewport_size.y - inventory_height - 12.0)))
 	inventory_panel.size = Vector2(minf(inventory_width, safe_width), minf(inventory_height, safe_height))
-	var journal_width := minf(340.0, maxf(244.0, safe_width * 0.62))
-	var journal_height := minf(304.0, maxf(216.0, safe_height * 0.90))
+	var journal_width := minf(380.0, maxf(260.0, safe_width * 0.58))
+	var journal_height := minf(328.0, maxf(224.0, safe_height * 0.92))
 	journal_panel.size = Vector2(minf(journal_width, safe_width), minf(journal_height, safe_height))
 	journal_panel.position = Vector2((viewport_size.x - journal_panel.size.x) * 0.5, (viewport_size.y - journal_panel.size.y) * 0.5)
 	for panel in [inventory_panel, journal_panel]:
 		panel.add_theme_stylebox_override("panel", _desktop_panel_style(Color("#100d18")))
+		var content_width := maxf(132.0, panel.size.x - 28.0)
+		for child in panel.find_children("*", "Control", true, false):
+			if child.custom_minimum_size.x > content_width:
+				child.custom_minimum_size.x = content_width
+		for button in panel.find_children("*", "Button", true, false):
+			_apply_desktop_button_skin(button)
+	for button in find_children("*", "Button", true, false):
+		_apply_desktop_button_skin(button)
 	dialogue_panel.size = Vector2(minf(480.0, safe_width), 150)
 	dialogue_panel.position = Vector2((viewport_size.x - dialogue_panel.size.x) * 0.5, viewport_size.y - dialogue_panel.size.y - 14.0)
 	postgame_panel.size = Vector2(minf(460.0, safe_width), minf(324.0, safe_height))
@@ -1863,15 +1871,58 @@ func _desktop_panel_style(fill: Color) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
 	style.border_color = Color("#80658f")
-	style.set_border_width_all(2)
+	style.set_border_width_all(3)
 	style.set_corner_radius_all(0)
-	style.shadow_color = Color(0.02, 0.01, 0.04, 0.72)
-	style.shadow_size = 5
-	style.content_margin_left = 8.0
-	style.content_margin_top = 7.0
-	style.content_margin_right = 8.0
-	style.content_margin_bottom = 7.0
+	style.shadow_color = Color(0.02, 0.01, 0.04, 0.82)
+	style.shadow_size = 8
+	style.content_margin_left = 10.0
+	style.content_margin_top = 9.0
+	style.content_margin_right = 10.0
+	style.content_margin_bottom = 9.0
+	style.anti_aliasing = false
 	return style
+
+func _apply_desktop_button_skin(button: Button) -> void:
+	if button == null:
+		return
+	var accent := Color("#9274a5")
+	var button_text := button.text.to_upper()
+	if button_text.contains("DROP"):
+		accent = Color("#a85f69")
+	elif button_text.contains("RELIC") or button_text.contains("EQUIP"):
+		accent = Color("#a78ac5")
+	elif button_text.contains("JOURNAL") or button_text.contains("FIELD") or button_text.contains("RECORD"):
+		accent = Color("#7895ad")
+	elif button_text.contains("SAVE"):
+		accent = Color("#9b895d")
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color("#211a2b")
+	normal.border_color = Color("#51405e")
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(0)
+	normal.content_margin_left = 5.0
+	normal.content_margin_right = 5.0
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("#33253f")
+	hover.border_color = accent
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = Color("#493650")
+	pressed.border_color = Color("#e0c49a")
+	var disabled := normal.duplicate() as StyleBoxFlat
+	disabled.bg_color = Color("#17131d")
+	disabled.border_color = Color("#39313f")
+	button.add_theme_stylebox_override("normal", normal)
+	button.add_theme_stylebox_override("hover", hover)
+	button.add_theme_stylebox_override("pressed", pressed)
+	button.add_theme_stylebox_override("focus", hover)
+	button.add_theme_stylebox_override("disabled", disabled)
+	button.add_theme_color_override("font_color", Color("#e4d7e9"))
+	button.add_theme_color_override("font_hover_color", Color("#fff0cf"))
+	button.add_theme_color_override("font_pressed_color", Color("#fff0cf"))
+	button.add_theme_color_override("font_disabled_color", Color("#827888"))
+	button.add_theme_color_override("font_outline_color", Color("#0b0810"))
+	button.add_theme_constant_override("outline_size", 1)
+	button.add_theme_font_size_override("font_size", 10)
 
 func _process(delta: float) -> void:
 	if key_rebind_event_consumed:
