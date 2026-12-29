@@ -53,8 +53,8 @@ assert "interact_button.visible = not _is_desktop_build()" in main, "touch inter
 assert "PCControlsHint" in main and "MOUSE AIM" in main, "PC control hint missing"
 assert "MOUSE_BUTTON_RIGHT" in main and "get_global_mouse_position()" in main, "mouse aim / relic action missing"
 assert 'message_label.text.replace("E / TAP", "E")' in main, "PC prompts still expose touch wording"
-assert "window/size/window_width_override=1600" in project
-assert "window/size/window_height_override=900" in project
+assert "window/size/window_width_override=1280" in project
+assert "window/size/window_height_override=720" in project
 assert "pc_controls_smoke.gd" in workflow
 assert "settings_controls_smoke.gd" in workflow
 assert "settings_controls_validation.py" in workflow
