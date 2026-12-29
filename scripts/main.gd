@@ -54,6 +54,8 @@ var aim_direction := Vector2.ZERO
 var message_label: Label
 var inventory_label: Label
 var interact_button: Button
+var touch_controls: Control
+var pc_controls_label: Label
 var inventory_toggle_button: Button
 var inventory_panel: PanelContainer
 var inventory_description: Label
@@ -316,6 +318,9 @@ func _draw_interactive_pixel_effect(kind: int, point: Vector2, size: Vector2, li
 					var mote := point + Vector2(cos(portal_angle) * portal_radius, sin(portal_angle) * portal_radius)
 					draw_rect(Rect2(mote.round(), Vector2(2, 2)), Color("#f4e3bf", 0.75))
 
+func _is_desktop_build() -> bool:
+	return not OS.has_feature("mobile") and not OS.has_feature("web")
+
 func _ready() -> void:
 	settings_manager = SettingsScript.new()
 	settings_manager.call("load_settings")
@@ -445,12 +450,26 @@ func _build_hud() -> void:
 	interact_button.add_theme_stylebox_override("pressed", _button_style(Color("#78528a")))
 	interact_button.pressed.connect(_try_interact)
 	hud.add_child(interact_button)
-	var touch_ui := Control.new()
-	touch_ui.set_script(load("res://scripts/touch_controls.gd"))
-	touch_ui.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	touch_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(touch_ui)
-	touch_ui.set("player_path", NodePath("../../../Wanderer"))
+	interact_button.visible = not _is_desktop_build()
+	touch_controls = Control.new()
+	touch_controls.name = "AndroidTouchControls"
+	touch_controls.set_script(load("res://scripts/touch_controls.gd"))
+	touch_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	touch_controls.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	touch_controls.visible = not _is_desktop_build()
+	hud.add_child(touch_controls)
+	touch_controls.set("player_path", NodePath("../../../Wanderer"))
+	if _is_desktop_build():
+		pc_controls_label = Label.new()
+		pc_controls_label.name = "PCControlsHint"
+		pc_controls_label.position = Vector2(392, 8)
+		pc_controls_label.size = Vector2(236, 28)
+		pc_controls_label.text = "WASD MOVE · MOUSE AIM\nE USE · I BAG · J JOURNAL · SPACE / RMB RELIC"
+		pc_controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		pc_controls_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		pc_controls_label.add_theme_font_size_override("font_size", 7)
+		pc_controls_label.add_theme_color_override("font_color", Color("#c8b9d1"))
+		hud.add_child(pc_controls_label)
 	inventory_toggle_button = Button.new()
 	inventory_toggle_button.text = "I · BAG"
 	inventory_toggle_button.position = Vector2(12, 38)
@@ -518,24 +537,24 @@ func _build_hud() -> void:
 		save_slot_buttons.append(save_button)
 	ability_button = Button.new()
 	ability_button.text = "Q · RELIC"
-	ability_button.position = Vector2(382, 38)
-	ability_button.size = Vector2(86, 27)
+	ability_button.position = Vector2(530, 40) if _is_desktop_build() else Vector2(382, 38)
+	ability_button.size = Vector2(98, 25) if _is_desktop_build() else Vector2(86, 27)
 	ability_button.add_theme_font_size_override("font_size", 10)
 	ability_button.add_theme_stylebox_override("normal", _button_style(Color("#49334f")))
 	ability_button.pressed.connect(_activate_ability)
 	hud.add_child(ability_button)
 	journal_button = Button.new()
 	journal_button.text = "J · JOURNAL"
-	journal_button.position = Vector2(382, 102)
-	journal_button.size = Vector2(86, 27)
+	journal_button.position = Vector2(530, 70) if _is_desktop_build() else Vector2(382, 102)
+	journal_button.size = Vector2(98, 25) if _is_desktop_build() else Vector2(86, 27)
 	journal_button.add_theme_font_size_override("font_size", 10)
 	journal_button.add_theme_stylebox_override("normal", _button_style(Color("#302c40")))
 	journal_button.pressed.connect(_toggle_journal)
 	hud.add_child(journal_button)
 	ngplus_journal_button = Button.new()
 	ngplus_journal_button.text = "NG+ TASKS"
-	ngplus_journal_button.position = Vector2(382, 166)
-	ngplus_journal_button.size = Vector2(86, 27)
+	ngplus_journal_button.position = Vector2(530, 100) if _is_desktop_build() else Vector2(382, 166)
+	ngplus_journal_button.size = Vector2(98, 25) if _is_desktop_build() else Vector2(86, 27)
 	ngplus_journal_button.add_theme_font_size_override("font_size", 8)
 	ngplus_journal_button.add_theme_stylebox_override("normal", _button_style(Color("#40364b")))
 	ngplus_journal_button.pressed.connect(_toggle_ngplus_journal)
@@ -543,8 +562,8 @@ func _build_hud() -> void:
 	hud.add_child(ngplus_journal_button)
 	ending_gallery_button = Button.new()
 	ending_gallery_button.text = "ENDINGS"
-	ending_gallery_button.position = Vector2(382, 198)
-	ending_gallery_button.size = Vector2(86, 27)
+	ending_gallery_button.position = Vector2(530, 130) if _is_desktop_build() else Vector2(382, 198)
+	ending_gallery_button.size = Vector2(98, 25) if _is_desktop_build() else Vector2(86, 27)
 	ending_gallery_button.add_theme_font_size_override("font_size", 9)
 	ending_gallery_button.add_theme_stylebox_override("normal", _button_style(Color("#493d50")))
 	ending_gallery_button.pressed.connect(_open_ending_gallery)
@@ -1020,6 +1039,19 @@ func _begin_key_rebind(action: String) -> void:
 	settings_status_label.text = "PRESS A NEW KEY FOR " + action.replace("_", " ").to_upper() + " · ESC CANCELS"
 
 func _input(event: InputEvent) -> void:
+	if _is_desktop_build() and event is InputEventMouseMotion:
+		var hovered_control := get_viewport().gui_get_hovered_control()
+		if hovered_control == null and is_instance_valid(player) and not (is_instance_valid(startup_layer) and startup_layer.visible) and not (is_instance_valid(settings_root) and settings_root.visible):
+			var mouse_vector := get_global_mouse_position() - player.global_position
+			if mouse_vector.length_squared() > 64.0:
+				aim_direction = mouse_vector.normalized()
+				player.facing = aim_direction
+	if _is_desktop_build() and event is InputEventMouseButton:
+		var mouse_button := event as InputEventMouseButton
+		if mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_RIGHT and get_viewport().gui_get_hovered_control() == null:
+			_activate_ability()
+			get_viewport().set_input_as_handled()
+			return
 	if pending_rebind_action.is_empty() or not is_instance_valid(settings_root) or not settings_root.visible:
 		return
 	if not (event is InputEventKey):
@@ -2082,6 +2114,9 @@ func _process(delta: float) -> void:
 		interact_button.visible = true
 	else:
 		message_label.text = ROOM_NAMES[room_index].to_upper()
+		interact_button.visible = false
+	if _is_desktop_build():
+		message_label.text = message_label.text.replace("E / TAP", "E")
 		interact_button.visible = false
 	if concordance_pulse_time > 0.0 or room_index == 7 or room_index == 8 or room_index == 9:
 		queue_redraw()
