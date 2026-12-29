@@ -3866,6 +3866,7 @@ func _draw() -> void:
 	_draw_guardian_attack()
 	_draw_arena_boss_attack()
 	_draw_companion_target_effect()
+	_draw_basic_attack_arc()
 	if companion_combo_time > 0.0:
 		_draw_companion_concordance_effect()
 	if bool(inventory_manager.puzzle_states.get("ngplus_crown_unlocked", false)):
@@ -4147,6 +4148,21 @@ func _apply_companion_guardian_strike(companion_id: String, boss_index: int, tar
 	inventory_manager.save_game()
 	queue_redraw()
 
+func _draw_basic_attack_arc() -> void:
+	if basic_attack_flash <= 0.0 or not is_instance_valid(player):
+		return
+	var direction := aim_direction.normalized() if aim_direction.length_squared() > 0.01 else player.facing.normalized()
+	if direction.length_squared() <= 0.01:
+		direction = Vector2.DOWN
+	var center := player.global_position + direction * 19.0
+	var strength := clampf(basic_attack_flash / 0.22, 0.0, 1.0)
+	var angle := direction.angle()
+	draw_arc(center, 25.0, angle - 0.92, angle + 0.92, 14, Color("#f4d5e8", strength), 3.0)
+	for pixel_index in range(3):
+		var pixel_angle := angle - 0.55 + float(pixel_index) * 0.55
+		var point := center + Vector2(cos(pixel_angle), sin(pixel_angle)) * 27.0
+		draw_rect(Rect2(point.round(), Vector2(3, 2)), Color("#ffe4c2", strength))
+
 func _draw_companion_target_effect() -> void:
 	if companion_combat_effect_time <= 0.0:
 		return
@@ -4209,6 +4225,12 @@ func _perform_basic_attack() -> void:
 	basic_attack_flash = 0.22
 	if player.has_method("play_cast"):
 		player.call("play_cast")
+	if room_index >= 15 and room_index <= 17:
+		_damage_arena_boss("basic_strike")
+		return
+	if room_index >= 18 and room_index <= 20:
+		_damage_secret_arena_boss("basic_strike")
+		return
 	var direction := aim_direction.normalized() if aim_direction.length_squared() > 0.01 else player.facing.normalized()
 	if direction.length_squared() <= 0.01:
 		direction = Vector2.DOWN
