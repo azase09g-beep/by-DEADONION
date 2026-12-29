@@ -69,7 +69,7 @@ func _run_pc_controls_test() -> void:
 		quit(1)
 		return
 	var inventory_style := inventory_panel.get_theme_stylebox("panel") as StyleBoxFlat
-	if inventory_style == null or inventory_style.corner_radius_top_left != 0:
+	if inventory_style == null or inventory_style.corner_radius_top_left != 0 or inventory_style.border_width_left < 3 or inventory_style.shadow_size < 8:
 		push_error("PC CONTROLS TEST: dark pixel panel styling is missing")
 		quit(1)
 		return
@@ -111,7 +111,7 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: desktop settings are not vertically scrollable")
 		quit(1)
 		return
-	print("PC controls: Android overlay separate; pixel-styled inventory/journal panels stay in bounds and scroll; settings scroll; 16:9 HUD adapts without overlap")
+	print("PC controls: Android overlay separate; dark pixel-art inventory/journal panels stay in bounds and scroll; settings scroll; 16:9 HUD adapts without overlap")
 	game.queue_free()
 	await process_frame
 	quit(0)
