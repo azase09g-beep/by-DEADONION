@@ -23,7 +23,7 @@ func _run_settings_test() -> void:
 		push_error("SETTINGS TEST: quality did not persist")
 		quit(1)
 		return
-	if int(restored.bindings.get("move_up", 0)) != KEY_T:
+	if int(restored.bindings.get("attack", 0)) != KEY_F:\n\t\tpush_error("SETTINGS TEST: basic attack default key is not F")\n\t\tquit(1)\n\t\treturn\n\tif int(restored.bindings.get("move_up", 0)) != KEY_T:
 		push_error("SETTINGS TEST: key binding did not persist")
 		quit(1)
 		return
@@ -39,7 +39,7 @@ func _run_settings_test() -> void:
 		return
 	print("Settings persistence: quality and remapped keys restored")
 	print("Graphics profiles: LOW, MEDIUM and HIGH budgets available")
-	print("PC controls: WASD movement, arrow aim and action mappings applied")
+	print("PC controls: WASD movement, arrow aim, F basic attack and action mappings applied")
 	var absolute_path := ProjectSettings.globalize_path(test_path)
 	if FileAccess.file_exists(absolute_path):
 		DirAccess.remove_absolute(absolute_path)
