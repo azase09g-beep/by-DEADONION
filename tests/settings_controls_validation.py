@@ -80,3 +80,4 @@ print("Graphics profiles: LOW / MEDIUM / HIGH")
 print("Environment budgets: bounded and profile-driven")
 print("PC input: movement and directional aiming are separated")
 print("Settings: persistent quality and key bindings")
+\nassert '"attack": KEY_F' in settings, "basic attack must have a remappable F default"\nassert "F / LMB ATTACK" in main and "_perform_basic_attack()" in main, "PC basic attack controls missing"\nassert "basic_attack_button.visible = not _is_desktop_build()" in main, "Android attack button must stay mobile-only"\n
