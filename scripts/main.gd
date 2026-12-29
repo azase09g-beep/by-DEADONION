@@ -466,6 +466,7 @@ func _build_hud() -> void:
 		pc_controls_label.size = Vector2(236, 28)
 		pc_controls_label.text = "WASD MOVE · MOUSE AIM\nE USE · I BAG · J JOURNAL · SPACE / RMB RELIC"
 		pc_controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		pc_controls_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pc_controls_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		pc_controls_label.add_theme_font_size_override("font_size", 7)
 		pc_controls_label.add_theme_color_override("font_color", Color("#c8b9d1"))
@@ -1048,7 +1049,7 @@ func _input(event: InputEvent) -> void:
 				player.facing = aim_direction
 	if _is_desktop_build() and event is InputEventMouseButton:
 		var mouse_button := event as InputEventMouseButton
-		if mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_RIGHT and get_viewport().gui_get_hovered_control() == null:
+		if mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_RIGHT and get_viewport().gui_get_hovered_control() == null and not (is_instance_valid(startup_layer) and startup_layer.visible) and not (is_instance_valid(settings_root) and settings_root.visible):
 			_activate_ability()
 			get_viewport().set_input_as_handled()
 			return
