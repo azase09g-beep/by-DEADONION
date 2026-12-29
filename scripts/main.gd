@@ -464,7 +464,7 @@ func _build_hud() -> void:
 		pc_controls_label.name = "PCControlsHint"
 		pc_controls_label.position = Vector2(392, 8)
 		pc_controls_label.size = Vector2(236, 28)
-		pc_controls_label.text = "WASD MOVE · MOUSE AIM\nE USE · I BAG · J JOURNAL · SPACE / RMB RELIC"
+		pc_controls_label.text = "WASD MOVE · MOUSE / ARROWS AIM · E INTERACT\nSPACE RELIC · I INVENTORY · J JOURNAL"
 		pc_controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		pc_controls_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pc_controls_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -906,6 +906,63 @@ func _build_start_menu() -> void:
 	_build_bestiary_gallery(root)
 	_build_settings_panel()
 	_refresh_start_menu()
+	_apply_desktop_ui_layout()
+
+func _apply_desktop_ui_layout() -> void:
+	if not _is_desktop_build():
+		return
+	var viewport_size := get_viewport_rect().size
+	startup_panel.size = Vector2(464, 296)
+	startup_panel.position = (viewport_size - startup_panel.size) * 0.5
+	settings_panel.size = Vector2(592, 340)
+	settings_panel.position = (viewport_size - settings_panel.size) * 0.5
+	if is_instance_valid(bestiary_gallery_panel):
+		bestiary_gallery_panel.size = Vector2(524, 316)
+		bestiary_gallery_panel.position = (viewport_size - bestiary_gallery_panel.size) * 0.5
+	inventory_label.position = Vector2(14, 10)
+	inventory_label.size = Vector2(210, 26)
+	inventory_label.add_theme_font_size_override("font_size", 12)
+	message_label.position = Vector2(206, 8)
+	message_label.size = Vector2(228, 32)
+	message_label.add_theme_font_size_override("font_size", 11)
+	combat_health_label.position = Vector2(14, 78)
+	combat_health_label.size = Vector2(200, 22)
+	combat_health_label.add_theme_font_size_override("font_size", 12)
+	inventory_toggle_button.position = Vector2(14, 42)
+	inventory_toggle_button.size = Vector2(104, 29)
+	inventory_toggle_button.add_theme_font_size_override("font_size", 11)
+	ability_button.position = Vector2(526, 12)
+	ability_button.size = Vector2(100, 27)
+	ability_button.add_theme_font_size_override("font_size", 11)
+	journal_button.position = Vector2(526, 43)
+	journal_button.size = Vector2(100, 27)
+	journal_button.add_theme_font_size_override("font_size", 10)
+	ngplus_journal_button.position = Vector2(526, 74)
+	ngplus_journal_button.size = Vector2(100, 27)
+	ngplus_journal_button.add_theme_font_size_override("font_size", 9)
+	ending_gallery_button.position = Vector2(526, 105)
+	ending_gallery_button.size = Vector2(100, 27)
+	ending_gallery_button.add_theme_font_size_override("font_size", 10)
+	ability_cycle_button.position = Vector2(526, 136)
+	ability_cycle_button.size = Vector2(100, 27)
+	ability_cycle_button.add_theme_font_size_override("font_size", 10)
+	postgame_button.position = Vector2(526, 167)
+	postgame_button.size = Vector2(100, 27)
+	postgame_button.add_theme_font_size_override("font_size", 10)
+	inventory_panel.position = Vector2(14, 104)
+	inventory_panel.size = Vector2(252, 244)
+	journal_panel.position = Vector2(174, 28)
+	journal_panel.size = Vector2(292, 304)
+	dialogue_panel.position = Vector2(80, 196)
+	dialogue_panel.size = Vector2(480, 150)
+	postgame_panel.position = Vector2(90, 18)
+	postgame_panel.size = Vector2(460, 324)
+	if is_instance_valid(pc_controls_label):
+		pc_controls_label.position = Vector2(248, 328)
+		pc_controls_label.size = Vector2(380, 26)
+		pc_controls_label.text = "WASD MOVE · MOUSE / ARROWS AIM · E INTERACT\nSPACE RELIC · I INVENTORY · J JOURNAL"
+		pc_controls_label.add_theme_font_size_override("font_size", 8)
+		pc_controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 func _build_settings_panel() -> void:
 	settings_layer = CanvasLayer.new()
@@ -920,8 +977,8 @@ func _build_settings_panel() -> void:
 	shade.color = Color(0.025, 0.018, 0.04, 0.94)
 	settings_root.add_child(shade)
 	settings_panel = PanelContainer.new()
-	settings_panel.position = Vector2(12, 10)
-	settings_panel.size = Vector2(616, 340)
+	settings_panel.position = Vector2(24, 10) if _is_desktop_build() else Vector2(12, 10)
+	settings_panel.size = Vector2(592, 340) if _is_desktop_build() else Vector2(616, 340)
 	settings_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
 	settings_root.add_child(settings_panel)
 	var box := VBoxContainer.new()
