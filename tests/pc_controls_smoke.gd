@@ -34,6 +34,7 @@ func _run_pc_controls_test() -> void:
 	var startup_panel := game.get("startup_panel") as Control
 	var settings_panel := game.get("settings_panel") as Control
 	var inventory_toggle := game.get("inventory_toggle_button") as Control
+	var journal_panel := game.get("journal_panel") as Control
 	var ability_button := game.get("ability_button") as Control
 	if startup_panel == null or startup_panel.position.distance_to(Vector2(88, 32)) > 1.0 or startup_panel.size.distance_to(Vector2(464, 296)) > 1.0:
 		push_error("PC CONTROLS TEST: startup menu is not centered in 16:9 viewport")
@@ -41,6 +42,10 @@ func _run_pc_controls_test() -> void:
 		return
 	if settings_panel == null or settings_panel.position.distance_to(Vector2(24, 10)) > 1.0 or settings_panel.size.distance_to(Vector2(592, 340)) > 1.0:
 		push_error("PC CONTROLS TEST: settings panel desktop layout is incorrect")
+		quit(1)
+		return
+	if journal_panel == null or journal_panel.position != Vector2(330, 28):
+		push_error("PC CONTROLS TEST: journal panel overlaps the inventory panel")
 		quit(1)
 		return
 	if inventory_toggle == null or inventory_toggle.position != Vector2(14, 42):
