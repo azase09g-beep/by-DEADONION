@@ -66,6 +66,13 @@ jobs:
           timeout 25s godot --headless --path . --script res://tests/settings_controls_smoke.gd 2>&1 | tee /tmp/godot-settings.log
           if grep -E "SCRIPT ERROR:|ERROR:|SETTINGS TEST:" /tmp/godot-settings.log; then exit 1; fi
 
+      - name: Test desktop HUD separation and mouse controls
+        shell: bash
+        run: |
+          set -euxo pipefail
+          timeout 25s godot --headless --path . --script res://tests/pc_controls_smoke.gd 2>&1 | tee /tmp/godot-pc-controls.log
+          if grep -E "SCRIPT ERROR:|ERROR:|PC CONTROLS TEST:" /tmp/godot-pc-controls.log; then exit 1; fi
+
       - name: Test bestiary discovery and origin persistence in all three save slots
         shell: bash
         run: |
