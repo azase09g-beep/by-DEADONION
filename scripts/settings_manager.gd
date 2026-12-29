@@ -50,6 +50,7 @@ const DEFAULT_BINDINGS := {
 	"aim_down": KEY_DOWN,
 	"aim_right": KEY_RIGHT,
 	"ability": KEY_SPACE,
+	"attack": KEY_F,
 	"ability_cycle": KEY_Q,
 	"interact": KEY_E,
 	"inventory_toggle": KEY_I,
