@@ -3,12 +3,22 @@ param(
     [string]$InstallerPath,
 
     [Parameter(Mandatory = $true)]
-    [string]$DiskSpaceFailureInstallerPath
+    [string]$DiskSpaceFailureInstallerPath,
+
+    [Parameter(Mandatory = $true)]
+    [string]$IntegrityFailureInstallerPath,
+
+    [Parameter(Mandatory = $true)]
+    [string]$ExpectedGameExeSHA256,
+
+    [Parameter(Mandatory = $true)]
+    [string]$ExpectedReadmeSHA256
 )
 
 $ErrorActionPreference = "Stop"
 $installer = (Resolve-Path -LiteralPath $InstallerPath).Path
 $diskSpaceFailureInstaller = (Resolve-Path -LiteralPath $DiskSpaceFailureInstallerPath).Path
+$integrityFailureInstaller = (Resolve-Path -LiteralPath $IntegrityFailureInstallerPath).Path
 $testRoot = Join-Path $env:RUNNER_TEMP "deadonion-installer-integration"
 $appDataRoot = Join-Path $testRoot "isolated-appdata"
 $settingsDir = Join-Path $appDataRoot "Godot\app_userdata\DEADONION"
@@ -51,6 +61,7 @@ preserve_me="DEADONION_USER_DATA_SENTINEL"
         $installDir = Join-Path $testRoot "installed-game-$language"
         $uninstaller = Join-Path $installDir "unins000.exe"
         $gameExe = Join-Path $installDir "DEADONION.exe"
+        $readme = Join-Path $installDir "README-Windows11.txt"
         $installLog = Join-Path $testRoot "install-$language.log"
         $uninstallLog = Join-Path $testRoot "uninstall-$language.log"
 
@@ -70,8 +81,19 @@ preserve_me="DEADONION_USER_DATA_SENTINEL"
         }
 
         Assert-Exists $gameExe "Installed game executable is missing ($language)."
-        Assert-Exists (Join-Path $installDir "README-Windows11.txt") "Installed README is missing ($language)."
+        Assert-Exists $readme "Installed README is missing ($language)."
         Assert-Exists $uninstaller "Standard uninstaller is missing ($language)."
+
+        $installedGameHash = (Get-FileHash -LiteralPath $gameExe -Algorithm SHA256).Hash
+        if ($installedGameHash -ne $ExpectedGameExeSHA256) {
+            throw "Installed game executable SHA-256 mismatch ($language): expected $ExpectedGameExeSHA256, actual $installedGameHash"
+        }
+        $installedReadmeHash = (Get-FileHash -LiteralPath $readme -Algorithm SHA256).Hash
+        if ($installedReadmeHash -ne $ExpectedReadmeSHA256) {
+            throw "Installed README SHA-256 mismatch ($language): expected $ExpectedReadmeSHA256, actual $installedReadmeHash"
+        }
+        Write-Host "INSTALLER TEST: installed EXE and README SHA-256 verified ($language)"
+
         Assert-ShortcutTargetsGame $desktopShortcut $gameExe
         Assert-ShortcutTargetsGame $startShortcut $gameExe
 
@@ -88,7 +110,7 @@ preserve_me="DEADONION_USER_DATA_SENTINEL"
         }
 
         Assert-Missing $gameExe "Game executable remains after uninstall ($language)."
-        Assert-Missing (Join-Path $installDir "README-Windows11.txt") "Installed README remains after uninstall ($language)."
+        Assert-Missing $readme "Installed README remains after uninstall ($language)."
         Assert-Missing $uninstaller "Uninstaller remains after uninstall ($language)."
         Assert-Missing $desktopShortcut "Desktop shortcut remains after uninstall ($language)."
         Assert-Missing $startShortcut "Start Menu shortcut remains after uninstall ($language)."
@@ -104,6 +126,30 @@ preserve_me="DEADONION_USER_DATA_SENTINEL"
         if ($settingsHashAfter -ne $settingsHashBefore) {
             throw "Godot user:// settings file changed during uninstall ($language)."
         }
+    }
+
+    Write-Host "INSTALLER TEST: corrupted expected SHA-256 must stop setup"
+    $integrityInstallDir = Join-Path $testRoot "must-fail-integrity"
+    $integrityLog = Join-Path $testRoot "integrity-rejection.log"
+    $integrityArgs = @(
+        "/VERYSILENT",
+        "/SUPPRESSMSGBOXES",
+        "/NORESTART",
+        "/LANG=en",
+        "/DIR=$integrityInstallDir",
+        "/LOG=$integrityLog"
+    )
+    $process = Start-Process -FilePath $integrityFailureInstaller -ArgumentList $integrityArgs -Wait -PassThru
+    Assert-Exists $integrityLog "Integrity rejection test did not produce an installer log."
+    $integrityLogText = Get-Content -LiteralPath $integrityLog -Raw
+    if ($integrityLogText -notmatch "DEADONION: integrity check FAILED game EXE") {
+        throw "Installer did not detect the intentionally incorrect expected game SHA-256. Exit code: $($process.ExitCode)"
+    }
+    if ($integrityLogText -match "DEADONION: integrity check PASS game EXE") {
+        throw "Installer logged a successful game integrity check for an intentionally incorrect expected SHA-256."
+    }
+    if ($process.ExitCode -eq 0) {
+        throw "Installer did not return a failure exit code after the SHA-256 mismatch."
     }
 
     Write-Host "INSTALLER TEST: insufficient disk-space guard"
@@ -133,7 +179,7 @@ preserve_me="DEADONION_USER_DATA_SENTINEL"
     }
 
     Write-Host "WINDOWS INSTALLER INTEGRATION: PASS"
-    Write-Host "Verified English and Russian install/uninstall, Desktop and Start Menu shortcut targets, insufficient-space rejection, clean uninstall, and preserved user:// settings."
+    Write-Host "Verified English and Russian setup, installed-file SHA-256, rejection of an incorrect checksum, Desktop and Start Menu shortcut targets, insufficient-space rejection, clean uninstall, and preserved user:// settings."
 }
 catch {
     Write-Host "WINDOWS INSTALLER INTEGRATION: FAIL"
@@ -143,6 +189,7 @@ catch {
         (Join-Path $testRoot "uninstall-en.log"),
         (Join-Path $testRoot "install-ru.log"),
         (Join-Path $testRoot "uninstall-ru.log"),
+        (Join-Path $testRoot "integrity-rejection.log"),
         (Join-Path $testRoot "disk-space-rejection.log")
     )) {
         if (Test-Path -LiteralPath $log) {

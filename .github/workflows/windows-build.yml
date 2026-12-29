@@ -179,7 +179,7 @@ jobs:
           if (!(Test-Path "build/windows/DEADONION.exe")) { throw "Game executable missing" }
           if (!(Test-Path "build/windows/README-Windows11.txt")) { throw "Game README missing" }
 
-      - name: Validate installer safety rules and language strings
+      - name: Validate installer safety rules, artwork and integrity hooks
         shell: pwsh
         run: |
           python tests/windows_installer_validation.py
@@ -209,10 +209,22 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (!(Test-Path (Join-Path $diskTestOutput "DEADONION-Windows11-Setup-x64.exe"))) { throw "Disk-space test installer output missing" }
 
-      - name: Test Windows installer languages, disk-space guard, shortcuts, settings preservation and uninstall
+      - name: Compile integrity-failure installer test variant
         shell: pwsh
         run: |
-          ./tests/windows_installer_integration.ps1 -InstallerPath "build/installer/DEADONION-Windows11-Setup-x64.exe" -DiskSpaceFailureInstallerPath "build/installer-diskcheck/DEADONION-Windows11-Setup-x64.exe"
+          $integrityTestOutput = Join-Path $PWD "build\installer-integritycheck"
+          New-Item -ItemType Directory -Force -Path $integrityTestOutput | Out-Null
+          $iscc = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          & $iscc "/DBuildDir=$PWD\build\windows" "/DTestInstallerWrongGameHash=1" "/DInstallerOutputDir=$integrityTestOutput" "installer\DEADONION.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path (Join-Path $integrityTestOutput "DEADONION-Windows11-Setup-x64.exe"))) { throw "Integrity test installer output missing" }
+
+      - name: Test Windows installer languages, progress, file integrity, disk-space guard, shortcuts, settings preservation and uninstall
+        shell: pwsh
+        run: |
+          $expectedGameExeSHA256 = (Get-FileHash -LiteralPath "build/windows/DEADONION.exe" -Algorithm SHA256).Hash
+          $expectedReadmeSHA256 = (Get-FileHash -LiteralPath "build/windows/README-Windows11.txt" -Algorithm SHA256).Hash
+          ./tests/windows_installer_integration.ps1 -InstallerPath "build/installer/DEADONION-Windows11-Setup-x64.exe" -DiskSpaceFailureInstallerPath "build/installer-diskcheck/DEADONION-Windows11-Setup-x64.exe" -IntegrityFailureInstallerPath "build/installer-integritycheck/DEADONION-Windows11-Setup-x64.exe" -ExpectedGameExeSHA256 $expectedGameExeSHA256 -ExpectedReadmeSHA256 $expectedReadmeSHA256
 
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
