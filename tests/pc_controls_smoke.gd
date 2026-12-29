@@ -34,6 +34,7 @@ func _run_pc_controls_test() -> void:
 	var startup_panel := game.get("startup_panel") as Control
 	var settings_panel := game.get("settings_panel") as Control
 	var inventory_toggle := game.get("inventory_toggle_button") as Control
+	var inventory_panel := game.get("inventory_panel") as Control
 	var journal_panel := game.get("journal_panel") as Control
 	var ability_button := game.get("ability_button") as Control
 	if startup_panel == null or startup_panel.position.distance_to((game.get_viewport_rect().size - startup_panel.size) * 0.5) > 1.0 or startup_panel.position.x < 0.0 or startup_panel.position.y < 0.0 or startup_panel.position.x + startup_panel.size.x > game.get_viewport_rect().size.x or startup_panel.position.y + startup_panel.size.y > game.get_viewport_rect().size.y:
@@ -46,6 +47,30 @@ func _run_pc_controls_test() -> void:
 		return
 	if journal_panel == null or journal_panel.position.distance_to((game.get_viewport_rect().size - journal_panel.size) * 0.5) > 1.0:
 		push_error("PC CONTROLS TEST: journal panel is not centered in active viewport")
+		quit(1)
+		return
+	var viewport_size: Vector2 = game.get_viewport_rect().size
+	if inventory_panel == null or inventory_panel.position.x < 0.0 or inventory_panel.position.y < 0.0 or inventory_panel.position.x + inventory_panel.size.x > viewport_size.x or inventory_panel.position.y + inventory_panel.size.y > viewport_size.y:
+		push_error("PC CONTROLS TEST: inventory panel exceeds active viewport")
+		quit(1)
+		return
+	if journal_panel.position.x < 0.0 or journal_panel.position.y < 0.0 or journal_panel.position.x + journal_panel.size.x > viewport_size.x or journal_panel.position.y + journal_panel.size.y > viewport_size.y:
+		push_error("PC CONTROLS TEST: journal panel exceeds active viewport")
+		quit(1)
+		return
+	var inventory_scroll := inventory_panel.get_node_or_null("InventoryPanelScroll") as ScrollContainer
+	var journal_panel_scroll := journal_panel.get_node_or_null("JournalPanelScroll") as ScrollContainer
+	if inventory_scroll == null or inventory_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:
+		push_error("PC CONTROLS TEST: desktop inventory is not vertically scrollable")
+		quit(1)
+		return
+	if journal_panel_scroll == null or journal_panel_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:
+		push_error("PC CONTROLS TEST: desktop journal panel is not vertically scrollable")
+		quit(1)
+		return
+	var inventory_style := inventory_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if inventory_style == null or inventory_style.corner_radius_top_left != 0:
+		push_error("PC CONTROLS TEST: dark pixel panel styling is missing")
 		quit(1)
 		return
 	if inventory_toggle == null or inventory_toggle.position != Vector2(14, 42):
@@ -86,7 +111,7 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: desktop settings are not vertically scrollable")
 		quit(1)
 		return
-	print("PC controls: Android touch overlay hidden; 16:9 HUD adapts; menus centered; settings scroll; labels and action rail do not overlap")
+	print("PC controls: Android overlay separate; pixel-styled inventory/journal panels stay in bounds and scroll; settings scroll; 16:9 HUD adapts without overlap")
 	game.queue_free()
 	await process_frame
 	quit(0)
