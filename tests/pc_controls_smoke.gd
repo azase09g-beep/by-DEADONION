@@ -23,7 +23,12 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: Android touch overlay is visible on desktop")
 		quit(1)
 		return
-	var attack_button := game.get("basic_attack_button") as Control\n\tif attack_button == null or attack_button.visible:\n\t\tpush_error("PC CONTROLS TEST: Android attack button is visible on desktop")\n\t\tquit(1)\n\t\treturn\n\tif interact_button == null or interact_button.visible:
+	var attack_button := game.get("basic_attack_button") as Control
+	if attack_button == null or attack_button.visible:
+		push_error("PC CONTROLS TEST: Android attack button is visible on desktop")
+		quit(1)
+		return
+	if interact_button == null or interact_button.visible:
 		push_error("PC CONTROLS TEST: mobile interact button is visible on desktop")
 		quit(1)
 		return
