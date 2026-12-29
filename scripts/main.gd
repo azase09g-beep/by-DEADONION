@@ -6,6 +6,7 @@ const ROOM_NAMES := ["The Hollow Sanctum", "The Rootbound Vestibule", "The Veile
 const InventoryScript = preload("res://scripts/inventory.gd")
 const SettingsScript = preload("res://scripts/settings_manager.gd")
 const CHARACTER_ATLAS = preload("res://assets/sprites/deadonion_character_atlas.png")
+const INVENTORY_ICON_ATLAS: Texture2D = preload("res://assets/ui/deadonion_inventory_icons.svg")
 const ENVIRONMENT_ATLAS: Texture2D = preload("res://assets/environment/deadonion_environment_atlas.svg")
 const ROOM_DETAIL_ATLAS: Texture2D = preload("res://assets/environment/deadonion_room_detail_atlas.svg")
 const INTERACTIVE_ATLAS: Texture2D = preload("res://assets/environment/deadonion_interactive_atlas.svg")
@@ -987,12 +988,12 @@ func _apply_desktop_ui_layout() -> void:
 	postgame_button.position = Vector2(rail_x, 167)
 	postgame_button.size = Vector2(rail_width, 27)
 	postgame_button.add_theme_font_size_override("font_size", 10)
-	var inventory_width := minf(276.0, maxf(216.0, safe_width * 0.38))
-	var inventory_height := minf(272.0, maxf(184.0, safe_height * 0.76))
-	inventory_panel.position = Vector2(14.0, minf(104.0, maxf(72.0, viewport_size.y - inventory_height - 12.0)))
+	var inventory_width := minf(276.0, maxf(184.0, safe_width * 0.38))
+	var inventory_height := minf(272.0, maxf(148.0, safe_height * 0.76))
 	inventory_panel.size = Vector2(minf(inventory_width, safe_width), minf(inventory_height, safe_height))
-	var journal_width := minf(380.0, maxf(260.0, safe_width * 0.58))
-	var journal_height := minf(328.0, maxf(224.0, safe_height * 0.92))
+	inventory_panel.position = Vector2(14.0, clampf(104.0, 12.0, maxf(12.0, viewport_size.y - inventory_panel.size.y - 12.0)))
+	var journal_width := minf(380.0, maxf(220.0, safe_width * 0.58))
+	var journal_height := minf(328.0, maxf(176.0, safe_height * 0.92))
 	journal_panel.size = Vector2(minf(journal_width, safe_width), minf(journal_height, safe_height))
 	journal_panel.position = Vector2((viewport_size.x - journal_panel.size.x) * 0.5, (viewport_size.y - journal_panel.size.y) * 0.5)
 	for panel in [inventory_panel, journal_panel]:
@@ -1968,6 +1969,13 @@ func _process(delta: float) -> void:
 	if ambient_redraw_accumulator >= redraw_interval:
 		ambient_redraw_accumulator = fposmod(ambient_redraw_accumulator, redraw_interval)
 		queue_redraw()
+	if _is_desktop_build() and is_instance_valid(journal_panel):
+		var journal_style := _desktop_panel_style(Color("#100d18"))
+		var journal_pulse := 0.5 + 0.5 * sin(ambient_clock * 1.65)
+		journal_style.border_color = Color("#80658f").lerp(Color("#d4b77c"), journal_pulse * 0.42)
+		journal_style.shadow_color = Color(0.18, 0.10, 0.24, 0.62 + journal_pulse * 0.20)
+		journal_style.shadow_size = 7 + int(round(journal_pulse * 3.0))
+		journal_panel.add_theme_stylebox_override("panel", journal_style)
 	if bestiary_notification_time > 0.0:
 		bestiary_notification_time = maxf(0.0, bestiary_notification_time - delta)
 		if bestiary_notification_time <= 0.0 and is_instance_valid(message_label) and message_label.text.begins_with("NEW BESTIARY"):
@@ -3652,6 +3660,20 @@ func _switch_save_slot(slot_number: int) -> void:
 	_update_journal_ui()
 	queue_redraw()
 
+func _desktop_inventory_slot_style(selected: bool, hovered: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color("#30243d") if selected else (Color("#211a2c") if hovered else Color("#181522"))
+	style.border_color = Color("#e0bd79") if selected else (Color("#9a7aa8") if hovered else Color("#493a58"))
+	style.set_border_width_all(2 if selected else 1)
+	style.set_corner_radius_all(0)
+	style.content_margin_left = 7.0
+	style.content_margin_right = 6.0
+	style.content_margin_top = 3.0
+	style.content_margin_bottom = 3.0
+	style.anti_aliasing = false
+	return style
+
+
 func _update_inventory_ui() -> void:
 	if not is_instance_valid(inventory_panel):
 		return
@@ -3661,10 +3683,21 @@ func _update_inventory_ui() -> void:
 			var item_id: String = inventory_manager.items[index]
 			var marker := " *" if inventory_manager.is_equipped(item_id) else ""
 			button.text = "%d. %s%s" % [index + 1, inventory_manager.item_name(item_id), marker]
+			var icon_atlas := AtlasTexture.new()
+			icon_atlas.atlas = INVENTORY_ICON_ATLAS
+			icon_atlas.region = Rect2(float(abs(item_id.hash()) % 6) * 32.0, 0.0, 32.0, 32.0)
+			button.icon = icon_atlas
+			button.expand_icon = true
+			button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			button.add_theme_constant_override("h_separation", 9)
 			button.disabled = false
 		else:
 			button.text = "%d. — Empty —" % (index + 1)
+			button.icon = null
 			button.disabled = true
+		var selected := index == inventory_manager.selected_slot and index < inventory_manager.items.size()
+		button.add_theme_stylebox_override("normal", _desktop_inventory_slot_style(selected, false) if _is_desktop_build() else _button_style(Color("#493653") if selected else Color("#282033")))
+		button.add_theme_stylebox_override("hover", _desktop_inventory_slot_style(selected, true) if _is_desktop_build() else _button_style(Color("#60476a")))
 	var selected_id := inventory_manager.selected_item_id()
 	if selected_id.is_empty():
 		inventory_description.text = "Select an item to read its description."
