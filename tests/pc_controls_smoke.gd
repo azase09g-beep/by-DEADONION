@@ -1,0 +1,37 @@
+extends SceneTree
+
+func _initialize() -> void:
+	call_deferred("_run_pc_controls_test")
+
+func _run_pc_controls_test() -> void:
+	var packed := load("res://scenes/main.tscn") as PackedScene
+	if packed == null:
+		push_error("PC CONTROLS TEST: main scene failed to load")
+		quit(1)
+		return
+	var game := packed.instantiate()
+	root.add_child(game)
+	await process_frame
+	if not bool(game.call("_is_desktop_build")):
+		push_error("PC CONTROLS TEST: CI desktop platform was not detected")
+		quit(1)
+		return
+	var touch_controls := game.get("touch_controls") as Control
+	var interact_button := game.get("interact_button") as Control
+	var pc_hint := game.get("pc_controls_label") as Label
+	if touch_controls == null or touch_controls.visible:
+		push_error("PC CONTROLS TEST: Android touch overlay is visible on desktop")
+		quit(1)
+		return
+	if interact_button == null or interact_button.visible:
+		push_error("PC CONTROLS TEST: mobile interact button is visible on desktop")
+		quit(1)
+		return
+	if pc_hint == null or not pc_hint.visible or not pc_hint.text.contains("MOUSE AIM"):
+		push_error("PC CONTROLS TEST: desktop control hint is missing")
+		quit(1)
+		return
+	print("PC controls: touch overlay hidden; desktop hints and mouse aim enabled")
+	game.queue_free()
+	await process_frame
+	quit(0)
