@@ -951,7 +951,7 @@ func _apply_desktop_ui_layout() -> void:
 	postgame_button.add_theme_font_size_override("font_size", 10)
 	inventory_panel.position = Vector2(14, 104)
 	inventory_panel.size = Vector2(252, 244)
-	journal_panel.position = Vector2(174, 28)
+	journal_panel.position = Vector2(330, 28)
 	journal_panel.size = Vector2(292, 304)
 	dialogue_panel.position = Vector2(80, 196)
 	dialogue_panel.size = Vector2(480, 150)
