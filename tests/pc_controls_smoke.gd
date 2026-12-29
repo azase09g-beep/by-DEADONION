@@ -36,16 +36,16 @@ func _run_pc_controls_test() -> void:
 	var inventory_toggle := game.get("inventory_toggle_button") as Control
 	var journal_panel := game.get("journal_panel") as Control
 	var ability_button := game.get("ability_button") as Control
-	if startup_panel == null or startup_panel.position.distance_to(Vector2(88, 32)) > 1.0 or startup_panel.size.distance_to(Vector2(464, 296)) > 1.0:
-		push_error("PC CONTROLS TEST: startup menu is not centered in 16:9 viewport")
+	if startup_panel == null or startup_panel.position.distance_to((game.get_viewport_rect().size - startup_panel.size) * 0.5) > 1.0 or startup_panel.size.distance_to(Vector2(464, 296)) > 1.0:
+		push_error("PC CONTROLS TEST: startup menu is not centered in active viewport")
 		quit(1)
 		return
-	if settings_panel == null or settings_panel.position.distance_to(Vector2(24, 10)) > 1.0 or settings_panel.size.distance_to(Vector2(592, 340)) > 1.0:
-		push_error("PC CONTROLS TEST: settings panel desktop layout is incorrect")
+	if settings_panel == null or settings_panel.position.distance_to((game.get_viewport_rect().size - settings_panel.size) * 0.5) > 1.0 or settings_panel.size.distance_to(Vector2(592, 340)) > 1.0:
+		push_error("PC CONTROLS TEST: settings panel is not centered in active viewport")
 		quit(1)
 		return
-	if journal_panel == null or journal_panel.position != Vector2(174, 28):
-		push_error("PC CONTROLS TEST: journal panel overlaps the inventory panel")
+	if journal_panel == null or journal_panel.position.distance_to((game.get_viewport_rect().size - journal_panel.size) * 0.5) > 1.0:
+		push_error("PC CONTROLS TEST: journal panel is not centered in active viewport")
 		quit(1)
 		return
 	if inventory_toggle == null or inventory_toggle.position != Vector2(14, 42):
@@ -62,11 +62,11 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: interaction prompt overlaps inventory status")
 		quit(1)
 		return
-	if message_label.position.x + message_label.size.x > 514.0:
+	if message_label.position.x + message_label.size.x > game.get_viewport_rect().size.x - 126.0:
 		push_error("PC CONTROLS TEST: interaction prompt overlaps right-side action rail")
 		quit(1)
 		return
-	if ability_button == null or ability_button.position != Vector2(526, 12):
+	if ability_button == null or ability_button.position.distance_to(Vector2(game.get_viewport_rect().size.x - 114.0, 12.0)) > 1.0:
 		push_error("PC CONTROLS TEST: right-side PC HUD layout is incorrect")
 		quit(1)
 		return
