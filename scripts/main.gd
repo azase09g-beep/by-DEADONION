@@ -4156,16 +4156,16 @@ func _apply_companion_guardian_strike(companion_id: String, boss_index: int, tar
 func _draw_basic_attack_arc() -> void:
 	if basic_attack_flash <= 0.0 or not is_instance_valid(player):
 		return
-	var direction := aim_direction.normalized() if aim_direction.length_squared() > 0.01 else player.facing.normalized()
+	var direction: Vector2 = aim_direction.normalized() if aim_direction.length_squared() > 0.01 else player.facing.normalized()
 	if direction.length_squared() <= 0.01:
 		direction = Vector2.DOWN
-	var center := player.global_position + direction * 19.0
+	var center: Vector2 = player.global_position + direction * 19.0
 	var strength := clampf(basic_attack_flash / 0.22, 0.0, 1.0)
-	var angle := direction.angle()
+	var angle: float = direction.angle()
 	draw_arc(center, 25.0, angle - 0.92, angle + 0.92, 14, Color("#f4d5e8", strength), 3.0)
 	for pixel_index in range(3):
-		var pixel_angle := angle - 0.55 + float(pixel_index) * 0.55
-		var point := center + Vector2(cos(pixel_angle), sin(pixel_angle)) * 27.0
+		var pixel_angle: float = angle - 0.55 + float(pixel_index) * 0.55
+		var point: Vector2 = center + Vector2(cos(pixel_angle), sin(pixel_angle)) * 27.0
 		draw_rect(Rect2(point.round(), Vector2(3, 2)), Color("#ffe4c2", strength))
 
 func _draw_companion_target_effect() -> void:
