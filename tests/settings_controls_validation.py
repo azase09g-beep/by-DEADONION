@@ -47,6 +47,15 @@ assert 'settings_manager.call("get_quality_profile")' in main
 for maximum in (4, 14, 5, 5, 2, 6, 9):
     assert re.search(rf"range\({maximum}\)", environment), f"missing bounded maximum loop {maximum}"
 assert "ambient_redraw_accumulator >= redraw_interval" in main
+assert "_is_desktop_build()" in main, "platform-specific HUD selection missing"
+assert "touch_controls.visible = not _is_desktop_build()" in main, "Android touch controls must be hidden on PC"
+assert "interact_button.visible = not _is_desktop_build()" in main, "touch interaction button must be hidden on PC"
+assert "PCControlsHint" in main and "MOUSE AIM" in main, "PC control hint missing"
+assert "MOUSE_BUTTON_RIGHT" in main and "get_global_mouse_position()" in main, "mouse aim / relic action missing"
+assert 'message_label.text.replace("E / TAP", "E")' in main, "PC prompts still expose touch wording"
+assert "window/size/window_width_override=1600" in project
+assert "window/size/window_height_override=900" in project
+assert "pc_controls_smoke.gd" in workflow
 assert "settings_controls_smoke.gd" in workflow
 assert "settings_controls_validation.py" in workflow
 print("Graphics profiles: LOW / MEDIUM / HIGH")
