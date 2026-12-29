@@ -988,9 +988,18 @@ func _build_settings_panel() -> void:
 	settings_panel.size = Vector2(592, 340) if _is_desktop_build() else Vector2(616, 340)
 	settings_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
 	settings_root.add_child(settings_panel)
+	var settings_scroll := ScrollContainer.new()
+	settings_scroll.name = "SettingsScroll"
+	settings_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	settings_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	settings_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	settings_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	settings_panel.add_child(settings_scroll)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 3)
-	settings_panel.add_child(box)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	settings_scroll.add_child(box)
 	var heading := Label.new()
 	heading.text = "DEADONION · OPTIONS"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
