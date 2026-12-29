@@ -484,11 +484,19 @@ func _build_hud() -> void:
 	inventory_panel.position = Vector2(12, 8)
 	inventory_panel.size = Vector2(230, 254)
 	inventory_panel.visible = false
-	inventory_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
+	inventory_panel.add_theme_stylebox_override("panel", _desktop_panel_style(Color("#100d18")) if _is_desktop_build() else _button_style(Color("#17121f")))
 	hud.add_child(inventory_panel)
+	var inventory_scroll := ScrollContainer.new()
+	inventory_scroll.name = "InventoryPanelScroll" if _is_desktop_build() else "InventoryPanelContent"
+	inventory_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inventory_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inventory_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	inventory_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if _is_desktop_build() else ScrollContainer.SCROLL_MODE_DISABLED
+	inventory_panel.add_child(inventory_scroll)
 	var inventory_box := VBoxContainer.new()
 	inventory_box.add_theme_constant_override("separation", 3)
-	inventory_panel.add_child(inventory_box)
+	inventory_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inventory_scroll.add_child(inventory_box)
 	var title := Label.new()
 	title.text = "SATCHEL · 6 SLOTS"
 	title.add_theme_color_override("font_color", Color("#d8b9dc"))
@@ -575,11 +583,19 @@ func _build_hud() -> void:
 	journal_panel.position = Vector2(246, 18)
 	journal_panel.size = Vector2(222, 330)
 	journal_panel.visible = false
-	journal_panel.add_theme_stylebox_override("panel", _button_style(Color("#17121f")))
+	journal_panel.add_theme_stylebox_override("panel", _desktop_panel_style(Color("#100d18")) if _is_desktop_build() else _button_style(Color("#17121f")))
 	hud.add_child(journal_panel)
+	var journal_panel_scroll := ScrollContainer.new()
+	journal_panel_scroll.name = "JournalPanelScroll" if _is_desktop_build() else "JournalPanelContent"
+	journal_panel_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	journal_panel_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	journal_panel_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	journal_panel_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if _is_desktop_build() else ScrollContainer.SCROLL_MODE_DISABLED
+	journal_panel.add_child(journal_panel_scroll)
 	var journal_box := VBoxContainer.new()
 	journal_box.add_theme_constant_override("separation", 3)
-	journal_panel.add_child(journal_box)
+	journal_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	journal_panel_scroll.add_child(journal_box)
 	journal_bestiary_button = Button.new()
 	journal_bestiary_button.text = "FIELD NOTES · BESTIARY"
 	journal_bestiary_button.custom_minimum_size = Vector2(204, 20)
@@ -956,10 +972,16 @@ func _apply_desktop_ui_layout() -> void:
 	postgame_button.position = Vector2(rail_x, 167)
 	postgame_button.size = Vector2(rail_width, 27)
 	postgame_button.add_theme_font_size_override("font_size", 10)
-	inventory_panel.position = Vector2(14, 104)
-	inventory_panel.size = Vector2(252, minf(244.0, safe_height))
-	journal_panel.size = Vector2(292, minf(304.0, safe_height))
+	var inventory_width := minf(252.0, maxf(188.0, safe_width * 0.42))
+	var inventory_height := minf(244.0, maxf(176.0, safe_height * 0.72))
+	inventory_panel.position = Vector2(14.0, minf(104.0, maxf(72.0, viewport_size.y - inventory_height - 12.0)))
+	inventory_panel.size = Vector2(minf(inventory_width, safe_width), minf(inventory_height, safe_height))
+	var journal_width := minf(340.0, maxf(244.0, safe_width * 0.62))
+	var journal_height := minf(304.0, maxf(216.0, safe_height * 0.90))
+	journal_panel.size = Vector2(minf(journal_width, safe_width), minf(journal_height, safe_height))
 	journal_panel.position = Vector2((viewport_size.x - journal_panel.size.x) * 0.5, (viewport_size.y - journal_panel.size.y) * 0.5)
+	for panel in [inventory_panel, journal_panel]:
+		panel.add_theme_stylebox_override("panel", _desktop_panel_style(Color("#100d18")))
 	dialogue_panel.size = Vector2(minf(480.0, safe_width), 150)
 	dialogue_panel.position = Vector2((viewport_size.x - dialogue_panel.size.x) * 0.5, viewport_size.y - dialogue_panel.size.y - 14.0)
 	postgame_panel.size = Vector2(minf(460.0, safe_width), minf(324.0, safe_height))
@@ -1835,6 +1857,20 @@ func _button_style(fill: Color) -> StyleBoxFlat:
 	style.border_color = Color("#a47aa7")
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(4)
+	return style
+
+func _desktop_panel_style(fill: Color) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = Color("#80658f")
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(0)
+	style.shadow_color = Color(0.02, 0.01, 0.04, 0.72)
+	style.shadow_size = 5
+	style.content_margin_left = 8.0
+	style.content_margin_top = 7.0
+	style.content_margin_right = 8.0
+	style.content_margin_bottom = 7.0
 	return style
 
 func _process(delta: float) -> void:
