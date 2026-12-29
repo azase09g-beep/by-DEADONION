@@ -63,7 +63,11 @@ assert "message_label.size = Vector2(maxf(120.0, rail_x - message_label.position
 assert "settings_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO" in main, "desktop settings must remain scrollable"
 assert "PC CONTROLS · WASD MOVE · MOUSE AIM" in main, "desktop settings hint must match mouse aiming"
 assert "get_viewport().size_changed.connect(_apply_desktop_ui_layout)" in main, "desktop layout must update on viewport resize"
-assert "inventory_panel.position = Vector2(14, 104)" in main, "desktop inventory layout missing"
+assert "inventory_width := minf(252.0, maxf(188.0, safe_width * 0.42))" in main, "responsive inventory width missing"
+assert "journal_width := minf(340.0, maxf(244.0, safe_width * 0.62))" in main, "responsive journal width missing"
+assert 'inventory_scroll.name = "InventoryPanelScroll" if _is_desktop_build()' in main, "desktop inventory scroll container missing"
+assert 'journal_panel_scroll.name = "JournalPanelScroll" if _is_desktop_build()' in main, "desktop journal scroll container missing"
+assert "func _desktop_panel_style(fill: Color)" in main and "style.set_corner_radius_all(0)" in main, "pixel-edged desktop panel styling missing"
 assert "window/size/window_width_override=1280" in project
 assert "window/size/window_height_override=720" in project
 assert "pc_controls_smoke.gd" in workflow
