@@ -481,7 +481,7 @@ func _build_hud() -> void:
 		pc_controls_label.name = "PCControlsHint"
 		pc_controls_label.position = Vector2(392, 8)
 		pc_controls_label.size = Vector2(236, 28)
-		pc_controls_label.text = "WASD MOVE · MOUSE / ARROWS AIM · E INTERACT\nSPACE RELIC · I INVENTORY · J JOURNAL"
+		pc_controls_label.text = "WASD MOVE · MOUSE AIM · F / LMB ATTACK · E INTERACT\nSPACE / RMB RELIC · I INVENTORY · J JOURNAL"
 		pc_controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		pc_controls_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pc_controls_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1019,7 +1019,7 @@ func _apply_desktop_ui_layout() -> void:
 	if is_instance_valid(pc_controls_label):
 		pc_controls_label.position = Vector2(130, viewport_size.y - 32.0)
 		pc_controls_label.size = Vector2(viewport_size.x - 144.0, 26)
-		pc_controls_label.text = "WASD MOVE · MOUSE AIM · E INTERACT\nSPACE / RMB RELIC · I INVENTORY · J JOURNAL · ESC OPTIONS"
+		pc_controls_label.text = "WASD MOVE · MOUSE AIM · F / LMB ATTACK · E INTERACT\nSPACE / RMB RELIC · I INVENTORY · J JOURNAL · ESC OPTIONS"
 		pc_controls_label.add_theme_font_size_override("font_size", 8)
 		pc_controls_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
