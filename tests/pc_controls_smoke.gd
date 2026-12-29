@@ -27,7 +27,7 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: mobile interact button is visible on desktop")
 		quit(1)
 		return
-	if pc_hint == null or not pc_hint.visible or not pc_hint.text.contains("MOUSE / ARROWS AIM"):
+	if pc_hint == null or not pc_hint.visible or not pc_hint.text.contains("MOUSE AIM"):
 		push_error("PC CONTROLS TEST: desktop control hint is missing")
 		quit(1)
 		return
@@ -44,7 +44,7 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: settings panel desktop layout is incorrect")
 		quit(1)
 		return
-	if journal_panel == null or journal_panel.position != Vector2(330, 28):
+	if journal_panel == null or journal_panel.position != Vector2(174, 28):
 		push_error("PC CONTROLS TEST: journal panel overlaps the inventory panel")
 		quit(1)
 		return
@@ -52,11 +52,25 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: inventory HUD position is incorrect")
 		quit(1)
 		return
+	var inventory_label := game.get("inventory_label") as Label
+	var message_label := game.get("message_label") as Label
+	if inventory_label == null or message_label == null:
+		push_error("PC CONTROLS TEST: top HUD labels are missing")
+		quit(1)
+		return
+	if message_label.position.x < inventory_label.position.x + inventory_label.size.x + 8.0:
+		push_error("PC CONTROLS TEST: interaction prompt overlaps inventory status")
+		quit(1)
+		return
+	if message_label.position.x + message_label.size.x > 514.0:
+		push_error("PC CONTROLS TEST: interaction prompt overlaps right-side action rail")
+		quit(1)
+		return
 	if ability_button == null or ability_button.position != Vector2(526, 12):
 		push_error("PC CONTROLS TEST: right-side PC HUD layout is incorrect")
 		quit(1)
 		return
-	print("PC controls: touch overlay hidden; desktop hints, centered menus and 16:9 HUD layout enabled")
+	print("PC controls: touch overlay hidden; centered menus; top HUD labels and right action rail do not overlap")
 	game.queue_free()
 	await process_frame
 	quit(0)
