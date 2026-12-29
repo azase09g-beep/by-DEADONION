@@ -116,6 +116,37 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: desktop settings are not vertically scrollable")
 		quit(1)
 		return
+	var inventory_buttons: Array = game.get("inventory_slot_buttons")
+	if inventory_buttons.size() != 6:
+		push_error("PC CONTROLS TEST: six inventory slots are not present")
+		quit(1)
+		return
+	var first_slot := inventory_buttons[0] as Button
+	if first_slot.icon == null:
+		push_error("PC CONTROLS TEST: detailed inventory icon atlas is missing")
+		quit(1)
+		return
+	var journal_style := journal_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if journal_style == null or journal_style.border_width_left < 3:
+		push_error("PC CONTROLS TEST: animated journal frame style is missing")
+		quit(1)
+		return
+	var original_viewport := game.get_viewport_rect().size
+	for test_size in [Vector2(960, 540), Vector2(1280, 720), Vector2(1920, 1080)]:
+		game.get_viewport().size = test_size
+		await process_frame
+		var resized_inventory := game.get("inventory_panel") as Control
+		var resized_journal := game.get("journal_panel") as Control
+		if resized_inventory.position.x < 0.0 or resized_inventory.position.y < 0.0 or resized_inventory.position.x + resized_inventory.size.x > test_size.x + 1.0 or resized_inventory.position.y + resized_inventory.size.y > test_size.y + 1.0:
+			push_error("PC CONTROLS TEST: inventory panel failed resolution scaling at " + str(test_size))
+			quit(1)
+			return
+		if resized_journal.position.x < 0.0 or resized_journal.position.y < 0.0 or resized_journal.position.x + resized_journal.size.x > test_size.x + 1.0 or resized_journal.position.y + resized_journal.size.y > test_size.y + 1.0:
+			push_error("PC CONTROLS TEST: journal panel failed resolution scaling at " + str(test_size))
+			quit(1)
+			return
+	game.get_viewport().size = original_viewport
+	await process_frame
 	print("PC controls: Android overlay separate; dark pixel-art inventory/journal panels stay in bounds and scroll; settings scroll; 16:9 HUD adapts without overlap")
 	game.queue_free()
 	await process_frame
