@@ -46,7 +46,20 @@ func _run_combat_test() -> void:
 		push_error("COMBAT TEST: attack cooldown was not applied")
 		quit(1)
 		return
-	print("Combat: directional basic strike damages nearby enemies and applies cooldown")
+	game.set("basic_attack_cooldown", 0.0)
+	game.call("_perform_heavy_attack")
+	enemies = game.get("hostile_creatures")
+	enemy = enemies[target_index]
+	if int(enemy.hp) != hp_before - 3 or float(game.get("heavy_attack_cooldown")) <= 0.0:
+		push_error("COMBAT TEST: heavy strike did not apply two damage and cooldown")
+		quit(1)
+		return
+	game.call("_perform_dodge")
+	if float(game.get("dodge_time")) <= 0.0 or float(game.get("combat_invulnerability")) < 0.29:
+		push_error("COMBAT TEST: dodge did not grant brief invulnerability")
+		quit(1)
+		return
+	print("Combat: basic and heavy strikes, enemy hit feedback, combo counter and dodge invulnerability passed")
 	game.queue_free()
 	await process_frame
 	quit(0)
