@@ -27,11 +27,31 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: mobile interact button is visible on desktop")
 		quit(1)
 		return
-	if pc_hint == null or not pc_hint.visible or not pc_hint.text.contains("MOUSE AIM"):
+	if pc_hint == null or not pc_hint.visible or not pc_hint.text.contains("MOUSE / ARROWS AIM"):
 		push_error("PC CONTROLS TEST: desktop control hint is missing")
 		quit(1)
 		return
-	print("PC controls: touch overlay hidden; desktop hints and mouse aim enabled")
+	var startup_panel := game.get("startup_panel") as Control
+	var settings_panel := game.get("settings_panel") as Control
+	var inventory_toggle := game.get("inventory_toggle_button") as Control
+	var ability_button := game.get("ability_button") as Control
+	if startup_panel == null or startup_panel.position.distance_to(Vector2(88, 32)) > 1.0 or startup_panel.size.distance_to(Vector2(464, 296)) > 1.0:
+		push_error("PC CONTROLS TEST: startup menu is not centered in 16:9 viewport")
+		quit(1)
+		return
+	if settings_panel == null or settings_panel.position.distance_to(Vector2(24, 10)) > 1.0 or settings_panel.size.distance_to(Vector2(592, 340)) > 1.0:
+		push_error("PC CONTROLS TEST: settings panel desktop layout is incorrect")
+		quit(1)
+		return
+	if inventory_toggle == null or inventory_toggle.position != Vector2(14, 42):
+		push_error("PC CONTROLS TEST: inventory HUD position is incorrect")
+		quit(1)
+		return
+	if ability_button == null or ability_button.position != Vector2(526, 12):
+		push_error("PC CONTROLS TEST: right-side PC HUD layout is incorrect")
+		quit(1)
+		return
+	print("PC controls: touch overlay hidden; desktop hints, centered menus and 16:9 HUD layout enabled")
 	game.queue_free()
 	await process_frame
 	quit(0)
