@@ -36,8 +36,7 @@ for required in ("_build_settings_panel()", "_open_settings()", "_close_settings
     assert required in main, f"main integration missing: {required}"
 
 environment_start = main.index("func _draw_environmental_motion()")
-environment_end = main.find("
-func ", environment_start + 8)
+environment_end = main.find("\\nfunc ", environment_start + 8)
 environment = main[environment_start:environment_end]
 for count_name in ("fog_layers", "dust_motes", "root_count", "mushroom_count",
                    "waterfall_count", "drops_per_waterfall", "reflection_count"):
