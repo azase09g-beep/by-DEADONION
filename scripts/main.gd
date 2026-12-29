@@ -192,6 +192,14 @@ var ability_cooldown := 0.0
 var basic_attack_cooldown := 0.0
 var basic_attack_flash := 0.0
 var basic_attack_button: Button
+var heavy_attack_cooldown := 0.0
+var heavy_attack_flash := 0.0
+var dodge_cooldown := 0.0
+var dodge_time := 0.0
+var dodge_direction := Vector2.ZERO
+var melee_combo_count := 0
+var melee_combo_timer := 0.0
+var enemy_hit_flash_time := 0.0
 var ability_effect_time := 0.0
 var treasure_reveal_time := 0.0
 var rune_reveal_time := 0.0
@@ -2069,6 +2077,15 @@ func _process(delta: float) -> void:
 	companion_attack_anim = maxf(0.0, companion_attack_anim - delta)
 	basic_attack_cooldown = maxf(0.0, basic_attack_cooldown - delta)
 	basic_attack_flash = maxf(0.0, basic_attack_flash - delta)
+	heavy_attack_cooldown = maxf(0.0, heavy_attack_cooldown - delta)
+	heavy_attack_flash = maxf(0.0, heavy_attack_flash - delta)
+	dodge_cooldown = maxf(0.0, dodge_cooldown - delta)
+	dodge_time = maxf(0.0, dodge_time - delta)
+	melee_combo_timer = maxf(0.0, melee_combo_timer - delta)
+	if melee_combo_timer <= 0.0:
+		melee_combo_count = 0
+	for enemy_state in hostile_creatures:
+		enemy_state.hit_flash = maxf(0.0, float(enemy_state.get("hit_flash", 0.0)) - delta)
 	if companion_combat_effect_time <= 0.0:
 		companion_combat_effect_kind = ""
 		companion_combat_target_type = ""
@@ -2132,6 +2149,10 @@ func _process(delta: float) -> void:
 		_activate_ability()
 	if Input.is_action_just_pressed("attack"):
 		_perform_basic_attack()
+	if Input.is_action_just_pressed("heavy_attack"):
+		_perform_heavy_attack()
+	if Input.is_action_just_pressed("dodge"):
+		_perform_dodge()
 	if Input.is_action_just_pressed("journal_toggle"):
 		_toggle_journal()
 	if Input.is_action_just_pressed("interact"):
@@ -4228,6 +4249,8 @@ func _perform_basic_attack() -> void:
 		return
 	basic_attack_cooldown = 0.42
 	basic_attack_flash = 0.22
+	melee_combo_count = mini(melee_combo_count + 1, 3)
+	melee_combo_timer = 0.85
 	if player.has_method("play_cast"):
 		player.call("play_cast")
 	if room_index >= 15 and room_index <= 17:
@@ -4236,7 +4259,7 @@ func _perform_basic_attack() -> void:
 	if room_index >= 18 and room_index <= 20:
 		_damage_secret_arena_boss("basic_strike")
 		return
-	var direction := aim_direction.normalized() if aim_direction.length_squared() > 0.01 else player.facing.normalized()
+	var direction: Vector2 = aim_direction.normalized() if aim_direction.length_squared() > 0.01 else player.facing.normalized()
 	if direction.length_squared() <= 0.01:
 		direction = Vector2.DOWN
 	var target_index := -1
@@ -4258,6 +4281,8 @@ func _perform_basic_attack() -> void:
 		return
 	var enemy: Dictionary = hostile_creatures[target_index]
 	enemy.hp = maxi(0, int(enemy.hp) - 1)
+	enemy.hit_flash = 0.20
+	enemy.hit_direction = direction
 	enemy.windup = 0.0
 	enemy.recovery = maxf(float(enemy.get("recovery", 0.0)), 0.38)
 	enemy.cooldown = maxf(float(enemy.get("cooldown", 0.0)), 0.65)
@@ -4276,6 +4301,77 @@ func _perform_basic_attack() -> void:
 	if is_instance_valid(ambience_audio):
 		ambience_audio.call("play_sfx", "boss_strike")
 	inventory_manager.save_game()
+	queue_redraw()
+
+
+func _perform_heavy_attack() -> void:
+	if heavy_attack_cooldown > 0.0 or not is_instance_valid(player):
+		return
+	if (is_instance_valid(startup_layer) and startup_layer.visible) or (is_instance_valid(settings_root) and settings_root.visible):
+		return
+	heavy_attack_cooldown = 1.15
+	heavy_attack_flash = 0.34
+	melee_combo_count = 0
+	melee_combo_timer = 0.0
+	var direction: Vector2 = aim_direction.normalized() if aim_direction.length_squared() > 0.01 else player.facing.normalized()
+	if direction.length_squared() <= 0.01:
+		direction = Vector2.DOWN
+	if room_index >= 15 and room_index <= 17:
+		_damage_arena_boss("heavy_strike")
+		return
+	if room_index >= 18 and room_index <= 20:
+		_damage_secret_arena_boss("heavy_strike")
+		return
+	var best_index := -1
+	var best_distance := 104.0
+	for index in range(hostile_creatures.size()):
+		var candidate: Dictionary = hostile_creatures[index]
+		if not bool(candidate.get("alive", false)) or int(candidate.get("room", -1)) != room_index:
+			continue
+		var offset: Vector2 = candidate.position - player.global_position
+		var distance: float = offset.length()
+		if distance <= best_distance and (distance <= 0.01 or direction.dot(offset.normalized()) >= 0.05):
+			best_distance = distance
+			best_index = index
+	if best_index < 0:
+		message_label.text = "HEAVY STRIKE · no enemy in reach."
+		queue_redraw()
+		return
+	var target: Dictionary = hostile_creatures[best_index]
+	target.hp = maxi(0, int(target.hp) - 2)
+	target.hit_flash = 0.34
+	target.hit_direction = direction
+	target.windup = 0.0
+	target.recovery = maxf(float(target.get("recovery", 0.0)), 0.58)
+	if int(target.hp) <= 0:
+		_begin_hostile_death(target)
+		_grant_combat_reward(target)
+		message_label.text = "HEAVY STRIKE · " + str(target.name) + " defeated."
+	else:
+		message_label.text = "HEAVY STRIKE · %s · %d / %d" % [str(target.name), int(target.hp), int(target.max_hp)]
+	hostile_creatures[best_index] = target
+	if is_instance_valid(ambience_audio):
+		ambience_audio.call("play_sfx", "boss_strike")
+	inventory_manager.save_game()
+	queue_redraw()
+
+func _perform_dodge() -> void:
+	if dodge_cooldown > 0.0 or dodge_time > 0.0 or not is_instance_valid(player):
+		return
+	if (is_instance_valid(startup_layer) and startup_layer.visible) or (is_instance_valid(settings_root) and settings_root.visible):
+		return
+	var move_direction: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if move_direction.length_squared() <= 0.01:
+		move_direction = aim_direction.normalized() if aim_direction.length_squared() > 0.01 else player.facing.normalized()
+	if move_direction.length_squared() <= 0.01:
+		move_direction = Vector2.DOWN
+	dodge_direction = move_direction.normalized()
+	dodge_time = 0.24
+	dodge_cooldown = 0.85
+	combat_invulnerability = maxf(combat_invulnerability, 0.30)
+	player.velocity = dodge_direction * 360.0
+	player.move_and_slide()
+	message_label.text = "DODGE · brief invulnerability"
 	queue_redraw()
 
 func _perform_combat_cast(relic_id: String, direction: Vector2 = Vector2.ZERO) -> void:
@@ -6193,6 +6289,10 @@ func _draw_hostile_creatures() -> void:
 		elif float(enemy.get("recovery", 0.0)) > 0.0:
 			anim_row = 2
 		var frame := posmod(int(float(enemy.get("anim_time", 0.0)) * (8.0 if anim_row == 1 else 4.0)), 3)
+		var hit_flash: float = float(enemy.get("hit_flash", 0.0))
+		if hit_flash > 0.0:
+			var hit_strength: float = clampf(hit_flash / 0.20, 0.0, 1.0)
+			draw_rect(Rect2(p.x - 19.0, p.y - 24.0, 38.0, 34.0), Color(1.0, 0.78, 0.72, hit_strength * 0.42), true)
 		var bob := sin(float(enemy.phase) * 5.0) * 1.5
 		if hostile_atlas != null and anim_row < 3:
 			var source := Rect2((species_index * 3 + frame) * 48, anim_row * 48, 48, 48)
