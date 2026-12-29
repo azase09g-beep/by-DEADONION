@@ -6289,14 +6289,14 @@ func _draw_hostile_creatures() -> void:
 		elif float(enemy.get("recovery", 0.0)) > 0.0:
 			anim_row = 2
 		var frame := posmod(int(float(enemy.get("anim_time", 0.0)) * (8.0 if anim_row == 1 else 4.0)), 3)
-		var hit_flash: float = float(enemy.get("hit_flash", 0.0))
-		if hit_flash > 0.0:
-			var hit_strength: float = clampf(hit_flash / 0.20, 0.0, 1.0)
-			draw_rect(Rect2(p.x - 19.0, p.y - 24.0, 38.0, 34.0), Color(1.0, 0.78, 0.72, hit_strength * 0.42), true)
-		var bob := sin(float(enemy.phase) * 5.0) * 1.5
+				var bob := sin(float(enemy.phase) * 5.0) * 1.5
 		if hostile_atlas != null and anim_row < 3:
 			var source := Rect2((species_index * 3 + frame) * 48, anim_row * 48, 48, 48)
 			draw_texture_rect_region(hostile_atlas, Rect2(p.x - 24.0, p.y - 30.0 + bob, 48.0, 48.0), source, Color.WHITE)
+		var hit_flash: float = float(enemy.get("hit_flash", 0.0))
+		if hit_flash > 0.0:
+			var hit_strength: float = clampf(hit_flash / 0.34, 0.0, 1.0)
+			draw_rect(Rect2(p.x - 19.0, p.y - 24.0, 38.0, 34.0), Color(1.0, 0.78, 0.72, hit_strength * 0.42), true)
 		elif bool(enemy.get("dying", false)):
 			var fade := 1.0 - clampf(float(enemy.get("death_time", 0.0)) / 0.9, 0.0, 1.0)
 			draw_set_transform(Vector2(p.x, p.y - 20.0), 0.0, Vector2(fade, fade))
