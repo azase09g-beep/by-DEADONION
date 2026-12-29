@@ -4280,7 +4280,8 @@ func _perform_basic_attack() -> void:
 		queue_redraw()
 		return
 	var enemy: Dictionary = hostile_creatures[target_index]
-	enemy.hp = maxi(0, int(enemy.hp) - 1)
+	var strike_damage: int = 2 if melee_combo_count >= 3 else 1
+	enemy.hp = maxi(0, int(enemy.hp) - strike_damage)
 	enemy.hit_flash = 0.20
 	enemy.hit_direction = direction
 	enemy.windup = 0.0
