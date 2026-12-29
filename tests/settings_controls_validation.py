@@ -67,7 +67,10 @@ assert "inventory_width := minf(252.0, maxf(188.0, safe_width * 0.42))" in main,
 assert "journal_width := minf(340.0, maxf(244.0, safe_width * 0.62))" in main, "responsive journal width missing"
 assert 'inventory_scroll.name = "InventoryPanelScroll" if _is_desktop_build()' in main, "desktop inventory scroll container missing"
 assert 'journal_panel_scroll.name = "JournalPanelScroll" if _is_desktop_build()' in main, "desktop journal scroll container missing"
-assert "func _desktop_panel_style(fill: Color)" in main and "style.set_corner_radius_all(0)" in main, "pixel-edged desktop panel styling missing"
+assert "func _desktop_panel_style(fill: Color)" in main and "style.set_corner_radius_all(0)" in main and "style.set_border_width_all(3)" in main and "style.shadow_size = 8" in main, "pixel-edged desktop panel styling missing"
+assert "func _apply_desktop_button_skin(button: Button)" in main and 'button.add_theme_stylebox_override("hover", hover)' in main, "dark pixel-art desktop button states missing"
+assert "child.custom_minimum_size.x = content_width" in main, "inventory/journal child controls must shrink with panel width"
+assert "inventory_width := minf(276.0, maxf(216.0, safe_width * 0.38))" in main and "journal_width := minf(380.0, maxf(260.0, safe_width * 0.58))" in main, "responsive inventory/journal panel sizing missing"
 assert "window/size/window_width_override=1280" in project
 assert "window/size/window_height_override=720" in project
 assert "pc_controls_smoke.gd" in workflow
