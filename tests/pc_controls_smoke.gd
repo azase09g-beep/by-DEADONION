@@ -36,12 +36,10 @@ func _run_pc_controls_test() -> void:
 	var inventory_toggle := game.get("inventory_toggle_button") as Control
 	var journal_panel := game.get("journal_panel") as Control
 	var ability_button := game.get("ability_button") as Control
-	print("PC HUD DEBUG viewport=", game.get_viewport_rect().size, " startup_position=", startup_panel.position if startup_panel != null else Vector2.ZERO, " startup_size=", startup_panel.size if startup_panel != null else Vector2.ZERO)
 	if startup_panel == null or startup_panel.position.distance_to((game.get_viewport_rect().size - startup_panel.size) * 0.5) > 1.0 or startup_panel.position.x < 0.0 or startup_panel.position.y < 0.0 or startup_panel.position.x + startup_panel.size.x > game.get_viewport_rect().size.x or startup_panel.position.y + startup_panel.size.y > game.get_viewport_rect().size.y:
 		push_error("PC CONTROLS TEST: startup menu is not centered in active viewport")
 		quit(1)
 		return
-	print("PC HUD SETTINGS DEBUG viewport=", game.get_viewport_rect().size, " settings_position=", settings_panel.position if settings_panel != null else Vector2.ZERO, " settings_size=", settings_panel.size if settings_panel != null else Vector2.ZERO)
 	if settings_panel == null or settings_panel.position.distance_to((game.get_viewport_rect().size - settings_panel.size) * 0.5) > 1.0 or settings_panel.position.x < 0.0 or settings_panel.position.y < 0.0 or settings_panel.position.x + settings_panel.size.x > game.get_viewport_rect().size.x or settings_panel.position.y + settings_panel.size.y > game.get_viewport_rect().size.y:
 		push_error("PC CONTROLS TEST: settings panel is not centered in active viewport")
 		quit(1)
@@ -68,11 +66,27 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: interaction prompt overlaps right-side action rail")
 		quit(1)
 		return
-	if ability_button == null or ability_button.position.distance_to(Vector2(game.get_viewport_rect().size.x - 114.0, 12.0)) > 1.0:
-		push_error("PC CONTROLS TEST: right-side PC HUD layout is incorrect")
+	var viewport_width := game.get_viewport_rect().size.x
+	var expected_rail_width := minf(100.0, maxf(76.0, (viewport_width - 24.0) * 0.18))
+	var expected_rail_x := viewport_width - expected_rail_width - 14.0
+	if ability_button == null or ability_button.position.distance_to(Vector2(expected_rail_x, 12.0)) > 1.0 or ability_button.size.x > expected_rail_width + 1.0:
+		push_error("PC CONTROLS TEST: responsive right-side PC HUD layout is incorrect")
 		quit(1)
 		return
-	print("PC controls: touch overlay hidden; centered menus; top HUD labels and right action rail do not overlap")
+	if message_label.position.x + message_label.size.x > expected_rail_x - 11.0:
+		push_error("PC CONTROLS TEST: responsive interaction prompt overlaps action rail")
+		quit(1)
+		return
+	if pc_hint.position.x < 0.0 or pc_hint.position.y < 0.0 or pc_hint.position.x + pc_hint.size.x > viewport_width + 1.0:
+		push_error("PC CONTROLS TEST: desktop control hint exceeds viewport bounds")
+		quit(1)
+		return
+	var settings_scroll := settings_panel.get_node_or_null("SettingsScroll") as ScrollContainer
+	if settings_scroll == null or settings_scroll.vertical_scroll_mode != ScrollContainer.SCROLL_MODE_AUTO:
+		push_error("PC CONTROLS TEST: desktop settings are not vertically scrollable")
+		quit(1)
+		return
+	print("PC controls: Android touch overlay hidden; 16:9 HUD adapts; menus centered; settings scroll; labels and action rail do not overlap")
 	game.queue_free()
 	await process_frame
 	quit(0)
