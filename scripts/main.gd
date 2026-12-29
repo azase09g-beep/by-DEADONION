@@ -983,13 +983,18 @@ func _apply_desktop_ui_layout() -> void:
 	for panel in [inventory_panel, journal_panel]:
 		panel.add_theme_stylebox_override("panel", _desktop_panel_style(Color("#100d18")))
 		var content_width := maxf(132.0, panel.size.x - 28.0)
-		for child in panel.find_children("*", "Control", true, false):
-			if child.custom_minimum_size.x > content_width:
+		for child_node in panel.find_children("*", "Control", true, false):
+			var child := child_node as Control
+			if child != null and child.custom_minimum_size.x > content_width:
 				child.custom_minimum_size.x = content_width
-		for button in panel.find_children("*", "Button", true, false):
-			_apply_desktop_button_skin(button)
-	for button in find_children("*", "Button", true, false):
-		_apply_desktop_button_skin(button)
+		for button_node in panel.find_children("*", "Button", true, false):
+			var panel_button := button_node as Button
+			if panel_button != null:
+				_apply_desktop_button_skin(panel_button)
+	for button_node in find_children("*", "Button", true, false):
+		var desktop_button := button_node as Button
+		if desktop_button != null:
+			_apply_desktop_button_skin(desktop_button)
 	dialogue_panel.size = Vector2(minf(480.0, safe_width), 150)
 	dialogue_panel.position = Vector2((viewport_size.x - dialogue_panel.size.x) * 0.5, viewport_size.y - dialogue_panel.size.y - 14.0)
 	postgame_panel.size = Vector2(minf(460.0, safe_width), minf(324.0, safe_height))
