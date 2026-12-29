@@ -131,7 +131,7 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: animated journal frame style is missing")
 		quit(1)
 		return
-	var original_viewport := game.get_viewport_rect().size
+	var original_viewport: Vector2 = game.get_viewport_rect().size
 	for test_size in [Vector2(960, 540), Vector2(1280, 720), Vector2(1920, 1080)]:
 		game.get_viewport().size = test_size
 		await process_frame
