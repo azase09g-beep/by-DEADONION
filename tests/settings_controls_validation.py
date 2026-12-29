@@ -50,9 +50,14 @@ assert "ambient_redraw_accumulator >= redraw_interval" in main
 assert "_is_desktop_build()" in main, "platform-specific HUD selection missing"
 assert "touch_controls.visible = not _is_desktop_build()" in main, "Android touch controls must be hidden on PC"
 assert "interact_button.visible = not _is_desktop_build()" in main, "touch interaction button must be hidden on PC"
-assert "PCControlsHint" in main and "MOUSE AIM" in main, "PC control hint missing"
+assert "PCControlsHint" in main and "MOUSE / ARROWS AIM" in main, "PC control hint missing"
 assert "MOUSE_BUTTON_RIGHT" in main and "get_global_mouse_position()" in main, "mouse aim / relic action missing"
 assert 'message_label.text.replace("E / TAP", "E")' in main, "PC prompts still expose touch wording"
+assert "func _apply_desktop_ui_layout()" in main, "desktop UI layout helper missing"
+assert "startup_panel.position = (viewport_size - startup_panel.size) * 0.5" in main, "desktop start menu must be centered"
+assert "settings_panel.position = (viewport_size - settings_panel.size) * 0.5" in main, "desktop settings must be centered"
+assert "journal_panel.position = Vector2(330, 28)" in main, "desktop journal should not overlap inventory"
+assert "inventory_panel.position = Vector2(14, 104)" in main, "desktop inventory layout missing"
 assert "window/size/window_width_override=1280" in project
 assert "window/size/window_height_override=720" in project
 assert "pc_controls_smoke.gd" in workflow
