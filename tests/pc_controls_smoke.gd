@@ -41,6 +41,7 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: startup menu is not centered in active viewport")
 		quit(1)
 		return
+	print("PC HUD SETTINGS DEBUG viewport=", game.get_viewport_rect().size, " settings_position=", settings_panel.position if settings_panel != null else Vector2.ZERO, " settings_size=", settings_panel.size if settings_panel != null else Vector2.ZERO)
 	if settings_panel == null or settings_panel.position.distance_to((game.get_viewport_rect().size - settings_panel.size) * 0.5) > 1.0 or settings_panel.position.x < 0.0 or settings_panel.position.y < 0.0 or settings_panel.position.x + settings_panel.size.x > game.get_viewport_rect().size.x or settings_panel.position.y + settings_panel.size.y > game.get_viewport_rect().size.y:
 		push_error("PC CONTROLS TEST: settings panel is not centered in active viewport")
 		quit(1)
