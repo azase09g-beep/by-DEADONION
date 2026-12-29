@@ -32,7 +32,7 @@ func _run_pc_controls_test() -> void:
 		push_error("PC CONTROLS TEST: mobile interact button is visible on desktop")
 		quit(1)
 		return
-	if pc_hint == null or not pc_hint.visible or not pc_hint.text.contains("MOUSE AIM") or not pc_hint.text.contains("F / LMB ATTACK"):
+	if pc_hint == null or not pc_hint.visible or not pc_hint.text.contains("MOUSE AIM") or not pc_hint.text.contains("F ATTACK") and pc_hint.text.contains("G HEAVY") and pc_hint.text.contains("C DODGE"):
 		push_error("PC CONTROLS TEST: desktop control hint is missing")
 		quit(1)
 		return
