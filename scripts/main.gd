@@ -188,6 +188,9 @@ var boss_attack_flash := 0.0
 var boss_phase := 1
 var companion_attack_anim := 0.0
 var ability_cooldown := 0.0
+var basic_attack_cooldown := 0.0
+var basic_attack_flash := 0.0
+var basic_attack_button: Button
 var ability_effect_time := 0.0
 var treasure_reveal_time := 0.0
 var rune_reveal_time := 0.0
@@ -453,6 +456,18 @@ func _build_hud() -> void:
 	interact_button.pressed.connect(_try_interact)
 	hud.add_child(interact_button)
 	interact_button.visible = not _is_desktop_build()
+	basic_attack_button = Button.new()
+	basic_attack_button.name = "AndroidAttackButton"
+	basic_attack_button.text = "ATK"
+	basic_attack_button.size = Vector2(58, 58)
+	basic_attack_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	basic_attack_button.position = Vector2(-150, -82)
+	basic_attack_button.add_theme_color_override("font_color", Color("#ffe4c2"))
+	basic_attack_button.add_theme_stylebox_override("normal", _button_style(Color("#4b2938")))
+	basic_attack_button.add_theme_stylebox_override("pressed", _button_style(Color("#a65362")))
+	basic_attack_button.pressed.connect(_perform_basic_attack)
+	hud.add_child(basic_attack_button)
+	basic_attack_button.visible = not _is_desktop_build()
 	touch_controls = Control.new()
 	touch_controls.name = "AndroidTouchControls"
 	touch_controls.set_script(load("res://scripts/touch_controls.gd"))
@@ -1159,10 +1174,15 @@ func _input(event: InputEvent) -> void:
 				player.facing = aim_direction
 	if _is_desktop_build() and event is InputEventMouseButton:
 		var mouse_button := event as InputEventMouseButton
-		if mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_RIGHT and get_viewport().gui_get_hovered_control() == null and not (is_instance_valid(startup_layer) and startup_layer.visible) and not (is_instance_valid(settings_root) and settings_root.visible):
-			_activate_ability()
-			get_viewport().set_input_as_handled()
-			return
+		if mouse_button.pressed and get_viewport().gui_get_hovered_control() == null and not (is_instance_valid(startup_layer) and startup_layer.visible) and not (is_instance_valid(settings_root) and settings_root.visible):
+			if mouse_button.button_index == MOUSE_BUTTON_LEFT:
+				_perform_basic_attack()
+				get_viewport().set_input_as_handled()
+				return
+			elif mouse_button.button_index == MOUSE_BUTTON_RIGHT:
+				_activate_ability()
+				get_viewport().set_input_as_handled()
+				return
 	if pending_rebind_action.is_empty() or not is_instance_valid(settings_root) or not settings_root.visible:
 		return
 	if not (event is InputEventKey):
@@ -2039,6 +2059,8 @@ func _process(delta: float) -> void:
 			companion_combo_relic = ""
 	companion_combat_effect_time = maxf(0.0, companion_combat_effect_time - delta)
 	companion_attack_anim = maxf(0.0, companion_attack_anim - delta)
+	basic_attack_cooldown = maxf(0.0, basic_attack_cooldown - delta)
+	basic_attack_flash = maxf(0.0, basic_attack_flash - delta)
 	if companion_combat_effect_time <= 0.0:
 		companion_combat_effect_kind = ""
 		companion_combat_target_type = ""
@@ -2100,6 +2122,8 @@ func _process(delta: float) -> void:
 		_toggle_fullscreen()
 	if Input.is_action_just_pressed("ability"):
 		_activate_ability()
+	if Input.is_action_just_pressed("attack"):
+		_perform_basic_attack()
 	if Input.is_action_just_pressed("journal_toggle"):
 		_toggle_journal()
 	if Input.is_action_just_pressed("interact"):
@@ -4142,6 +4166,57 @@ func _draw_companion_target_effect() -> void:
 	if companion_combat_target_type == "guardian":
 		draw_line(center + Vector2(-18, -18), center + Vector2(18, 18), Color(tint.r, tint.g, tint.b, 0.75 * strength), 2.0)
 		draw_line(center + Vector2(18, -18), center + Vector2(-18, 18), Color(tint.r, tint.g, tint.b, 0.75 * strength), 2.0)
+
+func _perform_basic_attack() -> void:
+	if basic_attack_cooldown > 0.0 or not is_instance_valid(player):
+		return
+	if (is_instance_valid(startup_layer) and startup_layer.visible) or (is_instance_valid(settings_root) and settings_root.visible):
+		return
+	basic_attack_cooldown = 0.42
+	basic_attack_flash = 0.22
+	if player.has_method("play_cast"):
+		player.call("play_cast")
+	var direction := aim_direction.normalized() if aim_direction.length_squared() > 0.01 else player.facing.normalized()
+	if direction.length_squared() <= 0.01:
+		direction = Vector2.DOWN
+	var target_index := -1
+	var target_distance := 76.0
+	for index in range(hostile_creatures.size()):
+		var enemy: Dictionary = hostile_creatures[index]
+		if not bool(enemy.get("alive", false)) or int(enemy.get("room", -1)) != room_index:
+			continue
+		var offset: Vector2 = enemy.position - player.global_position
+		var distance := offset.length()
+		if distance > target_distance or (distance > 0.01 and direction.dot(offset.normalized()) < 0.35):
+			continue
+		if distance < target_distance:
+			target_distance = distance
+			target_index = index
+	if target_index < 0:
+		message_label.text = "ARCANE STRIKE · no enemy in reach."
+		queue_redraw()
+		return
+	var enemy: Dictionary = hostile_creatures[target_index]
+	enemy.hp = maxi(0, int(enemy.hp) - 1)
+	enemy.windup = 0.0
+	enemy.recovery = maxf(float(enemy.get("recovery", 0.0)), 0.38)
+	enemy.cooldown = maxf(float(enemy.get("cooldown", 0.0)), 0.65)
+	companion_combat_effect_kind = "veil_watcher"
+	companion_combat_target_type = "enemy"
+	companion_combat_target_position = enemy.position
+	companion_combat_effect_time = 0.48
+	companion_attack_anim = 0.42
+	if int(enemy.hp) <= 0:
+		_begin_hostile_death(enemy)
+		_grant_combat_reward(enemy)
+		message_label.text = "ARCANE STRIKE · " + str(enemy.name) + " defeated."
+	else:
+		message_label.text = "ARCANE STRIKE · %s · %d / %d" % [str(enemy.name), int(enemy.hp), int(enemy.max_hp)]
+	hostile_creatures[target_index] = enemy
+	if is_instance_valid(ambience_audio):
+		ambience_audio.call("play_sfx", "boss_strike")
+	inventory_manager.save_game()
+	queue_redraw()
 
 func _perform_combat_cast(relic_id: String, direction: Vector2 = Vector2.ZERO) -> void:
 	if room_index >= 15 and room_index <= 17:
