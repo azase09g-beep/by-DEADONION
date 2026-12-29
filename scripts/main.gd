@@ -3693,7 +3693,12 @@ func _update_inventory_ui() -> void:
 			button.disabled = false
 		else:
 			button.text = "%d. — Empty —" % (index + 1)
-			button.icon = null
+			var empty_icon := AtlasTexture.new()
+			empty_icon.atlas = INVENTORY_ICON_ATLAS
+			empty_icon.region = Rect2(float(index) * 32.0, 0.0, 32.0, 32.0)
+			button.icon = empty_icon
+			button.expand_icon = true
+			button.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
 			button.disabled = true
 		var selected := index == inventory_manager.selected_slot and index < inventory_manager.items.size()
 		button.add_theme_stylebox_override("normal", _desktop_inventory_slot_style(selected, false) if _is_desktop_build() else _button_style(Color("#493653") if selected else Color("#282033")))
