@@ -73,6 +73,13 @@ jobs:
           timeout 25s godot --headless --path . --script res://tests/pc_controls_smoke.gd 2>&1 | tee /tmp/godot-pc-controls.log
           if grep -E "SCRIPT ERROR:|ERROR:|PC CONTROLS TEST:" /tmp/godot-pc-controls.log; then exit 1; fi
 
+      - name: Test basic combat attack, damage and cooldown
+        shell: bash
+        run: |
+          set -euxo pipefail
+          timeout 25s godot --headless --path . --script res://tests/combat_smoke.gd 2>&1 | tee /tmp/godot-combat.log
+          if grep -E "SCRIPT ERROR:|ERROR:|COMBAT TEST:" /tmp/godot-combat.log; then exit 1; fi
+
       - name: Test bestiary discovery and origin persistence in all three save slots
         shell: bash
         run: |
