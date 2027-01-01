@@ -1,6 +1,10 @@
 name: DEADONION · Android APK
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "android-build-trigger.txt"
   workflow_dispatch:
 
 permissions:
