@@ -81,7 +81,7 @@ print("PC input: movement and directional aiming are separated")
 print("Settings: persistent quality and key bindings")
 
 assert '"attack": KEY_F' in settings, "basic attack must have a remappable F default"
-assert "F ATTACK" in main and "_perform_basic_attack()" in main, "PC basic attack controls missing"
+assert "F / LMB ATTACK" in main and "func _perform_basic_attack()" in main, "PC basic attack controls missing"
 assert "basic_attack_button.visible = not _is_desktop_build()" in main, "Android attack button must stay mobile-only"
 
 assert '"heavy_attack": KEY_G' in settings and '"dodge": KEY_C' in settings, "heavy attack and dodge defaults missing"
